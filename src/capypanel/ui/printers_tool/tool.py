@@ -12,6 +12,7 @@ from capypanel.core.hosts.model import NO_GROUP, Group, Host, HostListRuleError
 from capypanel.core.i18n import _, ngettext, npgettext, pgettext
 from capypanel.core.printers.printer import DOC360, info_of, with_info
 from capypanel.core.printers.reading import Device, Problem, Reading, State, Supply, SupplyKind
+from capypanel.ui.at_once import AT_ONCE, at_once_note
 from capypanel.ui.dialogs import run_modal
 from capypanel.ui.groups import ROLE_ID
 from capypanel.ui.guides import Guide, Step
@@ -66,7 +67,6 @@ from capypanel.ui.printers_tool.toolbar import PrintersToolBar
 from capypanel.ui.shortcuts import KeyCommand
 
 log = logging.getLogger(__name__)
-WEB_PAGES_AT_ONCE = 10
 
 
 def web_page(printer: Host) -> QUrl | None:
@@ -668,7 +668,7 @@ class PrintersTool(ListWorkspace):
         printers = [p for p in self.selected_items() if not is_sample(p.id)]  # never opened
         if not printers:
             return
-        pages = [(p, web_page(p)) for p in printers[:WEB_PAGES_AT_ONCE]]
+        pages = [(p, web_page(p)) for p in printers[:AT_ONCE]]
         opened = 0
         for printer, url in pages:
             if url is not None and QDesktopServices.openUrl(url):
@@ -676,8 +676,8 @@ class PrintersTool(ListWorkspace):
             else:
                 log.warning("Couldn't open the web page of %s (%r)", printer.name, printer.target)
         notes = [ngettext("Opened {n} web page.", "Opened {n} web pages.", opened).format(n=opened)]
-        if len(printers) > WEB_PAGES_AT_ONCE:
-            notes.append(_("Only the first {n} open at once.").format(n=WEB_PAGES_AT_ONCE))
+        if note := at_once_note(len(printers)):
+            notes.append(note)
         if failed := len(pages) - opened:
             notes.append(
                 ngettext(
