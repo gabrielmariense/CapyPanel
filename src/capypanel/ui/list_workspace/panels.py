@@ -15,6 +15,7 @@ from PySide6.QtCore import (
     QRect,
     QSize,
     Qt,
+    QTimer,
     Signal,
 )
 from PySide6.QtGui import (
@@ -845,7 +846,20 @@ class ItemTable(QTreeWidget):
     def _show_column(self, index: int, shown: bool) -> None:
         self.setColumnHidden(index, not shown)
         self._place_columns()
+        if shown:
+            QTimer.singleShot(0, self, lambda: self._bring_into_view(index))
         self.columns_changed.emit()
+
+    def _bring_into_view(self, column: int) -> None:
+        if self.isColumnHidden(column):
+            return
+        bar, header = self.horizontalScrollBar(), self.header()
+        left = header.sectionPosition(column)
+        right = left + header.sectionSize(column)
+        if right > bar.value() + self.viewport().width():
+            bar.setValue(right - self.viewport().width())
+        if left < bar.value():
+            bar.setValue(left)
 
     def minimum_width(self, index: int) -> int:
         """Qt keeps room for the sort arrow in every title; only the sorted column needs it."""

@@ -109,6 +109,32 @@ def test_the_fact_columns_are_off_until_ticked_and_a_saved_choice_stays(
     win.close()
 
 
+def test_a_column_ticked_outside_the_view_is_scrolled_into_it(
+    window: CapyWindow, qapp: QApplication
+) -> None:
+    window.resize(1100, 700)
+    window.show_tool("hosts")
+    window.show()
+    qapp.processEvents()
+    table = window.hosts.table
+    bar, header = table.horizontalScrollBar(), table.header()
+    assert bar.value() == 0
+    for key in FACTS:
+        table._show_column(_column(window, key), True)
+        qapp.processEvents()
+        column = _column(window, key)
+        left, wide = header.sectionPosition(column), header.sectionSize(column)
+        view = table.viewport().width()
+        assert left >= bar.value(), key
+        assert left + min(wide, view) <= bar.value() + view, key
+    assert bar.value() > 0
+    table._show_column(_column(window, "serial"), False)
+    table._show_column(_column(window, "serial"), True)
+    qapp.processEvents()
+    assert header.sectionPosition(_column(window, "serial")) >= bar.value()
+    window.hide()
+
+
 def test_a_pc_that_was_read_fills_its_cells_and_one_never_read_stays_empty(
     window: CapyWindow,
 ) -> None:
