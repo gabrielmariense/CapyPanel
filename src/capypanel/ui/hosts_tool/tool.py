@@ -29,7 +29,7 @@ from capypanel.core.hosts.commands import GROUP_NAMES
 from capypanel.core.hosts.commands import Group as CommandGroup
 from capypanel.core.hosts.document import OpenList, starter_list
 from capypanel.core.hosts.model import NO_GROUP, Group, Host, HostList, HostListRuleError
-from capypanel.core.i18n import _, ngettext
+from capypanel.core.i18n import _, ngettext, pgettext
 from capypanel.core.remote import access, checks
 from capypanel.core.remote.access import Account, Reason, RemoteError
 from capypanel.core.remote.checks import Checks, Found
@@ -54,7 +54,7 @@ from capypanel.ui.hosts_tool.host_state import Facts, PendingPower
 from capypanel.ui.hosts_tool.result_strip import ResultStrip
 from capypanel.ui.hosts_tool.runner import HostTarget, Outcome, Report, Runner, folder_user
 from capypanel.ui.hosts_tool.settings import HostsSettings, SettingsPrefs
-from capypanel.ui.hosts_tool.table import Cells, HostTable, not_checked
+from capypanel.ui.hosts_tool.table import Cells, HostTable, fact_cells, not_checked
 from capypanel.ui.hosts_tool.toolbar import HostsToolBar, RefreshPanel
 from capypanel.ui.icons import dot_icon, tabler_icon
 from capypanel.ui.import_hosts import HostsImportDialog
@@ -300,6 +300,8 @@ class HostsTool(ListWorkspace):
         fields += [_("address")] if not table.isColumnHidden(table.ADDRESS) else []
         fields += [_("status")] if not table.isColumnHidden(table.STATUS) else []
         fields += [_("user")] if not table.isColumnHidden(table.USER) else []
+        if any(not table.isColumnHidden(c) for c in table.FACT_COLUMNS):
+            fields.append(pgettext("search", "PC facts"))
         fields += [_("tags")] if not table.isColumnHidden(table.TAGS) else []
         fields.append(_("notes"))
         return fields, _("Searches every host in the list (Ctrl+F)")
@@ -906,6 +908,10 @@ class HostsTool(ListWorkspace):
             return True
         if not table.isColumnHidden(table.TAGS) and any(needle in t.casefold() for t in item.tags):
             return True
+        facts = fact_cells(self.facts_of(item.id))
+        for column, (text, _tip, _key) in zip(table.FACT_COLUMNS, facts, strict=False):
+            if needle in text.casefold() and not table.isColumnHidden(column):
+                return True
         if table.isColumnHidden(table.USER):
             return False
         sessions = (self._users_found.get(item.id) or ((), None, None))[0] or ()
@@ -1369,7 +1375,7 @@ class HostsTool(ListWorkspace):
             if found:
                 tip = f"{check_texts.users_text(found, error, full=True)}\n{tip}"
             user_cell = (text, tip, None, error is not None or not found)
-        return Cells(status_cell, user_cell, unchecked=not said)
+        return Cells(status_cell, user_cell, not said, fact_cells(self.facts_of(host_id)))
 
     def _show_refresh_panel(self, where: QPoint) -> None:
         panel = self.refresh_panel

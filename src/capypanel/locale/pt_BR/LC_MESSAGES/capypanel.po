@@ -1827,6 +1827,9 @@ msgstr "F1, Esc, Ctrl+F, Tab e Ctrl+Shift+W ficam reservadas ao próprio CapyPan
 msgid "F1, or the ? in the sidebar, opens help for the screen you're on. To see this guide again, use Help › Guide to this screen. Show all the guides again brings every guide back, and Documentation opens the step-by-step pages."
 msgstr "F1, ou o ? da barra lateral, abre a ajuda da tela em que você está. Para ver este guia de novo, use Ajuda › Guia desta tela. Mostrar todos os guias de novo traz todos de volta, e Documentação abre as páginas passo a passo."
 
+msgid "Facts read"
+msgstr "Dados lidos em"
+
 msgid "Failed"
 msgstr "Falhou"
 
@@ -2939,6 +2942,10 @@ msgctxt "button"
 msgid "PC facts"
 msgstr "Dados"
 
+msgctxt "search"
+msgid "PC facts"
+msgstr "dados do PC"
+
 msgid "PC facts · reading…"
 msgstr "Dados do PC · lendo…"
 
@@ -3238,6 +3245,10 @@ msgstr "Ler licença"
 
 msgid "Read the status and supplies of every printer shown"
 msgstr "Lê o status e os suprimentos de todas as impressoras exibidas"
+
+#, python-brace-format
+msgid "Read {when}."
+msgstr "Lido em {when}."
 
 msgid "Read-only"
 msgstr "Somente leitura"

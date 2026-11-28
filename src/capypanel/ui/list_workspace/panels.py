@@ -463,6 +463,7 @@ class TagStrip(QFrame):
 
 
 ROLE_NOTHING = Qt.ItemDataRole.UserRole + 9
+ROLE_SORT = Qt.ItemDataRole.UserRole + 10
 NOTHING: tuple[tuple[int, int | str], ...] = ((2, ""),)
 
 
@@ -495,7 +496,10 @@ def is_sample(item_id: object) -> bool:
 
 class SortedRow(QTreeWidgetItem):
     def sort_text(self, column: int) -> str:
-        return "" if self.data(column, ROLE_NOTHING) else self.text(column)
+        if self.data(column, ROLE_NOTHING):
+            return ""
+        key = self.data(column, ROLE_SORT)
+        return key if isinstance(key, str) else self.text(column)
 
     def __lt__(self, other: QTreeWidgetItem) -> bool:
         tree = self.treeWidget()
@@ -631,17 +635,21 @@ class ItemTable(QTreeWidget):
     SEARCHED: frozenset[int] = frozenset({0})
     EMPTY: dict[int, int] = {}
     ICONS: frozenset[int] = frozenset()
+    OFF: frozenset[str] = frozenset()
     columns_changed = Signal()
 
     def __init__(self) -> None:
         super().__init__()
         self.setObjectName("grid")
+        self._ticked: set[str] = set()
         self._rows: dict[str, SortedRow] = {}
         self._widths: dict[str, int] = {}
         self._sizing = False
         self._marker = MatchMarker(self, columns=set(self.SEARCHED))
         self.setItemDelegate(self._marker)
         self.retranslate()
+        for index, key in enumerate(self.COLUMNS):
+            self.setColumnHidden(index, key in self.OFF)
         header = self.header()
         header.setStretchLastSection(False)
         header.setSectionsMovable(False)
@@ -795,10 +803,23 @@ class ItemTable(QTreeWidget):
         )
 
     def hidden_columns(self) -> list[str]:
-        return [key for i, key in enumerate(self.COLUMNS) if self.isColumnHidden(i)]
+        return [
+            key for i, key in enumerate(self.COLUMNS)
+            if self.isColumnHidden(i) and key not in self.OFF
+        ]  # fmt: skip
+
+    def ticked_columns(self) -> list[str]:
+        return [
+            key for i, key in enumerate(self.COLUMNS)
+            if key in self.OFF and not self.isColumnHidden(i)
+        ]  # fmt: skip
+
+    def set_ticked_columns(self, keys: object) -> None:
+        self._ticked = set(keys) if isinstance(keys, list) else set()
 
     def set_hidden_columns(self, keys: object) -> None:
         hidden = set(keys) if isinstance(keys, list) else set()
+        hidden |= self.OFF - self._ticked
         for index, key in enumerate(self.COLUMNS):
             self.setColumnHidden(index, index > 0 and key in hidden)
         self._place_columns()

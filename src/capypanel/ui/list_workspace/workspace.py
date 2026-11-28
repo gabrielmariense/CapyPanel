@@ -289,6 +289,7 @@ class ListWorkspace(Tool):
         self.nav.set_tags_visible(a.show_tags.isChecked())
         self.nav.restore_split(self.prefs.get("nav_splitter"))
         self.table.set_widths(self.prefs.get("column_widths"))
+        self.table.set_ticked_columns(self.prefs.get("shown_columns"))
         self.table.set_hidden_columns(self.prefs.get("hidden_columns"))
         self._columns_shown()
         self.nav.setVisible(a.show_groups.isChecked())
@@ -394,6 +395,8 @@ class ListWorkspace(Tool):
 
     def _save_columns(self) -> None:
         self.prefs["hidden_columns"] = self.table.hidden_columns()
+        if self.table.OFF:
+            self.prefs["shown_columns"] = self.table.ticked_columns()
         self._save_prefs()
 
     def _make_lists_folders(self) -> None:

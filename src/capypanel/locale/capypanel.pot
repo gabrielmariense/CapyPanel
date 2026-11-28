@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-28 07:35-0300\n"
+"POT-Creation-Date: 2026-11-28 17:47-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1907,6 +1907,9 @@ msgid ""
 "pages."
 msgstr ""
 
+msgid "Facts read"
+msgstr ""
+
 msgid "Failed"
 msgstr ""
 
@@ -3096,6 +3099,10 @@ msgctxt "button"
 msgid "PC facts"
 msgstr ""
 
+msgctxt "search"
+msgid "PC facts"
+msgstr ""
+
 msgid "PC facts · reading…"
 msgstr ""
 
@@ -3408,6 +3415,10 @@ msgid "Read license"
 msgstr ""
 
 msgid "Read the status and supplies of every printer shown"
+msgstr ""
+
+#, python-brace-format
+msgid "Read {when}."
 msgstr ""
 
 msgid "Read-only"
