@@ -641,7 +641,7 @@ def test_a_group_s_menu_has_one_refresh(window: CapyWindow) -> None:
     menu = QMenu()
     window.hosts.fill_group_menu(menu, doc.hosts.groups[0])
     texts = [label(a) for a in menu.actions() if a.text()]
-    assert texts[-1] == "Re&fresh group" and sum("fresh" in t for t in texts) == 1
+    assert texts[-2] == "Re&fresh group" and sum("fresh" in t for t in texts) == 1
 
 
 def _rows(table: Any) -> list[Any]:

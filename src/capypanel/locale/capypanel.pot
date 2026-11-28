@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-28 17:47-0300\n"
+"POT-Creation-Date: 2026-11-28 18:04-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3103,6 +3103,12 @@ msgctxt "search"
 msgid "PC facts"
 msgstr ""
 
+#, python-brace-format
+msgid "PC facts read on {n} host."
+msgid_plural "PC facts read on {n} hosts."
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "PC facts · reading…"
 msgstr ""
 
@@ -3376,6 +3382,13 @@ msgstr ""
 msgid "Rang its bell"
 msgstr ""
 
+msgid "Re&ad PC facts of the group"
+msgstr ""
+
+#, python-brace-format
+msgid "Re&ad PC facts of {n} hosts"
+msgstr ""
+
 msgid "Re&fresh group"
 msgstr ""
 
@@ -3408,10 +3421,20 @@ msgstr ""
 msgid "Read PC data with:"
 msgstr ""
 
+msgid "Read PC facts"
+msgstr ""
+
 msgid "Read again"
 msgstr ""
 
 msgid "Read license"
+msgstr ""
+
+msgid "Read the PC facts of every host shown"
+msgstr ""
+
+#, python-brace-format
+msgid "Read the PC facts of {n} hosts?"
 msgstr ""
 
 msgid "Read the status and supplies of every printer shown"
@@ -3428,6 +3451,10 @@ msgid "Read-only for you. An administrator of this PC can change it."
 msgstr ""
 
 msgid "Read/write"
+msgstr ""
+
+#, python-brace-format
+msgid "Reading PC facts: {done} of {total}…"
 msgstr ""
 
 #, python-brace-format
@@ -4171,6 +4198,12 @@ msgstr ""
 #, python-brace-format
 msgid "Stopped: {n} host wasn't checked."
 msgid_plural "Stopped: {n} hosts weren't checked."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "Stopped: {n} host wasn't read."
+msgid_plural "Stopped: {n} hosts weren't read."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -6000,6 +6033,12 @@ msgstr[1] ""
 #, python-brace-format
 msgid "{n} host"
 msgid_plural "{n} hosts"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{n} host couldn't be read: {names}."
+msgid_plural "{n} hosts couldn't be read: {names}."
 msgstr[0] ""
 msgstr[1] ""
 

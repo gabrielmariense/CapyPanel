@@ -88,6 +88,8 @@ class HostsToolBar(ToolBar):
                 self.refresh_button.mapToGlobal(QPoint(0, self.refresh_button.height()))
             )
         )
+        self.facts_button = tool_button()
+        self.facts_button.clicked.connect(commands.read_facts_shown.trigger)
         self.commands_button = tool_button()
         self.commands_button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         self.commands_menu = QMenu(self.commands_button)
@@ -97,7 +99,9 @@ class HostsToolBar(ToolBar):
         self.inventory_button.setMenu(self.inventory_menu)
         self.report_button = tool_button()
         self.report_button.clicked.connect(commands.export_hosts.trigger)
-        self.add_group([self.connect_button, self.refresh_button, self.commands_button])
+        self.add_group(
+            [self.connect_button, self.refresh_button, self.facts_button, self.commands_button]
+        )
         self.add_group([self.inventory_button])
         self.add_group([self.report_button])
         self.retranslate()
@@ -110,6 +114,8 @@ class HostsToolBar(ToolBar):
         )
         self.refresh_button.setText(gap + _("Refresh all"))
         self._key_tips()
+        self.facts_button.setText(gap + _("Read PC facts"))
+        self.facts_button.setToolTip(_("Read the PC facts of every host shown"))
         self.commands_button.setText(gap + _("Commands"))
         self.commands_button.setToolTip(
             _("Open the Commands window for the selected host; the arrow lists its commands")
@@ -130,6 +136,7 @@ class HostsToolBar(ToolBar):
         color = self.connect_button.palette().color(QPalette.ColorRole.ButtonText)
         self.connect_button.setIcon(tabler_icon("plug-connected", color))
         self.refresh_button.setIcon(tabler_icon("refresh", color))
+        self.facts_button.setIcon(tabler_icon("device-desktop-analytics", color))
         self.commands_button.setIcon(tabler_icon("bolt", color))
         self.inventory_button.setIcon(tabler_icon("plus", color))
         self.report_button.setIcon(tabler_icon("report-analytics", color))

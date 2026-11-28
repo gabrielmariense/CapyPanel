@@ -2946,6 +2946,12 @@ msgctxt "search"
 msgid "PC facts"
 msgstr "dados do PC"
 
+#, python-brace-format
+msgid "PC facts read on {n} host."
+msgid_plural "PC facts read on {n} hosts."
+msgstr[0] "Dados do PC lidos em {n} host."
+msgstr[1] "Dados do PC lidos em {n} hosts."
+
 msgid "PC facts · reading…"
 msgstr "Dados do PC · lendo…"
 
@@ -3205,6 +3211,13 @@ msgstr "Sair agora cancela os perfis ainda na fila. O perfil sendo excluído em 
 msgid "Rang its bell"
 msgstr "Tocou a campainha"
 
+msgid "Re&ad PC facts of the group"
+msgstr "&Ler dados do PC do grupo"
+
+#, python-brace-format
+msgid "Re&ad PC facts of {n} hosts"
+msgstr "&Ler dados do PC de {n} hosts"
+
 msgid "Re&fresh group"
 msgstr "At&ualizar grupo"
 
@@ -3237,11 +3250,21 @@ msgstr "Ler"
 msgid "Read PC data with:"
 msgstr "Ler dados dos PCs com:"
 
+msgid "Read PC facts"
+msgstr "Ler dados dos PCs"
+
 msgid "Read again"
 msgstr "Ler de novo"
 
 msgid "Read license"
 msgstr "Ler licença"
+
+msgid "Read the PC facts of every host shown"
+msgstr "Lê os dados do PC de todos os hosts exibidos"
+
+#, python-brace-format
+msgid "Read the PC facts of {n} hosts?"
+msgstr "Ler os dados do PC de {n} hosts?"
 
 msgid "Read the status and supplies of every printer shown"
 msgstr "Lê o status e os suprimentos de todas as impressoras exibidas"
@@ -3258,6 +3281,10 @@ msgstr "Somente leitura para você. Um administrador deste PC pode alterar."
 
 msgid "Read/write"
 msgstr "Leitura/gravação"
+
+#, python-brace-format
+msgid "Reading PC facts: {done} of {total}…"
+msgstr "Lendo dados dos PCs: {done} de {total}…"
 
 #, python-brace-format
 msgid "Reading {host}…"
@@ -3981,6 +4008,12 @@ msgid "Stopped: {n} host wasn't checked."
 msgid_plural "Stopped: {n} hosts weren't checked."
 msgstr[0] "Parado: {n} host não foi verificado."
 msgstr[1] "Parado: {n} hosts não foram verificados."
+
+#, python-brace-format
+msgid "Stopped: {n} host wasn't read."
+msgid_plural "Stopped: {n} hosts weren't read."
+msgstr[0] "Parado: {n} host não foi lido."
+msgstr[1] "Parado: {n} hosts não foram lidos."
 
 #, python-brace-format
 msgid "Stopped: {n} printer wasn't checked."
@@ -5655,6 +5688,12 @@ msgid "{n} host"
 msgid_plural "{n} hosts"
 msgstr[0] "{n} host"
 msgstr[1] "{n} hosts"
+
+#, python-brace-format
+msgid "{n} host couldn't be read: {names}."
+msgid_plural "{n} hosts couldn't be read: {names}."
+msgstr[0] "{n} host não pôde ser lido: {names}."
+msgstr[1] "{n} hosts não puderam ser lidos: {names}."
 
 #, python-brace-format
 msgid "{n} host has no address and was skipped."

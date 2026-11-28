@@ -70,6 +70,7 @@ from capypanel.ui.themes import engine as themes
 
 log = logging.getLogger(__name__)
 MANY_USER_CHECKS = 50
+MANY_FACT_READS = 50
 NAMED = 5
 COMMAND_SHORTCUTS = {
     "c-share": "Ctrl+E",
@@ -138,6 +139,8 @@ class HostsTool(ListWorkspace):
 
         self._facts: dict[str, Facts] = {}
         self._facts_unsaved: set[str] = set()
+        self._facts_failed: list[str] = []
+        self._facts_read = 0
         self._user_dir = shell.paths.user_dir
         self._pending: dict[str, PendingPower] = {}
         self._probing: set[str] = set()
@@ -197,6 +200,7 @@ class HostsTool(ListWorkspace):
         # Toolbar menus take keys only while open: these shortcuts live on the tool.
         self.addActions([a.copy_address, a.refresh_shown, a.add_host, a.manual_connect])
         a.refresh_shown.triggered.connect(self._run_refresh_panel)
+        a.read_facts_shown.triggered.connect(lambda: self.read_many_facts(self.visible_items()))
         a.show_domains.toggled.connect(self._show_domains)
         self.toolbar.refresh_panel_requested.connect(self._show_refresh_panel)
         self.refresh_panel.run_clicked.connect(self._run_refresh_panel)
@@ -1016,6 +1020,8 @@ class HostsTool(ListWorkspace):
         shown = self.table.topLevelItemCount() > 0
         a.refresh_shown.setEnabled(shown and self._run is None)
         self.toolbar.refresh_button.setEnabled(shown and self._run is None)
+        a.read_facts_shown.setEnabled(shown and self._run is None)
+        self.toolbar.facts_button.setEnabled(shown and self._run is None)
 
     def status_extras(self, doc: OpenList) -> list[str]:
         if not self._status_found:
@@ -1055,6 +1061,9 @@ class HostsTool(ListWorkspace):
                 lambda: self.check_hosts(self.selected_items(), status=True, users=True)
             )
             n = len(items)
+            facts = menu.addAction(_("Re&ad PC facts of {n} hosts").format(n=n))
+            facts.setEnabled(self._run is None)
+            facts.triggered.connect(lambda: self.read_many_facts(self.selected_items()))
             many = _("&Open {n} hosts in Profile cleanup").format(n=n)
             self._add_open_in(menu, items, PROFILE_CLEANUP, many)
             self._add_open_in(menu, items, SSH, _("Open {n} hosts in SS&H").format(n=n))
@@ -1133,6 +1142,34 @@ class HostsTool(ListWorkspace):
         refresh = menu.addAction(_("Re&fresh group"))
         refresh.setEnabled(bool(hosts) and self._run is None)
         refresh.triggered.connect(lambda: self.check_hosts(hosts, status=True, users=True))
+        facts = menu.addAction(_("Re&ad PC facts of the group"))
+        facts.setEnabled(bool(hosts) and self._run is None)
+        facts.triggered.connect(lambda: self.read_many_facts(hosts))
+
+    def read_many_facts(self, hosts: Sequence[Host]) -> None:
+        if self._run is not None:
+            return
+        hosts = [h for h in hosts if not is_sample(h.id)]
+        targets = [(h.id, h.connect_address) for h in hosts if h.connect_address]
+        skipped = len(hosts) - len(targets)
+        if skipped:
+            note = ngettext(
+                "{n} host has no address and was skipped.",
+                "{n} hosts have no address and were skipped.",
+                skipped,
+            )
+            self._shell.show_message(note.format(n=skipped), 10_000)
+        if len(targets) > MANY_FACT_READS and not confirm(
+            self,
+            _("Read PC facts"),
+            _("Read the PC facts of {n} hosts?").format(n=len(targets)),
+            _("Read"),
+        ):
+            return
+        accounts = self._accounts_of(targets) if targets else None
+        if accounts is not None:
+            wanted = Checks(False, False, self._ports(), facts=True, pc=True)
+            self._start(targets, wanted, accounts)
 
     def check_hosts(
         self, hosts: Sequence[Host], *, status: bool, users: bool, facts: bool = True
@@ -1245,6 +1282,7 @@ class HostsTool(ListWorkspace):
         run.found.connect(self._found)
         run.finished.connect(self._run_finished)
         self._run, self._refused, self._reported = run, [], set()
+        self._facts_failed, self._facts_read = [], 0
         self._targets = targets
         self._show_progress()
         self._stop_button.setEnabled(True)
@@ -1274,7 +1312,9 @@ class HostsTool(ListWorkspace):
             error = found.users_error
             if error is not None and error.reason in (Reason.NOT_ADMIN, Reason.REJECTED):
                 self._refused.append(host_id)
-        self._keep_found_facts(host_id, found)
+        if run.wanted.pc and checks.account_rejected(found):
+            self._refused.append(host_id)
+        self._keep_found_facts(host_id, found, run.wanted.pc)
         self.table.show_cells(host_id, self._cells(host_id))
         self.host_changed.emit(host_id)
         if self.table.selected_ids() in ([host_id], []):
@@ -1284,10 +1324,16 @@ class HostsTool(ListWorkspace):
         self._show_progress()
         self.checks_changed.emit()
 
-    def _keep_found_facts(self, host_id: str, found: Found) -> None:
+    def _keep_found_facts(self, host_id: str, found: Found, asked: bool = False) -> None:
         host = self._doc.hosts.host(host_id) if self._doc else None
-        if host is None or (found.space is None and found.pc is None):
+        failed = asked and (found.facts_error is not None or found.pc_error is not None)
+        if host is None or (found.space is None and found.pc is None and not failed):
             return
+        if asked:
+            if found.pc is not None:
+                self._facts_read += 1
+            else:
+                self._facts_failed.append(host_id)
         old = self._facts.get(host_id)
         if old is not None and old.address == host.connect_address:
             if old.reading:
@@ -1300,17 +1346,28 @@ class HostsTool(ListWorkspace):
                 facts, space=found.space, restarted=found.restarted, quick_at=found.when,
                 quick_error=None,
             )  # fmt: skip
+        elif asked:
+            facts = replace(facts, quick_error=found.facts_error)
         if found.pc is not None:
             facts = replace(facts, pc=found.pc, pc_at=found.when, pc_error=None)
+        elif asked:
+            facts = replace(facts, pc_error=found.pc_error)
         self._facts[host_id] = replace(facts, when=found.when)
         self._facts_unsaved.add(host_id)
+
+    def keep_light_facts(self, target: HostTarget, found: tuple[Any, datetime]) -> None:
+        self._keep_found_facts(target.key, Found(space=found[0], restarted=found[1]))
+        if self._run is None:
+            self._save_facts()
 
     def _show_progress(self) -> None:
         run = self._run
         if run is not None:
-            self._progress.setText(
-                _("Checking {done} of {total}…").format(done=run.done, total=run.total)
-            )
+            words = (
+                _("Reading PC facts: {done} of {total}…") if run.wanted.pc
+                else _("Checking {done} of {total}…")
+            )  # fmt: skip
+            self._progress.setText(words.format(done=run.done, total=run.total))
         self._progress.setVisible(run is not None)
         self._stop_button.setVisible(run is not None)
 
@@ -1323,7 +1380,9 @@ class HostsTool(ListWorkspace):
         self._show_progress()
         self._update_state()
         self.checks_changed.emit()
-        if run.stopped and run.done < run.total:
+        if run.wanted.pc:
+            self._say_facts_read(run)
+        elif run.stopped and run.done < run.total:
             left = run.total - run.done
             note = ngettext(
                 "Stopped: {n} host wasn't checked.", "Stopped: {n} hosts weren't checked.", left
@@ -1334,8 +1393,32 @@ class HostsTool(ListWorkspace):
                 ngettext("Checked {n} host.", "Checked {n} hosts.", run.done).format(n=run.done),
                 5000,
             )
-        if run.wanted.users and (self._refused or run.halted):
+        if (run.wanted.users and (self._refused or run.halted)) or (run.wanted.pc and run.halted):
             self._ask_account(run)
+
+    def _say_facts_read(self, run: CheckRun) -> None:
+        read, failed = self._facts_read, self._facts_failed
+        notes = [
+            ngettext("PC facts read on {n} host.", "PC facts read on {n} hosts.", read).format(
+                n=read
+            )
+        ]
+        if failed:
+            notes.append(
+                ngettext(
+                    "{n} host couldn't be read: {names}.",
+                    "{n} hosts couldn't be read: {names}.",
+                    len(failed),
+                ).format(n=len(failed), names=self._names_line(failed))
+            )
+        left = run.total - run.done
+        if run.stopped and left > 0:
+            notes.append(
+                ngettext(
+                    "Stopped: {n} host wasn't read.", "Stopped: {n} hosts weren't read.", left
+                ).format(n=left)
+            )
+        self._shell.show_message(" ".join(notes), 15_000 if len(notes) > 1 else 5000)
 
     def _ask_account(self, run: CheckRun) -> None:
         rejected = run.rejected[-1] if run.rejected else None
@@ -1377,7 +1460,7 @@ class HostsTool(ListWorkspace):
         self.accounts.use(link, dialog.account(), remember=dialog.remember.isChecked())
         accounts = self._accounts_of(again) if again else None
         if accounts is not None:
-            self._start(again, Checks(False, True, run.wanted.ports), accounts)
+            self._start(again, replace(run.wanted, status=False, account=None), accounts)
 
     def _names_line(self, host_ids: Sequence[str]) -> str:
         names = sorted({self._name_of(i) for i in host_ids}, key=str.casefold)
@@ -1859,6 +1942,8 @@ class HostsTool(ListWorkspace):
 
     def _back(self, key: str, pending: PendingPower) -> None:
         self._back_online = key
+        if not is_sample(key):
+            self.runner.read_light_facts(HostTarget(key, pending.name, pending.address))
         self.notify_requested.emit(
             _("{host} is back online").format(host=pending.name),
             _("It restarted at {at} and answered again at {now}. Click to show it.").format(

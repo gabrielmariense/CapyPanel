@@ -615,6 +615,19 @@ class Runner(QObject):
 
         self._start(quick, quick_done, quick_failed)
 
+    def read_light_facts(self, target: HostTarget) -> None:
+        from capypanel.core.remote import inventory
+
+        def read(account: Account | None) -> tuple[Any, Any]:
+            return (inventory.disk_space(target.address, account),
+                    inventory.last_restart(target.address, account))  # fmt: skip
+
+        def done(found: tuple[Any, Any]) -> None:
+            self._tool.keep_light_facts(target, found)
+            self.facts_changed.emit(target.key)
+
+        self._start_as(target, read, done, lambda _error: None, ask=False)
+
     def _facts_failed(
         self, target: HostTarget, error: BaseException, report: Report | None
     ) -> None:

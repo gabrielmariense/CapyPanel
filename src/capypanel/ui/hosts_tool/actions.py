@@ -18,6 +18,7 @@ class HostsActions(ListActions):
     manual_connect: QAction
     copy_address: QAction
     refresh_shown: QAction
+    read_facts_shown: QAction
     connection_profiles: QAction
     saved_credentials: QAction
     show_domains: QAction
@@ -49,6 +50,7 @@ def retranslate_actions(a: HostsActions) -> None:
     a.manual_connect.setText(_("&Manual connection…"))
     a.copy_address.setText(_("&Address"))
     a.refresh_shown.setText(_("Refresh all"))
+    a.read_facts_shown.setText(_("Read PC facts"))
     a.connection_profiles.setText(_("Connection &profiles…"))
     a.saved_credentials.setText(_("Sa&ved credentials…"))
     a.show_domains.setText(_("Show users' do&main"))

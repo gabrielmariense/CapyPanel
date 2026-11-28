@@ -69,7 +69,7 @@ class CheckRun(QObject):
         wanted = replace(wanted, account=account)
         typed = self._signs_in and account is not None
         plain = replace(wanted, facts=False, pc=False)
-        if wanted.users or not typed:
+        if wanted.users or wanted.pc or not typed:
             return account, Batch(
                 targets,
                 lambda target: checks.run(
