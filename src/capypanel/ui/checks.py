@@ -58,7 +58,6 @@ class CheckRun(QObject):
         self._batches = [self._batch(found, account, wanted) for account, found in parts.values()]
         self._stop = threading.Event()
         self.rejected: list[Account] = []
-        self.facts_refused: list[str] = []
 
     def account_of(self, key: str) -> Account | None:
         return self._accounts(key)
@@ -88,7 +87,6 @@ class CheckRun(QObject):
             found = checks.run(target[1], plain if skip else wanted)
             if checks.account_rejected(found):
                 refused.set()
-                self.facts_refused.append(target[0])
             return found
 
         return account, Batch(
