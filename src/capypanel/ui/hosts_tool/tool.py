@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 from capypanel.core import settings
 from capypanel.core.hosts import accounts as account_links
 from capypanel.core.hosts import commands as host_commands
+from capypanel.core.hosts import facts_store
 from capypanel.core.hosts.accounts import WINDOWS, Scope
 from capypanel.core.hosts.bulk import listed_at
 from capypanel.core.hosts.commands import GROUP_NAMES
@@ -136,6 +137,7 @@ class HostsTool(ListWorkspace):
         self._targets: list[tuple[str, str]] = []
 
         self._facts: dict[str, Facts] = {}
+        self._user_dir = shell.paths.user_dir
         self._pending: dict[str, PendingPower] = {}
         self._probing: set[str] = set()
         self._back_online: str | None = None
@@ -483,11 +485,13 @@ class HostsTool(ListWorkspace):
         except HostListRuleError as e:
             self._error(str(e), place="hosts-list-rule")
             return
-        if edited.connect_address != item.connect_address:
+        moved = edited.connect_address != item.connect_address
+        if moved:
             self._status_found.pop(item.id, None)
             self._users_found.pop(item.id, None)
             self._facts.pop(item.id, None)
-        self._commit(new)
+        if self._commit(new) and moved:
+            self._forget_facts({item.id})
 
     def import_hosts(self) -> None:
         doc = self._writable()
@@ -841,6 +845,53 @@ class HostsTool(ListWorkspace):
         self._users_found.clear()
         self._facts.clear()
 
+    def list_opened(self, doc: OpenList | None) -> None:
+        where = self._facts_places()
+        if doc is None or where is None:
+            return
+        addresses = {h.id: h.connect_address for h in doc.hosts.hosts}
+        kept = facts_store.for_hosts(facts_store.load(where), addresses)
+        for host_id, facts in kept.items():
+            when = facts.pc_at or facts.quick_at
+            if when is not None:
+                self._facts[host_id] = Facts(
+                    when, facts.address, False, False, facts.space, facts.restarted, None,
+                    facts.pc, None, facts.quick_at, facts.pc_at,
+                )  # fmt: skip
+
+    def _commit(self, new: HostList) -> bool:
+        doc = self._doc
+        before = {h.id for h in doc.hosts.hosts} if doc is not None else set[str]()
+        if not super()._commit(new):
+            return False
+        gone = before - {h.id for h in new.hosts}
+        for host_id in gone:
+            self._facts.pop(host_id, None)
+        self._forget_facts(gone)
+        return True
+
+    def _facts_places(self) -> facts_store.Places | None:
+        doc = self._doc
+        return facts_store.places(doc.path, self._user_dir) if doc is not None else None
+
+    def _forget_facts(self, host_ids: set[str]) -> None:
+        where = self._facts_places()
+        if where is not None and host_ids:
+            facts_store.forget(where, host_ids)
+
+    def _store_facts(self, key: str) -> None:
+        where, doc, facts = self._facts_places(), self._doc, self._facts.get(key)
+        host = doc.hosts.host(key) if doc is not None else None
+        if where is None or host is None or facts is None or is_sample(key):
+            return
+        if facts.address != host.connect_address:
+            return
+        kept = facts_store.KeptFacts(
+            facts.address, facts.quick_at, facts.space, facts.restarted, facts.pc_at, facts.pc
+        )
+        if kept.quick_at is not None or kept.pc_at is not None:
+            facts_store.save(where, {key: kept})
+
     def fill_table(self, items: Sequence[Host]) -> None:
         self.table.show_hosts(items, {h.id: self._cells(h.id) for h in items})
 
@@ -874,7 +925,7 @@ class HostsTool(ListWorkspace):
                 self.connector.label(host_list.profile_of(host, self._profile_exists)[0]),
                 status=(status[0], status[1]) if status else None,
                 users=self._users_found.get(host.id),
-                facts=self._facts.get(host.id),
+                facts=self.facts_of(host.id),
                 pending=self._pending.get(host.id),
                 profile_user=self._profile_user(
                     host_list.profile_of(host, self._profile_exists)[0]
@@ -884,7 +935,7 @@ class HostsTool(ListWorkspace):
                 hidden=self.hidden_parts(),
             )
             self.details.show_host(details, 1, needle=self._needle())
-            if host.connect_address and host.id not in self._facts and not is_sample(host.id):
+            if host.connect_address and self._unread(host.id) and not is_sample(host.id):
                 self._facts_timer.start()
         else:
             self.details.show_host(None, len(items), summary=self._summary())
@@ -1611,34 +1662,52 @@ class HostsTool(ListWorkspace):
         saved = self.prefs.get("programs_folder")
         return saved if isinstance(saved, str) else ""
 
-    def facts_reading(self, key: str) -> None:
-        self._facts[key] = Facts(when=datetime.now(UTC))
+    def facts_reading(self, target: HostTarget) -> None:
+        now, old = datetime.now(UTC), self._facts.get(target.key)
+        if old is None or old.address != target.address:
+            self._facts[target.key] = Facts(now, target.address)
+        else:
+            self._facts[target.key] = replace(
+                old, when=now, quick_reading=True, pc_reading=True, quick_error=None, pc_error=None
+            )
 
     def keep_facts(
         self,
-        key: str,
+        target: HostTarget,
         *,
         quick: tuple[Any, datetime] | None = None,
         quick_error: BaseException | None = None,
         slow: Any = None,
         slow_error: BaseException | None = None,
     ) -> None:
-        facts = self._facts.get(key) or Facts(when=datetime.now(UTC))
+        key, now = target.key, datetime.now(UTC)
+        facts = self._facts.get(key)
+        if facts is None or facts.address != target.address:
+            return
         if quick is not None:
-            facts = replace(facts, space=quick[0], restarted=quick[1])
+            facts = replace(
+                facts, space=quick[0], restarted=quick[1], quick_at=now, quick_reading=False
+            )
         if quick_error is not None:
-            facts = replace(facts, quick_error=quick_error)
+            facts = replace(facts, quick_error=quick_error, quick_reading=False)
         if slow is not None:
-            facts = replace(facts, pc=slow)
+            facts = replace(facts, pc=slow, pc_at=now, pc_reading=False)
         if slow_error is not None:
-            facts = replace(facts, pc_error=slow_error)
-        waiting = (facts.space is None and facts.quick_error is None) or (
-            facts.pc is None and facts.pc_error is None
-        )
-        self._facts[key] = replace(facts, reading=waiting, when=datetime.now(UTC))
+            facts = replace(facts, pc_error=slow_error, pc_reading=False)
+        self._facts[key] = facts = replace(facts, when=now)
+        if not facts.reading:
+            self._store_facts(key)
+
+    def _unread(self, key: str) -> bool:
+        facts = self.facts_of(key)
+        return facts is None or (not facts.reading and facts.pc is None and facts.pc_error is None)
 
     def facts_of(self, key: str) -> Facts | None:
-        return self._facts.get(key)
+        facts, doc = self._facts.get(key), self._doc
+        host = doc.hosts.host(key) if doc is not None else None
+        if facts is None or host is None or facts.address != host.connect_address:
+            return None
+        return facts
 
     def _facts_changed(self, key: str) -> None:
         self._result_changed(key)
@@ -1651,7 +1720,7 @@ class HostsTool(ListWorkspace):
 
     def _read_shown_facts(self) -> None:
         target = self.selected_target()
-        if target is not None and target.key not in self._facts:
+        if target is not None and self._unread(target.key):
             self.runner.read_facts(target)
 
     def _read_facts_again(self) -> None:

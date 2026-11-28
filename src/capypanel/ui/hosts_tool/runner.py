@@ -577,7 +577,7 @@ class Runner(QObject):
         )
         if not go:
             return
-        self._tool.facts_reading(target.key)
+        self._tool.facts_reading(target)
         self.facts_changed.emit(target.key)
         from capypanel.core.remote import inventory
 
@@ -589,27 +589,27 @@ class Runner(QObject):
             return inventory.pc_facts(target.address, account)
 
         def quick_done(found: tuple[Any, Any]) -> None:
-            self._tool.keep_facts(target.key, quick=found)
+            self._tool.keep_facts(target, quick=found)
             self.facts_changed.emit(target.key)
             self._start(slow, slow_done, slow_failed)
 
         def quick_failed(error: BaseException) -> None:
             windows.log_failed("Disk space and last restart", target.name, error)
-            self._tool.keep_facts(target.key, quick_error=error)
+            self._tool.keep_facts(target, quick_error=error)
             self.facts_changed.emit(target.key)
             if isinstance(error, RemoteError) and error.reason is Reason.UNREACHABLE:
-                self._tool.keep_facts(target.key, slow_error=error)
+                self._tool.keep_facts(target, slow_error=error)
                 self._facts_failed(target, error, report)
                 return
             self._start(slow, slow_done, slow_failed)
 
         def slow_done(found: Any) -> None:
-            self._tool.keep_facts(target.key, slow=found)
+            self._tool.keep_facts(target, slow=found)
             self.facts_changed.emit(target.key)
 
         def slow_failed(error: BaseException) -> None:
             windows.log_failed("PC facts", target.name, error)
-            self._tool.keep_facts(target.key, slow_error=error)
+            self._tool.keep_facts(target, slow_error=error)
             self.facts_changed.emit(target.key)
             self._facts_failed(target, error, report)
 

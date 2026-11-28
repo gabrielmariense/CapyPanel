@@ -253,6 +253,9 @@ class ListWorkspace(Tool):
     def list_switched(self) -> None:
         pass
 
+    def list_opened(self, doc: OpenList | None) -> None:
+        pass
+
     def list_to_front(self) -> None:
         pass
 
@@ -615,6 +618,8 @@ class ListWorkspace(Tool):
             self.list_switched()
             self._clear_search()
         self._doc = doc
+        if switched:
+            self.list_opened(doc)
         return switched
 
     def _use(self, doc: OpenList) -> None:

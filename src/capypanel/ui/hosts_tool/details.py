@@ -352,26 +352,35 @@ class HostDetailsPanel(DetailsPanel):
             self.section(layout, _("PC facts"))
             layout.addWidget(self.muted(_("Not read yet")))
         else:
-            when = check_texts.clock_text(facts.when)
+            when = check_texts.clock_text(facts.read)
             heading = (
                 _("PC facts · reading…") if facts.reading
                 else _("PC facts · {when}").format(when=when)
             )  # fmt: skip
             self.section(layout, heading)
-            quick_pending = facts.space is None and facts.quick_error is None
-            pc_pending = facts.pc is None and facts.pc_error is None
+            quick_pending = facts.quick_reading and not facts.quick_kept
+            pc_pending = facts.pc_reading and facts.pc is None
+            quick_error = None if facts.quick_kept else facts.quick_error
+            pc_error = None if facts.pc is not None else facts.pc_error
             rows: list[tuple[str, str, str | None, BaseException | None, bool]] = [
                 ("restarted", _("Last restart"), restart_text(facts.restarted),
-                 facts.quick_error, quick_pending),
-                ("space", _("Free on C:"), space_text(facts), facts.quick_error, quick_pending),
-                ("windows", _("Windows"), windows_text(facts), facts.pc_error, pc_pending),
-                ("model", _("Model"), model_text(facts), facts.pc_error, pc_pending),
-                ("serial", _("Serial"), facts.pc.serial if facts.pc else None, facts.pc_error,
+                 quick_error, quick_pending),
+                ("space", _("Free on C:"), space_text(facts), quick_error, quick_pending),
+                ("windows", _("Windows"), windows_text(facts), pc_error, pc_pending),
+                ("model", _("Model"), model_text(facts), pc_error, pc_pending),
+                ("serial", _("Serial"), facts.pc.serial if facts.pc else None, pc_error,
                  pc_pending),
-                ("memory", _("Memory"), memory_text(facts), facts.pc_error, pc_pending),
-                ("bios", _("BIOS"), facts.pc.bios if facts.pc else None, facts.pc_error,
-                 pc_pending),
+                ("memory", _("Memory"), memory_text(facts), pc_error, pc_pending),
+                ("bios", _("BIOS"), facts.pc.bios if facts.pc else None, pc_error, pc_pending),
             ]  # fmt: skip
+            failed = [
+                e for e, kept in ((facts.quick_error, facts.quick_kept),
+                                  (facts.pc_error, facts.pc is not None))
+                if e is not None and kept and not (said and _unreached(e))
+            ]  # fmt: skip
+            told = list(dict.fromkeys(facts_error_text(e) for e in failed))
+            for why in told:
+                layout.addWidget(self._warning("facts_error", why))
             unread = facts.pc.unread if facts.pc is not None else {}
             errors = [error or unread.get(key) for key, _l, _v, error, _p in rows]
             whys = {facts_error_text(e) for e in errors if e is not None}
@@ -387,7 +396,7 @@ class HostDetailsPanel(DetailsPanel):
                 layout.addWidget(self.muted(label))
                 if pending:
                     layout.addWidget(self._indented(self.muted(_("Reading…"))))
-                elif error is not None:
+                elif error is not None and facts_error_text(error) not in told:
                     layout.addWidget(self._warning(f"{key}_error", facts_error_text(error)))
                 elif value:
                     layout.addWidget(self.value(key, value))
