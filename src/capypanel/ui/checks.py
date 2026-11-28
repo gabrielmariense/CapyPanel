@@ -1,5 +1,5 @@
 import threading
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import replace
 from datetime import date, datetime
 
@@ -41,12 +41,15 @@ class CheckRun(QObject):
         targets: Sequence[tuple[str, str]],
         wanted: Checks,
         accounts: Callable[[str], Account | None] | None = None,
+        no_facts: Collection[str] = (),
     ) -> None:
         super().__init__()
         self.wanted = wanted
         self.total = len(targets)
         self.done = 0
-        self._accounts = accounts if accounts and wanted.users else lambda _key: wanted.account
+        self._signs_in = wanted.users or wanted.facts or wanted.pc
+        self._no_facts = frozenset(no_facts)
+        self._accounts = accounts if accounts and self._signs_in else lambda _key: wanted.account
         parts: dict[str, tuple[Account | None, list[tuple[str, str]]]] = {}
         for target in targets:
             account = self.account_of(target[0])
@@ -55,6 +58,7 @@ class CheckRun(QObject):
         self._batches = [self._batch(found, account, wanted) for account, found in parts.values()]
         self._stop = threading.Event()
         self.rejected: list[Account] = []
+        self.facts_refused: list[str] = []
 
     def account_of(self, key: str) -> Account | None:
         return self._accounts(key)
@@ -63,13 +67,35 @@ class CheckRun(QObject):
         self, targets: list[tuple[str, str]], account: Account | None, wanted: Checks
     ) -> tuple[Account | None, Batch[tuple[str, str], Found]]:
         wanted = replace(wanted, account=account)
-        typed = wanted.users and account is not None
+        typed = self._signs_in and account is not None
+        plain = replace(wanted, facts=False, pc=False)
+        if wanted.users or not typed:
+            return account, Batch(
+                targets,
+                lambda target: checks.run(
+                    target[1], plain if target[0] in self._no_facts else wanted
+                ),
+                self._report,
+                halts=checks.account_rejected if typed else lambda _r, _e: False,
+                proves=checks.account_proven if typed else None,
+            )
+        # Facts beside a status check: a PC that turns the account away ends the facts for the
+        # PCs left, so one wrong password is refused once, and every status is still checked.
+        refused = threading.Event()
+
+        def work(target: tuple[str, str]) -> Found:
+            skip = refused.is_set() or target[0] in self._no_facts
+            found = checks.run(target[1], plain if skip else wanted)
+            if checks.account_rejected(found):
+                refused.set()
+                self.facts_refused.append(target[0])
+            return found
+
         return account, Batch(
             targets,
-            lambda target: checks.run(target[1], wanted),
+            work,
             self._report,
-            halts=checks.account_rejected if typed else lambda _r, _e: False,
-            proves=checks.account_proven if typed else None,
+            proves=lambda found, error: refused.is_set() or checks.account_proven(found, error),
         )
 
     def start(self) -> None:

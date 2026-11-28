@@ -1,7 +1,7 @@
 import html
 import logging
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol, runtime_checkable
@@ -137,6 +137,7 @@ class HostsTool(ListWorkspace):
         self._targets: list[tuple[str, str]] = []
 
         self._facts: dict[str, Facts] = {}
+        self._facts_unsaved: set[str] = set()
         self._user_dir = shell.paths.user_dir
         self._pending: dict[str, PendingPower] = {}
         self._probing: set[str] = set()
@@ -260,6 +261,7 @@ class HostsTool(ListWorkspace):
 
     def save_state(self) -> None:
         super().save_state()
+        self._save_facts()
         if self._run is not None:
             self._run.stop()
         self.prefs["refresh"] = self.refresh_panel.choices()
@@ -843,6 +845,7 @@ class HostsTool(ListWorkspace):
         self._update_state()
 
     def list_switched(self) -> None:
+        self._save_facts()
         self._status_found.clear()
         self._users_found.clear()
         self._facts.clear()
@@ -882,17 +885,28 @@ class HostsTool(ListWorkspace):
             facts_store.forget(where, host_ids)
 
     def _store_facts(self, key: str) -> None:
-        where, doc, facts = self._facts_places(), self._doc, self._facts.get(key)
-        host = doc.hosts.host(key) if doc is not None else None
-        if where is None or host is None or facts is None or is_sample(key):
+        self._facts_unsaved.add(key)
+        if self._run is None:
+            self._save_facts()
+
+    def _save_facts(self) -> None:
+        keys, self._facts_unsaved = self._facts_unsaved, set()
+        where, doc = self._facts_places(), self._doc
+        if where is None or doc is None:
             return
-        if facts.address != host.connect_address:
-            return
-        kept = facts_store.KeptFacts(
-            facts.address, facts.quick_at, facts.space, facts.restarted, facts.pc_at, facts.pc
-        )
-        if kept.quick_at is not None or kept.pc_at is not None:
-            facts_store.save(where, {key: kept})
+        ours: dict[str, facts_store.KeptFacts] = {}
+        for key in keys:
+            host, facts = doc.hosts.host(key), self._facts.get(key)
+            if host is None or facts is None or is_sample(key):
+                continue
+            if facts.address != host.connect_address:
+                continue
+            if facts.quick_at is not None or facts.pc_at is not None:
+                ours[key] = facts_store.KeptFacts(
+                    facts.address, facts.quick_at, facts.space, facts.restarted, facts.pc_at,
+                    facts.pc,
+                )  # fmt: skip
+        facts_store.save(where, ours)
 
     def fill_table(self, items: Sequence[Host]) -> None:
         self.table.show_hosts(items, {h.id: self._cells(h.id) for h in items})
@@ -1120,7 +1134,9 @@ class HostsTool(ListWorkspace):
         refresh.setEnabled(bool(hosts) and self._run is None)
         refresh.triggered.connect(lambda: self.check_hosts(hosts, status=True, users=True))
 
-    def check_hosts(self, hosts: Sequence[Host], *, status: bool, users: bool) -> None:
+    def check_hosts(
+        self, hosts: Sequence[Host], *, status: bool, users: bool, facts: bool = True
+    ) -> None:
         if self._run is not None or not (status or users):
             return
         hosts = [h for h in hosts if not is_sample(h.id)]  # a guide's sample: never read
@@ -1147,8 +1163,24 @@ class HostsTool(ListWorkspace):
         ):
             return
         accounts = self._accounts_of(targets) if users and targets else {}
+        unasked: set[str] = set()
+        if facts and not users:
+            accounts, unasked = self._accounts_without_asking(targets)
         if targets and accounts is not None:
-            self._start(targets, Checks(status, users, self._ports()), accounts)
+            wanted = Checks(status, users, self._ports(), facts=facts)
+            self._start(targets, wanted, accounts, unasked)
+
+    def _accounts_without_asking(
+        self, targets: Sequence[tuple[str, str]]
+    ) -> tuple[dict[str, Account | None], set[str]]:
+        found: dict[str, Account | None] = {}
+        unasked: set[str] = set()
+        for key, address in targets:
+            go, account = self.accounts.account_for(self._target(key, address), None)
+            found[key] = account
+            if not go:
+                unasked.add(key)
+        return found, unasked
 
     def _refusing_last(self, targets: list[tuple[str, str]]) -> list[tuple[str, str]]:
         """Hosts that refused last time go last: a typed password is proven first, so they
@@ -1186,7 +1218,7 @@ class HostsTool(ListWorkspace):
     def _auto_status_check(self) -> None:
         hosts = self.visible_items()
         if self._run is None and hosts:
-            self.check_hosts(hosts, status=True, users=False)
+            self.check_hosts(hosts, status=True, users=False, facts=False)
 
     def _accounts_of(self, targets: Sequence[tuple[str, str]]) -> dict[str, Account | None] | None:
         found: dict[str, Account | None] = {}
@@ -1206,9 +1238,10 @@ class HostsTool(ListWorkspace):
         targets: list[tuple[str, str]],
         wanted: Checks,
         accounts: dict[str, Account | None] | None = None,
+        no_facts: Collection[str] = (),
     ) -> None:
         accounts = accounts or {}
-        run = CheckRun(targets, wanted, accounts.get)
+        run = CheckRun(targets, wanted, accounts.get, no_facts)
         run.found.connect(self._found)
         run.finished.connect(self._run_finished)
         self._run, self._refused, self._reported = run, [], set()
@@ -1241,6 +1274,7 @@ class HostsTool(ListWorkspace):
             error = found.users_error
             if error is not None and error.reason in (Reason.NOT_ADMIN, Reason.REJECTED):
                 self._refused.append(host_id)
+        self._keep_found_facts(host_id, found)
         self.table.show_cells(host_id, self._cells(host_id))
         self.host_changed.emit(host_id)
         if self.table.selected_ids() in ([host_id], []):
@@ -1249,6 +1283,27 @@ class HostsTool(ListWorkspace):
             self._update_state()
         self._show_progress()
         self.checks_changed.emit()
+
+    def _keep_found_facts(self, host_id: str, found: Found) -> None:
+        host = self._doc.hosts.host(host_id) if self._doc else None
+        if host is None or (found.space is None and found.pc is None):
+            return
+        old = self._facts.get(host_id)
+        if old is not None and old.address == host.connect_address:
+            if old.reading:
+                return
+            facts = old
+        else:
+            facts = Facts(found.when, host.connect_address, False, False)
+        if found.space is not None:
+            facts = replace(
+                facts, space=found.space, restarted=found.restarted, quick_at=found.when,
+                quick_error=None,
+            )  # fmt: skip
+        if found.pc is not None:
+            facts = replace(facts, pc=found.pc, pc_at=found.when, pc_error=None)
+        self._facts[host_id] = replace(facts, when=found.when)
+        self._facts_unsaved.add(host_id)
 
     def _show_progress(self) -> None:
         run = self._run
@@ -1264,6 +1319,7 @@ class HostsTool(ListWorkspace):
         if run is None:
             return
         self._run = None
+        self._save_facts()
         self._show_progress()
         self._update_state()
         self.checks_changed.emit()

@@ -69,7 +69,7 @@ class HostTable(ItemTable):
     TAGS = FIRST_FACT + len(FACTS)
     FACT_COLUMNS = range(FIRST_FACT, TAGS)
     SEARCHED = frozenset({0, USER, ADDRESS, STATUS, TAGS, *FACT_COLUMNS})
-    EMPTY = {USER: 24, **dict(zip(FACT_COLUMNS, (14, 20, 26, 8, 12, 18, 16, 16), strict=True))}
+    EMPTY = {USER: 24, **dict(zip(FACT_COLUMNS, (14, 24, 36, 8, 12, 20, 18, 18), strict=True))}
     ICONS = frozenset({STATUS})
     OFF = frozenset(FACTS)
 
