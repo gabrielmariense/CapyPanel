@@ -473,11 +473,13 @@ class SeveralDialog(QDialog):
         self.table.clear()
         self._fill_rows = self.rows()
         self._rows_by_key.update({row.key: row for row in self._fill_rows})
+        waiting = _("Waiting…") if self._running is not None else ""
         for row in self._fill_rows:
             result = self.results.get(row.key)
+            in_run = row.key in self.run_keys
             item = QTreeWidgetItem([
                 row.target.name, self._people_text(row), self._check_text(row),
-                result.text if result is not None else "",
+                result.text if result is not None else waiting if in_run else "",
             ])  # fmt: skip
             item.setData(HOST, KEY, row.key)
             for column in (PEOPLE, CHECK, RESULT):
@@ -491,7 +493,7 @@ class SeveralDialog(QDialog):
             else:
                 item.setFlags(flags)
                 item.setData(HOST, Qt.ItemDataRole.CheckStateRole, None)
-                if result is None:
+                if result is None and not in_run:
                     for column in range(4):
                         item.setForeground(column, muted)
             self.table.addTopLevelItem(item)
@@ -580,7 +582,11 @@ class SeveralDialog(QDialog):
 
     def _where_text(self) -> str:
         lines = []
-        if self._ran and not self._running:
+        if self._running is not None:
+            done = sum(1 for k in self.run_keys if k in self.results)
+            lines.append(escape(_("Running: {n} of {total} done…").format(
+                n=done, total=len(self.run_keys))))  # fmt: skip
+        elif self._ran:
             lines.append(escape(self._summary()))
             if sent := self._sent_line():
                 lines.append(f'{escape(sent)} · <a href="cancel">{escape(_("Cancel"))}</a>')

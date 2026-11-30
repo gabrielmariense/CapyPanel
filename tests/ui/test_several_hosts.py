@@ -349,6 +349,16 @@ def test_cancel_the_rest_starts_no_new_host(
     dialog.go()
     _wait(started.is_set)
     assert not dialog.stop.isHidden() and dialog.copy.isHidden()
+    assert dialog.where.text().startswith("Running: 0 of 2 done…<br>")
+    rows = {r[1]: r for r in _rows(dialog)}
+    assert rows["Desk 1"][4] == "Waiting…" and rows["Mine"][4] == "Waiting…"
+    brushes = {}
+    for index in range(dialog.table.topLevelItemCount()):
+        item = dialog.table.topLevelItem(index)
+        assert item is not None
+        brushes[item.text(HOST)] = item.foreground(HOST).style()
+    assert brushes["Mine"] == Qt.BrushStyle.NoBrush
+    assert brushes["Desk 2"] != Qt.BrushStyle.NoBrush
     dialog.stop.click()
     gate.set()
     _wait(lambda: dialog._running is None)  # noqa: SLF001
