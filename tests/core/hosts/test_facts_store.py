@@ -138,7 +138,7 @@ def test_a_file_from_a_newer_capypanel_is_never_rewritten(tmp_path: Path) -> Non
 
 def test_the_name_a_pc_gave_and_its_second_names_outlive_later_facts(tmp_path: Path) -> None:
     where = _places(tmp_path)
-    facts_store.keep_name(where, "h1", "192.0.2.11", "DESK-08", NOON)
+    facts_store.keep_names(where, {"h1": ("192.0.2.11", "DESK-08")}, NOON)
     facts_store.keep_second_name(where, "h1", "192.0.2.11", "front-desk")
     facts_store.save(where, {"h1": _facts()})
     kept = facts_store.load(where)["h1"]
@@ -153,7 +153,7 @@ def test_the_newest_name_wins_and_second_names_from_anyone_add_up(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     where = _places(tmp_path)
-    facts_store.keep_name(where, "h1", "192.0.2.11", "DESK-08", NOON + timedelta(hours=1))
+    facts_store.keep_names(where, {"h1": ("192.0.2.11", "DESK-08")}, NOON + timedelta(hours=1))
     facts_store.keep_second_name(where, "h1", "192.0.2.11", "front-desk")
     write = files.write_atomic
 
@@ -163,7 +163,7 @@ def test_the_newest_name_wins_and_second_names_from_anyone_add_up(
         write(path, content)
 
     monkeypatch.setattr(files, "write_atomic", refused)
-    facts_store.keep_name(where, "h1", "192.0.2.11", "DESK-OLD", NOON)
+    facts_store.keep_names(where, {"h1": ("192.0.2.11", "DESK-OLD")}, NOON)
     facts_store.keep_second_name(where, "h1", "192.0.2.11", "desk-08.example.com")
     kept = facts_store.load(where)["h1"]
     assert kept.name == "DESK-08"
@@ -172,9 +172,9 @@ def test_the_newest_name_wins_and_second_names_from_anyone_add_up(
 
 def test_a_new_address_drops_the_names_the_old_one_gave(tmp_path: Path) -> None:
     where = _places(tmp_path)
-    facts_store.keep_name(where, "h1", "192.0.2.11", "DESK-08", NOON)
+    facts_store.keep_names(where, {"h1": ("192.0.2.11", "DESK-08")}, NOON)
     facts_store.keep_second_name(where, "h1", "192.0.2.11", "front-desk")
-    facts_store.keep_name(where, "h1", "192.0.2.99", "DESK-09", NOON)
+    facts_store.keep_names(where, {"h1": ("192.0.2.99", "DESK-09")}, NOON)
     kept = facts_store.load(where)["h1"]
     assert (kept.address, kept.name, kept.also) == ("192.0.2.99", "DESK-09", frozenset())
 

@@ -90,8 +90,11 @@ def for_hosts(kept: Mapping[str, KeptFacts], addresses: Mapping[str, str]) -> di
     return {i: f for i, f in kept.items() if addresses.get(i) == f.address}
 
 
-def keep_name(where: Places, host_id: str, address: str, name: str, at: datetime) -> None:
-    save(where, {host_id: KeptFacts(address, name_at=at, name=name)})
+def keep_names(where: Places, names: Mapping[str, tuple[str, str]], at: datetime) -> None:
+    save(
+        where,
+        {i: KeptFacts(address, name_at=at, name=name) for i, (address, name) in names.items()},
+    )
 
 
 def keep_second_name(where: Places, host_id: str, address: str, name: str) -> None:

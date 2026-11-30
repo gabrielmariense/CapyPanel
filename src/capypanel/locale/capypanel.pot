@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-30 09:31-0300\n"
+"POT-Creation-Date: 2026-11-30 16:11-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -243,6 +243,12 @@ msgstr ""
 msgid "&Log off"
 msgstr ""
 
+#, python-brace-format
+msgid "&Log off {n} person"
+msgid_plural "&Log off {n} people"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "&Logged-on users"
 msgstr ""
 
@@ -376,8 +382,26 @@ msgstr ""
 msgid "&Restart Print Spooler"
 msgstr ""
 
+#, python-brace-format
+msgid "&Restart Print Spooler on {n} host"
+msgid_plural "&Restart Print Spooler on {n} hosts"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "&Restart now"
 msgstr ""
+
+#, python-brace-format
+msgid "&Restart {n} host"
+msgid_plural "&Restart {n} hosts"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "&Restart {n} host now"
+msgid_plural "&Restart {n} hosts now"
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "&Restore"
 msgstr ""
@@ -439,6 +463,18 @@ msgstr ""
 msgid "&Shut down now"
 msgstr ""
 
+#, python-brace-format
+msgid "&Shut down {n} host"
+msgid_plural "&Shut down {n} hosts"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "&Shut down {n} host now"
+msgid_plural "&Shut down {n} hosts now"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "&Skip this version"
 msgstr ""
 
@@ -473,6 +509,13 @@ msgid "&Toner column"
 msgstr ""
 
 msgid "&Tool:"
+msgstr ""
+
+msgid "&Try again"
+msgstr ""
+
+#, python-brace-format
+msgid "&Type {n} to confirm. Nothing can take this back."
 msgstr ""
 
 msgid "&User name"
@@ -511,6 +554,9 @@ msgstr[1] ""
 msgid ""
 "A .bak entry: a profile that failed to load. CapyPanel never deletes "
 "these; the fix is by hand, in the registry."
+msgstr ""
+
+msgid "A PC with nothing waiting is left as it is."
 msgstr ""
 
 msgid "A PC's Windows profiles: see which can be deleted."
@@ -581,6 +627,9 @@ msgstr ""
 msgid "A list named “{name}” is already there. Replace it with an empty one?"
 msgstr ""
 
+msgid "A log off can't wait: work they haven't saved is lost."
+msgstr ""
+
 msgid "A name is required."
 msgstr ""
 
@@ -604,6 +653,9 @@ msgid "A profile's details"
 msgstr ""
 
 msgid "A registry entry with .bak in its name, and its folder."
+msgstr ""
+
+msgid "A restart or shutdown is already on its way. Cancel it first."
 msgstr ""
 
 msgid "A tag"
@@ -790,6 +842,10 @@ msgstr ""
 msgid "Answered at {address}, port {port}."
 msgstr ""
 
+#, python-brace-format
+msgid "Answers as {name}"
+msgstr ""
+
 msgid "Any folder on the PC, such as D:\\Logs."
 msgstr ""
 
@@ -943,11 +999,20 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
+msgid "Cancel pending restarts"
+msgstr ""
+
 msgid "Cancel restart"
 msgstr ""
 
 msgid "Cancel shutdown"
 msgstr ""
+
+#, python-brace-format
+msgid "Cancel the &pending restart on {n} host"
+msgid_plural "Cancel the &pending restart on {n} hosts"
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "Cancel the pending restart"
 msgstr ""
@@ -1211,6 +1276,9 @@ msgstr ""
 msgid "Computer Management"
 msgstr ""
 
+msgid "Confirmed"
+msgstr ""
+
 msgid "Connect"
 msgstr ""
 
@@ -1330,6 +1398,12 @@ msgid "Copy, with text selected"
 msgstr ""
 
 msgid "Couldn't check for updates."
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"Couldn't confirm it's {host}: the network didn't let CapyPanel read its "
+"name."
 msgstr ""
 
 #, python-brace-format
@@ -1875,6 +1949,11 @@ msgstr ""
 msgid "Every printer is in a group."
 msgstr ""
 
+msgid ""
+"Every printer on these PCs stops for a few seconds. Documents waiting in "
+"the queues stay and print once it's back."
+msgstr ""
+
 #, python-brace-format
 msgid ""
 "Every printer on {host} stops for a few seconds. Documents waiting in the"
@@ -1920,6 +1999,10 @@ msgid "Failed: Windows refused, or the PC stopped answering."
 msgstr ""
 
 msgid "Failed: some files couldn't be removed."
+msgstr ""
+
+#, python-brace-format
+msgid "Failed: {reason}"
 msgstr ""
 
 msgid "File not found"
@@ -2292,6 +2375,9 @@ msgstr ""
 msgid ""
 "It's outside the Users folder. CapyPanel only deletes profiles inside "
 "{folder}."
+msgstr ""
+
+msgid "It's the same &PC"
 msgstr ""
 
 msgid "Its address or name, as in the host list"
@@ -2765,6 +2851,14 @@ msgstr ""
 msgid "Not read yet"
 msgstr ""
 
+msgid "Not run."
+msgstr ""
+
+msgid ""
+"Not run: the account was turned down on another host, so it wasn't tried "
+"again."
+msgstr ""
+
 msgid ""
 "Not set. Needed only for printers whose page counters come from Doc360 "
 "MPS."
@@ -2816,10 +2910,20 @@ msgstr ""
 msgid "Now"
 msgstr ""
 
+msgid ""
+"Now restarts them at once, with no warning on their screens. Pick a delay"
+" to send them a message first."
+msgstr ""
+
 #, python-brace-format
 msgid ""
 "Now restarts {host} at once, with no warning on its screen. Pick a delay "
 "to send them a message first."
+msgstr ""
+
+msgid ""
+"Now shuts them down at once, with no warning on their screens. Pick a "
+"delay to send them a message first."
 msgstr ""
 
 #, python-brace-format
@@ -3683,6 +3787,9 @@ msgstr ""
 msgid "Restart at {when}"
 msgstr ""
 
+msgid "Restart hosts"
+msgstr ""
+
 msgid "Restart or shut down"
 msgstr ""
 
@@ -3739,6 +3846,10 @@ msgstr ""
 msgid "Run checks whether it answers."
 msgstr ""
 
+#, python-brace-format
+msgid "Running on {n} of {total}…"
+msgstr ""
+
 msgid "SAMPLE-PC"
 msgstr ""
 
@@ -3785,6 +3896,9 @@ msgid "Sa&ved credentials"
 msgstr ""
 
 msgid "Sa&ved credentials…"
+msgstr ""
+
+msgid "Same PC"
 msgstr ""
 
 #, python-brace-format
@@ -4044,6 +4158,9 @@ msgstr ""
 msgid "Shows"
 msgstr ""
 
+msgid "Shut down hosts"
+msgstr ""
+
 #, python-brace-format
 msgid "Shut down {host}"
 msgstr ""
@@ -4061,6 +4178,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Shuts down at {when}"
+msgstr ""
+
+msgid "Signed in"
 msgstr ""
 
 #, python-brace-format
@@ -4087,6 +4207,9 @@ msgid "Skipped: it was no longer there."
 msgstr ""
 
 msgid "Skipped: it wasn't what the scan saw any more. Scan again."
+msgstr ""
+
+msgid "Skipped: not read in time"
 msgstr ""
 
 msgid ""
@@ -4189,6 +4312,12 @@ msgstr ""
 #, python-brace-format
 msgid "Step {n} of {total}"
 msgstr ""
+
+#, python-brace-format
+msgid "Still reading {n} host…"
+msgid_plural "Still reading {n} hosts…"
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "Stop"
 msgstr ""
@@ -4345,6 +4474,12 @@ msgid "The PC's Windows services."
 msgstr ""
 
 msgid "The PC's event logs."
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"The Print Spooler is still stopping after {seconds} seconds, so it wasn't"
+" started again. Try again in a minute."
 msgstr ""
 
 #, python-brace-format
@@ -4773,6 +4908,9 @@ msgid "This PC shuts down in {n} minute. Please save your work."
 msgid_plural "This PC shuts down in {n} minutes. Please save your work."
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "This PC: it goes last."
+msgstr ""
 
 msgid ""
 "This bar stays here on every screen. Home is at the top, the ? for help "
@@ -5532,6 +5670,9 @@ msgstr ""
 msgid "its clock and CapyPanel's didn't agree."
 msgstr ""
 
+msgid "locked"
+msgstr ""
+
 msgid "log in as"
 msgstr ""
 
@@ -5767,6 +5908,14 @@ msgid "{free} of {total}"
 msgstr ""
 
 #, python-brace-format
+msgid "{hosts} in {groups}"
+msgstr ""
+
+#, python-brace-format
+msgid "{hosts} in {groups}: {names}"
+msgstr ""
+
+#, python-brace-format
 msgid ""
 "{host} didn't accept “{user}”. Type the password again, or use another "
 "account."
@@ -5832,6 +5981,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "{host} · didn't answer"
+msgstr ""
+
+#, python-brace-format
+msgid "{host}'s address answers as {name}"
 msgstr ""
 
 #, python-brace-format
@@ -6009,8 +6162,20 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-brace-format
+msgid "{n} done."
+msgid_plural "{n} done."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
 msgid "{n} failed"
 msgid_plural "{n} failed"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{n} failed."
+msgid_plural "{n} failed."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -6042,6 +6207,18 @@ msgstr[1] ""
 #, python-brace-format
 msgid "{n} host"
 msgid_plural "{n} hosts"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{n} host answers under another name and is left out."
+msgid_plural "{n} hosts answer under another name and are left out."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{n} host couldn't be confirmed."
+msgid_plural "{n} hosts couldn't be confirmed."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -6247,6 +6424,16 @@ msgstr[1] ""
 msgctxt "printers"
 msgid "{n} selected"
 msgid_plural "{n} selected"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid ""
+"{n} selected host is hidden by the search or a closed group, and is left "
+"out."
+msgid_plural ""
+"{n} selected hosts are hidden by the search or a closed group, and are "
+"left out."
 msgstr[0] ""
 msgstr[1] ""
 

@@ -11,7 +11,7 @@ from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import QDialog, QWidget
 
 from capypanel.core.hosts import commands as host_commands
-from capypanel.core.i18n import _
+from capypanel.core.i18n import _, ngettext
 from capypanel.core.remote import access, places, power, services, sessions
 from capypanel.core.remote.access import Account, Reason, RemoteError, code_text
 from capypanel.core.remote.inventory import PowerShellBlocked
@@ -353,6 +353,21 @@ class Runner(QObject):
         typed = dialog.typed()
         self._tool.remember_path(typed)
         self._open(target, report, "path", lambda: places.typed_path(target.address, typed))
+
+    def open_tools(self, command_id: str, targets: Sequence[HostTarget], report: Report) -> None:
+        if command_id != "path":
+            for target in targets:
+                self.run(command_id, target, report)
+            return
+        where = ngettext("{n} host", "{n} hosts", len(targets)).format(n=len(targets))
+        dialog = windows.OpenPathDialog(self._window(), where, self._tool.recent_paths())
+        if run_modal(dialog) != QDialog.DialogCode.Accepted:
+            return
+        typed = dialog.typed()
+        self._tool.remember_path(typed)
+        for target in targets:
+            self._open(target, report, "path",
+                       lambda t=target: places.typed_path(t.address, typed))  # fmt: skip
 
     def _user_folder(self, target: HostTarget, report: Report) -> None:
         def go(found: Sequence[Session] | None, error: BaseException | None) -> None:

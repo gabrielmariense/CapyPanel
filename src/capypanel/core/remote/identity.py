@@ -43,7 +43,7 @@ def check(address: str, known: str = "", also: frozenset[str] = frozenset()) -> 
     name = read_name(address)
     if not name:
         return Seen(Verdict.UNKNOWN)
-    expected = known if _is_ip(address) else address
+    expected = known if is_ip(address) else address
     if not expected:
         return Seen(Verdict.SAME, name)
     same = any(_same(name, wanted) for wanted in (expected, *also))
@@ -64,7 +64,7 @@ def _same(seen: str, wanted: str) -> bool:
     return len(shorter) == _NETBIOS_NAME and longer.startswith(shorter)
 
 
-def _is_ip(address: str) -> bool:
+def is_ip(address: str) -> bool:
     try:
         ipaddress.ip_address(address.strip("[]"))
     except ValueError:

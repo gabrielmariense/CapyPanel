@@ -244,6 +244,12 @@ msgstr "Entrar &como:"
 msgid "&Log off"
 msgstr "Fazer &logoff"
 
+#, python-brace-format
+msgid "&Log off {n} person"
+msgid_plural "&Log off {n} people"
+msgstr[0] "Fazer &logoff de {n} pessoa"
+msgstr[1] "Fazer &logoff de {n} pessoas"
+
 msgid "&Logged-on users"
 msgstr "Usuários &logados"
 
@@ -377,8 +383,26 @@ msgstr "&Reiniciar"
 msgid "&Restart Print Spooler"
 msgstr "&Reiniciar o Spooler de Impressão"
 
+#, python-brace-format
+msgid "&Restart Print Spooler on {n} host"
+msgid_plural "&Restart Print Spooler on {n} hosts"
+msgstr[0] "&Reiniciar o Spooler de Impressão em {n} host"
+msgstr[1] "&Reiniciar o Spooler de Impressão em {n} hosts"
+
 msgid "&Restart now"
 msgstr "&Reiniciar agora"
+
+#, python-brace-format
+msgid "&Restart {n} host"
+msgid_plural "&Restart {n} hosts"
+msgstr[0] "&Reiniciar {n} host"
+msgstr[1] "&Reiniciar {n} hosts"
+
+#, python-brace-format
+msgid "&Restart {n} host now"
+msgid_plural "&Restart {n} hosts now"
+msgstr[0] "&Reiniciar {n} host agora"
+msgstr[1] "&Reiniciar {n} hosts agora"
 
 msgid "&Restore"
 msgstr "&Restaurar"
@@ -440,6 +464,18 @@ msgstr "&Desligar"
 msgid "&Shut down now"
 msgstr "&Desligar agora"
 
+#, python-brace-format
+msgid "&Shut down {n} host"
+msgid_plural "&Shut down {n} hosts"
+msgstr[0] "&Desligar {n} host"
+msgstr[1] "&Desligar {n} hosts"
+
+#, python-brace-format
+msgid "&Shut down {n} host now"
+msgid_plural "&Shut down {n} hosts now"
+msgstr[0] "&Desligar {n} host agora"
+msgstr[1] "&Desligar {n} hosts agora"
+
 msgid "&Skip this version"
 msgstr "&Pular esta versão"
 
@@ -476,6 +512,13 @@ msgstr "Coluna &Toner"
 msgid "&Tool:"
 msgstr "&Ferramenta:"
 
+msgid "&Try again"
+msgstr "&Tentar de novo"
+
+#, python-brace-format
+msgid "&Type {n} to confirm. Nothing can take this back."
+msgstr "&Digite {n} para confirmar. Isto não pode ser desfeito."
+
 msgid "&User name"
 msgstr "&Usuário"
 
@@ -511,6 +554,9 @@ msgstr[1] "<b>{n} impressoras</b> requerem atenção: {reasons}."
 
 msgid "A .bak entry: a profile that failed to load. CapyPanel never deletes these; the fix is by hand, in the registry."
 msgstr "Um registro .bak: um perfil que falhou ao carregar. O CapyPanel nunca exclui estes; o conserto é manual, no registro."
+
+msgid "A PC with nothing waiting is left as it is."
+msgstr "Um PC sem nada esperando fica como está."
 
 msgid "A PC's Windows profiles: see which can be deleted."
 msgstr "Os perfis de um PC: veja quais podem ser excluídos."
@@ -574,6 +620,9 @@ msgstr "Um host com este nome já está na lista, {place}"
 msgid "A list named “{name}” is already there. Replace it with an empty one?"
 msgstr "Já existe uma lista chamada “{name}” ali. Substituí-la por uma vazia?"
 
+msgid "A log off can't wait: work they haven't saved is lost."
+msgstr "O logoff não espera: o que não foi salvo se perde."
+
 msgid "A name is required."
 msgstr "O nome é obrigatório."
 
@@ -598,6 +647,9 @@ msgstr "Os detalhes de um perfil"
 
 msgid "A registry entry with .bak in its name, and its folder."
 msgstr "Um registro com .bak no nome e a pasta dele."
+
+msgid "A restart or shutdown is already on its way. Cancel it first."
+msgstr "Uma reinicialização ou desligamento já está a caminho. Cancele-o antes."
 
 msgid "A tag"
 msgstr "Uma tag"
@@ -772,6 +824,10 @@ msgstr "Respondeu em {address}, mas a porta {port} está fechada: o ssh.exe falh
 msgid "Answered at {address}, port {port}."
 msgstr "Respondeu em {address}, porta {port}."
 
+#, python-brace-format
+msgid "Answers as {name}"
+msgstr "Responde como {name}"
+
 msgid "Any folder on the PC, such as D:\\Logs."
 msgstr "Qualquer pasta do PC, como D:\\Logs."
 
@@ -912,11 +968,20 @@ msgstr "Não é possível conectar a “{host}”: o endereço ou o campo Entrar
 msgid "Cancel"
 msgstr "Cancelar"
 
+msgid "Cancel pending restarts"
+msgstr "Cancelar reinicializações pendentes"
+
 msgid "Cancel restart"
 msgstr "Cancelar reinicialização"
 
 msgid "Cancel shutdown"
 msgstr "Cancelar desligamento"
+
+#, python-brace-format
+msgid "Cancel the &pending restart on {n} host"
+msgid_plural "Cancel the &pending restart on {n} hosts"
+msgstr[0] "Cancelar a reinicialização &pendente em {n} host"
+msgstr[1] "Cancelar a reinicialização &pendente em {n} hosts"
 
 msgid "Cancel the pending restart"
 msgstr "Cancelar a reinicialização pendente"
@@ -1164,6 +1229,9 @@ msgstr "Comandos como"
 msgid "Computer Management"
 msgstr "Gerenciamento do Computador"
 
+msgid "Confirmed"
+msgstr "Confirmado"
+
 msgid "Connect"
 msgstr "Conectar"
 
@@ -1279,6 +1347,10 @@ msgstr "Copiar, com texto selecionado"
 
 msgid "Couldn't check for updates."
 msgstr "Não foi possível procurar uma nova versão."
+
+#, python-brace-format
+msgid "Couldn't confirm it's {host}: the network didn't let CapyPanel read its name."
+msgstr "Não foi possível confirmar que é {host}: a rede não deixou o CapyPanel ler o nome dele."
 
 #, python-brace-format
 msgid "Couldn't create “{path}”: {error}"
@@ -1805,6 +1877,9 @@ msgstr "Todas as impressoras da lista aberta, 8 por vez, enquanto o CapyPanel es
 msgid "Every printer is in a group."
 msgstr "Todas as impressoras estão em algum grupo."
 
+msgid "Every printer on these PCs stops for a few seconds. Documents waiting in the queues stay and print once it's back."
+msgstr "Todas as impressoras desses PCs param por alguns segundos. Os documentos nas filas continuam lá e são impressos quando ele voltar."
+
 #, python-brace-format
 msgid "Every printer on {host} stops for a few seconds. Documents waiting in the queues stay and print once it's back."
 msgstr "Todas as impressoras de {host} param por alguns segundos. Os documentos nas filas continuam lá e são impressos quando ele voltar."
@@ -1841,6 +1916,10 @@ msgstr "Falhou: o Windows recusou, ou o PC parou de responder."
 
 msgid "Failed: some files couldn't be removed."
 msgstr "Falhou: alguns arquivos não puderam ser removidos."
+
+#, python-brace-format
+msgid "Failed: {reason}"
+msgstr "Falhou: {reason}"
 
 msgid "File not found"
 msgstr "Arquivo não encontrado"
@@ -2185,6 +2264,9 @@ msgstr "É do próprio Windows. Nunca é excluído aqui."
 #, python-brace-format
 msgid "It's outside the Users folder. CapyPanel only deletes profiles inside {folder}."
 msgstr "Fica fora da pasta Users. O CapyPanel só exclui perfis dentro de {folder}."
+
+msgid "It's the same &PC"
+msgstr "É o mesmo &PC"
 
 msgid "Its address or name, as in the host list"
 msgstr "O endereço ou nome, como na lista de hosts"
@@ -2640,6 +2722,12 @@ msgstr "Sem resposta: o PC não respondeu"
 msgid "Not read yet"
 msgstr "Ainda não lido"
 
+msgid "Not run."
+msgstr "Não executado."
+
+msgid "Not run: the account was turned down on another host, so it wasn't tried again."
+msgstr "Não executado: a conta foi recusada em outro host, então não foi tentada de novo."
+
 msgid "Not set. Needed only for printers whose page counters come from Doc360 MPS."
 msgstr "Não definida. Só é necessária para impressoras cujos contadores de páginas vêm do Doc360 MPS."
 
@@ -2687,9 +2775,15 @@ msgstr "Aviso"
 msgid "Now"
 msgstr "Agora"
 
+msgid "Now restarts them at once, with no warning on their screens. Pick a delay to send them a message first."
+msgstr "Agora os reinicia na hora, sem aviso nas telas. Escolha um tempo de espera para mandar uma mensagem antes."
+
 #, python-brace-format
 msgid "Now restarts {host} at once, with no warning on its screen. Pick a delay to send them a message first."
 msgstr "Agora reinicia {host} na hora, sem aviso na tela. Escolha um tempo de espera para mandar uma mensagem antes."
+
+msgid "Now shuts them down at once, with no warning on their screens. Pick a delay to send them a message first."
+msgstr "Agora os desliga na hora, sem aviso nas telas. Escolha um tempo de espera para mandar uma mensagem antes."
 
 #, python-brace-format
 msgid "Now shuts {host} down at once, with no warning on its screen. Pick a delay to send them a message first."
@@ -3504,6 +3598,9 @@ msgstr "Reiniciar o Spooler de Impressão…"
 msgid "Restart at {when}"
 msgstr "Reinicia às {when}"
 
+msgid "Restart hosts"
+msgstr "Reiniciar hosts"
+
 msgid "Restart or shut down"
 msgstr "Reiniciar ou desligar"
 
@@ -3556,6 +3653,10 @@ msgstr "Clique com o botão direito para copiar uma linha, copiar ou exportar a 
 msgid "Run checks whether it answers."
 msgstr "Executar verifica se ele responde."
 
+#, python-brace-format
+msgid "Running on {n} of {total}…"
+msgstr "Executando em {n} de {total}…"
+
 msgid "SAMPLE-PC"
 msgstr "EXEMPLO-PC"
 
@@ -3603,6 +3704,9 @@ msgstr "Credenciais sal&vas"
 
 msgid "Sa&ved credentials…"
 msgstr "Credenciais sal&vas…"
+
+msgid "Same PC"
+msgstr "Mesmo PC"
 
 #, python-brace-format
 msgid "Same address as row {n}"
@@ -3859,6 +3963,9 @@ msgstr "Aparece só enquanto um guia está aberto."
 msgid "Shows"
 msgstr "Mostra"
 
+msgid "Shut down hosts"
+msgstr "Desligar hosts"
+
 #, python-brace-format
 msgid "Shut down {host}"
 msgstr "Desligar {host}"
@@ -3877,6 +3984,9 @@ msgstr "Desliga às {when}"
 #, python-brace-format
 msgid "Shuts down at {when}"
 msgstr "Desliga às {when}"
+
+msgid "Signed in"
+msgstr "Conectados"
 
 #, python-brace-format
 msgid "Signed in: {names}. Work they haven't saved is lost."
@@ -3903,6 +4013,9 @@ msgstr "Ignorado: ele não estava mais lá."
 
 msgid "Skipped: it wasn't what the scan saw any more. Scan again."
 msgstr "Ignorado: ele já não era o que a leitura viu. Escaneie de novo."
+
+msgid "Skipped: not read in time"
+msgstr "Pulado: não foi lido a tempo"
 
 msgid "Skipped: this person signed in to the PC after the scan. Nothing was deleted."
 msgstr "Ignorado: esta pessoa entrou no PC depois da leitura. Nada foi excluído."
@@ -3997,6 +4110,12 @@ msgstr "Status, usuários conectados e dados do PC, um depois do outro."
 #, python-brace-format
 msgid "Step {n} of {total}"
 msgstr "Passo {n} de {total}"
+
+#, python-brace-format
+msgid "Still reading {n} host…"
+msgid_plural "Still reading {n} hosts…"
+msgstr[0] "Ainda lendo {n} host…"
+msgstr[1] "Ainda lendo {n} hosts…"
 
 msgid "Stop"
 msgstr "Parar"
@@ -4144,6 +4263,10 @@ msgstr "Os serviços do Windows no PC."
 
 msgid "The PC's event logs."
 msgstr "Os logs de eventos do PC."
+
+#, python-brace-format
+msgid "The Print Spooler is still stopping after {seconds} seconds, so it wasn't started again. Try again in a minute."
+msgstr "O Spooler de Impressão ainda está parando após {seconds} segundos, então não foi iniciado de novo. Tente outra vez daqui a um minuto."
 
 #, python-brace-format
 msgid "The Print Spooler on {host} is still stopping after {seconds} seconds, so it wasn't started again. Try again in a minute."
@@ -4515,6 +4638,9 @@ msgid "This PC shuts down in {n} minute. Please save your work."
 msgid_plural "This PC shuts down in {n} minutes. Please save your work."
 msgstr[0] "Este PC desliga em {n} minuto. Salve o seu trabalho."
 msgstr[1] "Este PC desliga em {n} minutos. Salve o seu trabalho."
+
+msgid "This PC: it goes last."
+msgstr "Este PC: fica por último."
 
 msgid "This bar stays here on every screen. Home is at the top, the ? for help and Settings at the bottom, and the tools in between."
 msgstr "Esta barra fica aqui em todas as telas. O Início fica no topo, o ? da ajuda e as Configurações embaixo, e as ferramentas no meio."
@@ -5209,6 +5335,9 @@ msgstr "é do próprio Windows"
 msgid "its clock and CapyPanel's didn't agree."
 msgstr "o relógio dela e o do CapyPanel não bateram."
 
+msgid "locked"
+msgstr "bloqueado"
+
 msgid "log in as"
 msgstr "entrar como"
 
@@ -5442,6 +5571,14 @@ msgid "{free} of {total}"
 msgstr "{free} de {total}"
 
 #, python-brace-format
+msgid "{hosts} in {groups}"
+msgstr "{hosts} em {groups}"
+
+#, python-brace-format
+msgid "{hosts} in {groups}: {names}"
+msgstr "{hosts} em {groups}: {names}"
+
+#, python-brace-format
 msgid "{host} didn't accept “{user}”. Type the password again, or use another account."
 msgstr "{host} não aceitou “{user}”. Digite a senha de novo, ou use outra conta."
 
@@ -5504,6 +5641,10 @@ msgstr "{host} · excluindo o perfil {n} de {total}"
 #, python-brace-format
 msgid "{host} · didn't answer"
 msgstr "{host} · não respondeu"
+
+#, python-brace-format
+msgid "{host}'s address answers as {name}"
+msgstr "O endereço de {host} responde como {name}"
 
 #, python-brace-format
 msgid "{host}: sizes counted."
@@ -5662,10 +5803,22 @@ msgstr[0] "{n} concluído"
 msgstr[1] "{n} concluídos"
 
 #, python-brace-format
+msgid "{n} done."
+msgid_plural "{n} done."
+msgstr[0] "{n} concluído."
+msgstr[1] "{n} concluídos."
+
+#, python-brace-format
 msgid "{n} failed"
 msgid_plural "{n} failed"
 msgstr[0] "{n} falhou"
 msgstr[1] "{n} falharam"
+
+#, python-brace-format
+msgid "{n} failed."
+msgid_plural "{n} failed."
+msgstr[0] "{n} falhou."
+msgstr[1] "{n} falharam."
 
 #, python-brace-format
 msgid "{n} file skipped: {files}"
@@ -5697,6 +5850,18 @@ msgid "{n} host"
 msgid_plural "{n} hosts"
 msgstr[0] "{n} host"
 msgstr[1] "{n} hosts"
+
+#, python-brace-format
+msgid "{n} host answers under another name and is left out."
+msgid_plural "{n} hosts answer under another name and are left out."
+msgstr[0] "{n} host responde com outro nome e fica de fora."
+msgstr[1] "{n} hosts respondem com outro nome e ficam de fora."
+
+#, python-brace-format
+msgid "{n} host couldn't be confirmed."
+msgid_plural "{n} hosts couldn't be confirmed."
+msgstr[0] "Não foi possível confirmar {n} host."
+msgstr[1] "Não foi possível confirmar {n} hosts."
 
 #, python-brace-format
 msgid "{n} host couldn't be read: {names}."
@@ -5902,6 +6067,12 @@ msgid "{n} selected"
 msgid_plural "{n} selected"
 msgstr[0] "{n} selecionada"
 msgstr[1] "{n} selecionadas"
+
+#, python-brace-format
+msgid "{n} selected host is hidden by the search or a closed group, and is left out."
+msgid_plural "{n} selected hosts are hidden by the search or a closed group, and are left out."
+msgstr[0] "{n} host selecionado está oculto pela busca ou por um grupo fechado e fica de fora."
+msgstr[1] "{n} hosts selecionados estão ocultos pela busca ou por um grupo fechado e ficam de fora."
 
 #, python-brace-format
 msgid "{n} skipped"

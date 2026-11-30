@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
 from capypanel.core import settings
 from capypanel.core.hosts import accounts as account_links
 from capypanel.core.hosts import commands as host_commands
-from capypanel.core.hosts import facts_store
+from capypanel.core.hosts import facts_store, several
 from capypanel.core.hosts.accounts import WINDOWS, Scope
 from capypanel.core.hosts.bulk import listed_at
 from capypanel.core.hosts.commands import GROUP_NAMES
@@ -54,6 +54,7 @@ from capypanel.ui.hosts_tool.host_state import Facts, PendingPower
 from capypanel.ui.hosts_tool.result_strip import ResultStrip
 from capypanel.ui.hosts_tool.runner import HostTarget, Outcome, Report, Runner, folder_user
 from capypanel.ui.hosts_tool.settings import HostsSettings, SettingsPrefs
+from capypanel.ui.hosts_tool.several import SeveralDialog
 from capypanel.ui.hosts_tool.table import Cells, HostTable, fact_cells, not_checked
 from capypanel.ui.hosts_tool.toolbar import HostsToolBar, RefreshPanel
 from capypanel.ui.icons import dot_icon, tabler_icon
@@ -878,6 +879,59 @@ class HostsTool(ListWorkspace):
             self._facts.pop(host_id, None)
         self._forget_facts(gone)
         return True
+
+    def kept_names(self) -> dict[str, facts_store.KeptFacts]:
+        where, doc = self._facts_places(), self._doc
+        if where is None or doc is None:
+            return {}
+        addresses = {h.id: h.connect_address for h in doc.hosts.hosts}
+        return facts_store.for_hosts(facts_store.load(where), addresses)
+
+    def keep_names(self, names: dict[str, tuple[str, str]]) -> None:
+        where = self._facts_places()
+        names = {key: found for key, found in names.items() if not is_sample(key)}
+        if where is not None and names:
+            facts_store.keep_names(where, names, datetime.now(UTC))
+
+    def keep_second_name(self, target: HostTarget, name: str) -> None:
+        where = self._facts_places()
+        if where is not None and not is_sample(target.key):
+            facts_store.keep_second_name(where, target.key, target.address, name)
+
+    def open_several(self, command_id: str, hosts: Sequence[Host]) -> None:
+        doc = self._doc
+        if doc is None:
+            return
+        picked = [h for h in hosts if not is_sample(h.id)]
+        shown_ids = {h.id for h in self.visible_items()}
+        shown = self.table.in_shown_order([h for h in picked if h.id in shown_ids])
+        targets = self._host_targets(shown)
+        if len(targets) < len(shown):
+            n = len(shown) - len(targets)
+            self._shell.show_message(ngettext("{n} host has no address and was skipped.",
+                                              "{n} hosts have no address and were skipped.",
+                                              n).format(n=n), 10_000)  # fmt: skip
+        if not targets:
+            return
+        accounts = self._accounts_of([(t.key, t.address) for t in targets])
+        if accounts is None:
+            return
+        groups: list[str] = []
+        for host in shown:
+            group = doc.hosts.group(host.group) if host.group else None
+            if group is not None and group.name not in groups:
+                groups.append(group.name)
+        dialog = SeveralDialog(
+            self, self, command_id, targets, accounts=accounts, kept=self.kept_names(),
+            groups=groups, hidden=len(picked) - len(shown),
+        )  # fmt: skip
+        run_modal(dialog)
+
+    def open_tools(self, command_id: str, hosts: Sequence[Host]) -> None:
+        shown_ids = {h.id for h in self.visible_items()}
+        shown = self.table.in_shown_order([h for h in hosts if h.id in shown_ids])
+        targets = self._host_targets([h for h in shown if not is_sample(h.id)])
+        self.runner.open_tools(command_id, targets[: several.FIRST_TOOLS], self.show_outcome)
 
     def _facts_places(self) -> facts_store.Places | None:
         doc = self._doc

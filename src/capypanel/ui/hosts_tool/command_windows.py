@@ -63,6 +63,8 @@ def where_text(session: Session) -> str:
     if session.client:
         parts[0] = _("{kind} from {computer}").format(kind=parts[0], computer=session.client)
     parts.append(states.get(session.state, session.state))
+    if session.locked:
+        parts.append(_("locked"))
     if session.logon_time is not None:
         parts.append(_("since {when}").format(when=check_texts.clock_text(session.logon_time)))
     return ", ".join(p for p in parts if p)
@@ -322,7 +324,7 @@ class PowerDialog(Question):
         )
         self.when = QComboBox()
         for delay in DELAYS:
-            self.when.addItem(_delay_text(delay), delay)
+            self.when.addItem(delay_text(delay), delay)
         self.when.setCurrentIndex(DELAYS.index(DEFAULT_DELAY))
         self.box = QPlainTextEdit()
         self.box.setTabChangesFocus(True)
@@ -410,7 +412,7 @@ class PowerDialog(Question):
             self.action.setText(_("&Restart") if self._restart else _("&Shut down"))
 
 
-def _delay_text(delay: int) -> str:
+def delay_text(delay: int) -> str:
     if not delay:
         return _("Now")
     minutes = delay // 60
