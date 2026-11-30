@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-30 10:06-0300\n"
+"POT-Creation-Date: 2026-11-30 09:31-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -742,16 +742,6 @@ msgid "All printers"
 msgstr ""
 
 #, python-brace-format
-msgid "All printers + {list}"
-msgstr ""
-
-#, python-brace-format
-msgid "All printers + {n} list"
-msgid_plural "All printers + {n} lists"
-msgstr[0] ""
-msgstr[1] ""
-
-#, python-brace-format
 msgid "Already in the list, {place}"
 msgstr ""
 
@@ -1364,10 +1354,6 @@ msgid "Couldn't open it: {error}"
 msgstr ""
 
 #, python-brace-format
-msgid "Couldn't open the list “{list}”, so it wasn't refreshed this time."
-msgstr ""
-
-#, python-brace-format
 msgid "Couldn't open “{path}”: {error}"
 msgstr ""
 
@@ -1882,8 +1868,8 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid ""
-"Every printer in the lists ticked below, 8 at a time, while CapyPanel is "
-"open or in the tray."
+"Every printer in the open list, 8 at a time, while CapyPanel is open or "
+"in the tray."
 msgstr ""
 
 msgid "Every printer is in a group."
@@ -3415,9 +3401,6 @@ msgstr ""
 msgid "Re&fresh printer"
 msgstr ""
 
-msgid "Re&fresh these lists"
-msgstr ""
-
 #, python-brace-format
 msgid "Re&fresh {n} host"
 msgid_plural "Re&fresh {n} hosts"
@@ -4594,11 +4577,6 @@ msgid ""
 msgstr ""
 
 msgid "The new version didn't pass its self-test"
-msgstr ""
-
-msgid ""
-"The open list is always refreshed. Each list you tick makes every refresh"
-" take longer."
 msgstr ""
 
 msgid "The parent group doesn't exist."
@@ -6210,12 +6188,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-brace-format
-msgid "{n} printer needs attention in {lists}"
-msgid_plural "{n} printers need attention in {lists}"
-msgstr[0] ""
-msgstr[1] ""
-
-#, python-brace-format
 msgid "{n} printer selected"
 msgid_plural "{n} printers selected"
 msgstr[0] ""
@@ -6345,10 +6317,6 @@ msgstr ""
 
 #, python-brace-format
 msgid "{percent} %"
-msgstr ""
-
-#, python-brace-format
-msgid "{printer} · {list}"
 msgstr ""
 
 #, python-brace-format

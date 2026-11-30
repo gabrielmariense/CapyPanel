@@ -2,7 +2,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -23,12 +23,11 @@ from PySide6.QtWidgets import (
 
 from capypanel.core import credstore
 from capypanel.core.hosts import locations
-from capypanel.core.i18n import N_, _, ngettext
+from capypanel.core.i18n import N_, _
 from capypanel.core.printers import doc360, usm
 from capypanel.ui import help_links
 from capypanel.ui.dialogs import run_modal
 from capypanel.ui.help_links import HelpButton
-from capypanel.ui.menus import MenuCombo, StayOpenMenu
 from capypanel.ui.notes import notes
 from capypanel.ui.printers_tool import marks as bar_marks
 from capypanel.ui.printers_tool import refresh
@@ -58,7 +57,6 @@ LOWEST, HIGHEST = 1, 50  # the low supply level's range, in %
 TONER_VIEW, TEXT, BARS = "toner_view", "text", "bars"
 AUTO_REFRESH = "auto_refresh"  # minutes between Refreshes on its own; 0 is off
 AUTO_EVERY = (5, 15, 30, 60)
-AUTO_LISTS = "auto_lists"  # the other printer lists it refreshes too; none by default
 WARN_HERE, WARN_NOTIFY = "warn_here", "warn_notify"
 # Until 0.27 the notification was one choice; it's carried over once (PrintersTool.notify_reasons).
 NOTIFY, NOTIFY_OFF, NOTIFY_LOW = "notify", "off", "low"
@@ -430,7 +428,6 @@ class PrintersPage(ListsGeneralPage):
         doc360_text: str,
         marks_text: str,
         auto: int,
-        auto_lists: "RefreshLists",
         warn_here: frozenset[Reason],
         warn_notify: frozenset[Reason],
         **lists: object,
@@ -453,12 +450,6 @@ class PrintersPage(ListsGeneralPage):
             self.auto_every.addItem(every_text(minutes), minutes)
         self.auto_every.setCurrentIndex(max(self.auto_every.findData(auto), 0))
         self.auto_every.currentIndexChanged.connect(lambda _i: self.changed.emit())
-        self.auto_lists = auto_lists
-        self.auto_lists.changed.connect(self.changed)
-        self.auto_lists.set_live(auto > 0)
-        self.auto_every.currentIndexChanged.connect(
-            lambda _i: self.auto_lists.set_live(bool(self.auto_every.currentData()))
-        )
         self.warnings = WarningsTable(warn_here, warn_notify)
         self.warnings.changed.connect(self.changed)
         self.low_level = QSpinBox()
@@ -484,18 +475,10 @@ class PrintersPage(ListsGeneralPage):
             SettingRow(
                 _("Refresh on its &own"),
                 _(
-                    "Every printer in the lists ticked below, 8 at a time, while CapyPanel is open "
-                    "or in the tray."
+                    "Every printer in the open list, 8 at a time, while CapyPanel is open or in "
+                    "the tray."
                 ),
                 self.auto_every,
-            ),
-            SettingRow(
-                _("Re&fresh these lists"),
-                _(
-                    "The open list is always refreshed. Each list you tick makes every refresh "
-                    "take longer."
-                ),
-                self.auto_lists,
             ),
         )
         warnings = Section(_("Warnings"))
@@ -537,68 +520,6 @@ class PrintersPage(ListsGeneralPage):
 
     def show_account(self, text: str) -> None:
         self.account_row.description.setText(text)
-
-
-def lists_text(names: list[str]) -> str:
-    if not names:
-        return _("All printers")
-    if len(names) == 1:
-        return _("All printers + {list}").format(list=names[0])
-    n = len(names)
-    return ngettext("All printers + {n} list", "All printers + {n} lists", n).format(n=n)
-
-
-class RefreshLists(MenuCombo):
-    changed = Signal()
-
-    def __init__(self, choices: Callable[[], list[tuple[Path, str, bool]]], picked: list[Path]):
-        super().__init__()
-        self._menu.deleteLater()
-        self._menu = StayOpenMenu(self)
-        self._choices, self._picked = choices, list(picked)
-        self._live = True
-        self._menu.aboutToShow.connect(self._fill)
-        self.update_text()
-
-    def picked(self) -> list[Path]:
-        return list(self._picked)
-
-    def _others(self) -> list[tuple[Path, str]]:
-        return [(path, name) for path, name, is_open in self._choices() if not is_open]
-
-    def _is_picked(self, path: Path) -> bool:
-        return any(locations.same_path(path, p) for p in self._picked)
-
-    def update_text(self) -> None:
-        others = self._others()
-        self.setText(lists_text([name for path, name in others if self._is_picked(path)]))
-        self.setEnabled(bool(others) and self._live)
-
-    def set_live(self, live: bool) -> None:
-        self._live = live
-        self.update_text()
-
-    def _fill(self) -> None:
-        menu = self._menu
-        menu.clear()
-        always = menu.addAction(_("All printers"))
-        always.setCheckable(True)
-        always.setChecked(True)
-        always.setEnabled(False)
-        menu.addSeparator()
-        for path, name in self._others():
-            item = menu.addAction(name.replace("&", "&&"))
-            item.setCheckable(True)
-            item.setChecked(self._is_picked(path))
-            item.setToolTip(str(path))
-            item.toggled.connect(lambda on, p=path: self._tick(p, on))
-
-    def _tick(self, path: Path, on: bool) -> None:
-        self._picked = [p for p in self._picked if not locations.same_path(p, path)]
-        if on:
-            self._picked.append(path)
-        self.update_text()
-        self.changed.emit()
 
 
 def marks_text(marks: tuple[Mark, ...]) -> str:
@@ -655,7 +576,6 @@ class PrintersSettings(SettingsGroup):
             doc360_text=doc360_text(),
             marks_text=marks_text(tool.bar_marks()),
             auto=tool.auto_refresh(),
-            auto_lists=RefreshLists(tool.list_choices, tool.auto_lists()),
             warn_here=tool.warn_reasons(),
             warn_notify=tool.notify_reasons(),
             texts=texts,
@@ -700,7 +620,6 @@ class PrintersSettings(SettingsGroup):
             self._tool.set_toner_bars(self.general.toner_view.currentData() == BARS)
             self._tool.set_snmp_version(str(self.general.version.currentData()))
             self._tool.set_auto_refresh(int(self.general.auto_every.currentData()))
-            self._tool.set_auto_lists(self.general.auto_lists.picked())
             self._tool.set_warnings(self.general.warnings.here(), self.general.warnings.notify())
             self.general.show_account(account_text(self._tool.snmp_version()))
             self.general.marks_row.description.setText(marks_text(self._tool.bar_marks()))
@@ -746,7 +665,6 @@ class PrintersSettings(SettingsGroup):
         doc = self._tool.document
         self.general.view.list_opened(doc)
         self.general.list_opened(self._tool.start_view(), doc.hosts if doc else None)
-        self.general.auto_lists.update_text()
 
 
 def change_doc360_account(parent: QWidget) -> bool:

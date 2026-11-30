@@ -732,16 +732,6 @@ msgid "All printers"
 msgstr "Todas as impressoras"
 
 #, python-brace-format
-msgid "All printers + {list}"
-msgstr "Todas as impressoras + {list}"
-
-#, python-brace-format
-msgid "All printers + {n} list"
-msgid_plural "All printers + {n} lists"
-msgstr[0] "Todas as impressoras + {n} lista"
-msgstr[1] "Todas as impressoras + {n} listas"
-
-#, python-brace-format
 msgid "Already in the list, {place}"
 msgstr "Já está na lista, {place}"
 
@@ -1313,10 +1303,6 @@ msgid "Couldn't open it: {error}"
 msgstr "Não foi possível abrir: {error}"
 
 #, python-brace-format
-msgid "Couldn't open the list “{list}”, so it wasn't refreshed this time."
-msgstr "Não foi possível abrir a lista “{list}”, então ela não foi atualizada desta vez."
-
-#, python-brace-format
 msgid "Couldn't open “{path}”: {error}"
 msgstr "Não foi possível abrir “{path}”: {error}"
 
@@ -1813,8 +1799,8 @@ msgid_plural "Every {n} minutes"
 msgstr[0] "A cada minuto"
 msgstr[1] "A cada {n} minutos"
 
-msgid "Every printer in the lists ticked below, 8 at a time, while CapyPanel is open or in the tray."
-msgstr "Todas as impressoras das listas marcadas abaixo, 8 por vez, enquanto o CapyPanel estiver aberto ou na bandeja."
+msgid "Every printer in the open list, 8 at a time, while CapyPanel is open or in the tray."
+msgstr "Todas as impressoras da lista aberta, 8 por vez, enquanto o CapyPanel estiver aberto ou na bandeja."
 
 msgid "Every printer is in a group."
 msgstr "Todas as impressoras estão em algum grupo."
@@ -3244,9 +3230,6 @@ msgstr "At&ualizar host"
 msgid "Re&fresh printer"
 msgstr "At&ualizar impressora"
 
-msgid "Re&fresh these lists"
-msgstr "At&ualizar estas listas"
-
 #, python-brace-format
 msgid "Re&fresh {n} host"
 msgid_plural "Re&fresh {n} hosts"
@@ -4353,9 +4336,6 @@ msgstr "As unidades de rede das pessoas conectadas: cada letra e para onde ela a
 
 msgid "The new version didn't pass its self-test"
 msgstr "A versão nova não passou no autoteste"
-
-msgid "The open list is always refreshed. Each list you tick makes every refresh take longer."
-msgstr "A lista aberta é sempre atualizada. Cada lista marcada deixa toda atualização mais demorada."
 
 msgid "The parent group doesn't exist."
 msgstr "O grupo pai não existe."
@@ -5861,12 +5841,6 @@ msgstr[0] "{n} impressora requer atenção"
 msgstr[1] "{n} impressoras requerem atenção"
 
 #, python-brace-format
-msgid "{n} printer needs attention in {lists}"
-msgid_plural "{n} printers need attention in {lists}"
-msgstr[0] "{n} impressora requer atenção em {lists}"
-msgstr[1] "{n} impressoras requerem atenção em {lists}"
-
-#, python-brace-format
 msgid "{n} printer selected"
 msgid_plural "{n} printers selected"
 msgstr[0] "{n} impressora selecionada"
@@ -5997,10 +5971,6 @@ msgstr "{path} (em uso)"
 #, python-brace-format
 msgid "{percent} %"
 msgstr "{percent} %"
-
-#, python-brace-format
-msgid "{printer} · {list}"
-msgstr "{printer} · {list}"
 
 #, python-brace-format
 msgid "{profile} (copy)"

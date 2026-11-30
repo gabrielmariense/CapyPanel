@@ -151,37 +151,19 @@ only choose what warns: the table's **Status** column and Details always show ev
     most five of them and then "and 3 more". Clicking it opens Printers with just those printers
     listed, and its **✕** dismisses it. A Refresh you press yourself never notifies.
 
-    A printer from another ticked list carries that list's name, "WARD-01 · ward: Offline", and
-    the title names the lists, "3 printers need attention in office and ward". Open that list to
-    see its printers with what the last turn read.
-
 ## Have printers checked on their own <a id="printers-checking-have-printers-checked-on-their-own"></a>
 
 **Settings > Printers > Warnings and supplies > Refresh on its own**: **Off** (the default), or
 every **5**, **15**, **30** or **60 minutes**. It reads the whole open list, not only what the table
-shows, because the warnings count them all.
-
-**Refresh these lists**, under it, adds other printer lists to each turn. It shows
-**All printers** (every printer in the open list, as before) until you tick a list in it; the open
-list is always read. Each list you tick makes every turn take longer. It's grey while Refresh on
-its own is **Off**, and keeps its ticks. Its printers' warnings come
-in the Windows notification; the strip above the table and the count on the Printers icon stay
-with the open list.
-
-While it's on, CapyPanel keeps an icon in the Windows
+shows, because the warnings count them all. While it's on, CapyPanel keeps an icon in the Windows
 tray and the window can close to it, so the printers go on being read (see
 [Getting started](../getting-started.md#close-capypanel-or-keep-it-in-the-tray)).
 
 ??? note "When a turn is skipped"
 
     A turn is skipped while a Refresh is already running, and while **v3** is picked with no
-    account set yet. Its line in Settings says what one turn covers: "Every printer in the lists
-    ticked below, 8 at a time, while CapyPanel is open or in the tray."
-
-    A ticked list that can't be opened in a turn (a folder that can't be reached, a file that isn't
-    a printer list) is left out of that turn, and the status bar names it: "Couldn't open the list
-    “ward”, so it wasn't refreshed this time." Another list is only read: a turn never writes to
-    it.
+    account set yet. Its line in Settings says what one turn covers: "Every printer in the open
+    list, 8 at a time, while CapyPanel is open or in the tray."
 
 ## Set the SNMP account <a id="printers-checking-set-the-snmp-account"></a>
 

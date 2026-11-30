@@ -33,13 +33,6 @@ def attention_text(n: int) -> str:
     return ngettext("{n} printer needs attention", "{n} printers need attention", n).format(n=n)
 
 
-def lists_attention_text(n: int, lists: list[str]) -> str:
-    named = lists[-1] if len(lists) < 2 else ", ".join(lists[:-1]) + _(" and ") + lists[-1]
-    return ngettext(
-        "{n} printer needs attention in {lists}", "{n} printers need attention in {lists}", n
-    ).format(n=n, lists=named)
-
-
 def why_text(checked: Checked, why: Reason, low: int) -> str:
     reading = checked.reading
     if why is not Reason.LOW or reading is None:
