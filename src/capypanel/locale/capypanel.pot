@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-30 16:11-0300\n"
+"POT-Creation-Date: 2026-11-30 16:29-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -165,6 +165,9 @@ msgid "&Find…"
 msgstr ""
 
 msgid "&Fit columns to content"
+msgstr ""
+
+msgid "&Folder on each host:"
 msgstr ""
 
 #, python-brace-format
@@ -578,6 +581,11 @@ msgid ""
 "it was, in English or Portuguese. Columns it doesn't use are ignored."
 msgstr ""
 
+msgid ""
+"A \\\\name\\… path opens one PC. Use a path like D:\\Logs to open it on "
+"each."
+msgstr ""
+
 msgid "A beta: it works, and it still changes from version to version."
 msgstr ""
 
@@ -625,9 +633,6 @@ msgstr ""
 
 #, python-brace-format
 msgid "A list named “{name}” is already there. Replace it with an empty one?"
-msgstr ""
-
-msgid "A log off can't wait: work they haven't saved is lost."
 msgstr ""
 
 msgid "A name is required."
@@ -1009,8 +1014,8 @@ msgid "Cancel shutdown"
 msgstr ""
 
 #, python-brace-format
-msgid "Cancel the &pending restart on {n} host"
-msgid_plural "Cancel the &pending restart on {n} hosts"
+msgid "Cancel the pending &restart on {n} host"
+msgid_plural "Cancel the pending &restart on {n} hosts"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -1021,6 +1026,13 @@ msgid "Cancel the rest"
 msgstr ""
 
 msgid "Cancel the rest and quit"
+msgstr ""
+
+msgid "Cancelled"
+msgstr ""
+
+#, python-brace-format
+msgid "Cancelled on {n} of {total}."
 msgstr ""
 
 msgid "Cancelled."
@@ -1950,8 +1962,9 @@ msgid "Every printer is in a group."
 msgstr ""
 
 msgid ""
-"Every printer on these PCs stops for a few seconds. Documents waiting in "
-"the queues stay and print once it's back."
+"Every printer on these PCs stops for a few seconds, and on a print server"
+" everyone printing through it waits too. Documents waiting in the queues "
+"stay and print once it's back."
 msgstr ""
 
 #, python-brace-format
@@ -2690,6 +2703,9 @@ msgstr ""
 msgid "No computer by that name or address was found on the network."
 msgstr ""
 
+msgid "No delay and no message: work they haven't saved is lost."
+msgstr ""
+
 msgid "No group"
 msgstr ""
 
@@ -2854,9 +2870,7 @@ msgstr ""
 msgid "Not run."
 msgstr ""
 
-msgid ""
-"Not run: the account was turned down on another host, so it wasn't tried "
-"again."
+msgid "Not run: another host refused the account, so it wasn't tried here."
 msgstr ""
 
 msgid ""
@@ -2895,6 +2909,9 @@ msgid "Nothing matches “{text}”."
 msgstr ""
 
 msgid "Nothing to name: it's used on every PC"
+msgstr ""
+
+msgid "Nothing waiting"
 msgstr ""
 
 msgid "Nothing was read."
@@ -3027,6 +3044,11 @@ msgstr ""
 msgid "Only the first {n} open at once."
 msgstr ""
 
+#, python-brace-format
+msgctxt "hosts"
+msgid "Only the first {n} open at once."
+msgstr ""
+
 msgid "Only this PC"
 msgstr ""
 
@@ -3051,6 +3073,22 @@ msgstr ""
 msgid "Open &web page"
 msgstr ""
 
+#, python-brace-format
+msgid "Open C$ on {n} hosts"
+msgstr ""
+
+#, python-brace-format
+msgid "Open Computer Management on {n} hosts"
+msgstr ""
+
+#, python-brace-format
+msgid "Open Event Viewer on {n} hosts"
+msgstr ""
+
+#, python-brace-format
+msgid "Open Services on {n} hosts"
+msgstr ""
+
 msgid "Open Settings"
 msgstr ""
 
@@ -3061,10 +3099,18 @@ msgstr ""
 msgid "Open a folder on {host}"
 msgstr ""
 
+#, python-brace-format
+msgid "Open a folder on {n} hosts"
+msgstr ""
+
 msgid "Open a host list"
 msgstr ""
 
 msgid "Open a host list to choose what it shows first."
+msgstr ""
+
+#, python-brace-format
+msgid "Open a path on {n} hosts…"
 msgstr ""
 
 msgid "Open a path…"
@@ -3091,6 +3137,10 @@ msgstr ""
 msgid ""
 "Open the Commands window for the selected host; the arrow lists its "
 "commands"
+msgstr ""
+
+#, python-brace-format
+msgid "Open the Startup folder on {n} hosts"
 msgstr ""
 
 msgid "Open the history"
@@ -3151,6 +3201,17 @@ msgstr ""
 msgid ""
 "Opens the remote screen of the host you picked. The tool it uses comes "
 "from the host's connection profile, in Settings › Hosts › Connecting."
+msgstr ""
+
+msgid ""
+"Opens the same folder on each host in File Explorer, one window per PC, "
+"over file sharing."
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"Opens the same folder on the first {n} hosts in File Explorer, one window"
+" per PC, over file sharing."
 msgstr ""
 
 #, python-brace-format
@@ -3283,6 +3344,12 @@ msgid ""
 msgstr ""
 
 #, python-brace-format
+msgid ""
+"Paste a path as File Explorer copies it, quotes and all. The list keeps "
+"the last {n} folders you opened."
+msgstr ""
+
+#, python-brace-format
 msgid "Paste {n} line into {host}?"
 msgid_plural "Paste {n} lines into {host}?"
 msgstr[0] ""
@@ -3376,6 +3443,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "Print Spooler restarted on {host}."
+msgstr ""
+
+#, python-brace-format
+msgid "Print Spooler restarted on {n} of {total}."
 msgstr ""
 
 #, python-brace-format
@@ -3790,6 +3861,12 @@ msgstr ""
 msgid "Restart hosts"
 msgstr ""
 
+#, python-brace-format
+msgid "Restart in {n} minute sent to {hosts}"
+msgid_plural "Restart in {n} minutes sent to {hosts}"
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "Restart or shut down"
 msgstr ""
 
@@ -3844,10 +3921,6 @@ msgid ""
 msgstr ""
 
 msgid "Run checks whether it answers."
-msgstr ""
-
-#, python-brace-format
-msgid "Running on {n} of {total}…"
 msgstr ""
 
 msgid "SAMPLE-PC"
@@ -4177,10 +4250,13 @@ msgid "Shutdown at {when}"
 msgstr ""
 
 #, python-brace-format
-msgid "Shuts down at {when}"
-msgstr ""
+msgid "Shutdown in {n} minute sent to {hosts}"
+msgid_plural "Shutdown in {n} minutes sent to {hosts}"
+msgstr[0] ""
+msgstr[1] ""
 
-msgid "Signed in"
+#, python-brace-format
+msgid "Shuts down at {when}"
 msgstr ""
 
 #, python-brace-format
@@ -5107,6 +5183,9 @@ msgid "Tray empty"
 msgstr ""
 
 msgid "Tray missing"
+msgstr ""
+
+msgid "Try &another account…"
 msgstr ""
 
 msgid "Try again"
@@ -6101,6 +6180,18 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-brace-format
+msgid "{n} active"
+msgid_plural "{n} active"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{n} answered as another PC"
+msgid_plural "{n} answered as other PCs"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
 msgid "{n} can be deleted"
 msgid_plural "{n} can be deleted"
 msgstr[0] ""
@@ -6156,26 +6247,26 @@ msgid "{n} deleting profiles"
 msgstr ""
 
 #, python-brace-format
+msgid "{n} didn't answer"
+msgid_plural "{n} didn't answer"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{n} disconnected"
+msgid_plural "{n} disconnected"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
 msgid "{n} done"
 msgid_plural "{n} done"
 msgstr[0] ""
 msgstr[1] ""
 
 #, python-brace-format
-msgid "{n} done."
-msgid_plural "{n} done."
-msgstr[0] ""
-msgstr[1] ""
-
-#, python-brace-format
 msgid "{n} failed"
 msgid_plural "{n} failed"
-msgstr[0] ""
-msgstr[1] ""
-
-#, python-brace-format
-msgid "{n} failed."
-msgid_plural "{n} failed."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -6205,14 +6296,24 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-brace-format
+msgid "{n} had nothing waiting"
+msgid_plural "{n} had nothing waiting"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
 msgid "{n} host"
 msgid_plural "{n} hosts"
 msgstr[0] ""
 msgstr[1] ""
 
 #, python-brace-format
-msgid "{n} host answers under another name and is left out."
-msgid_plural "{n} hosts answer under another name and are left out."
+msgid ""
+"{n} host answers under another name and is left out. If it's the same PC,"
+" select it and click It's the same PC."
+msgid_plural ""
+"{n} hosts answer under another name and are left out. If one is the same "
+"PC, select it and click It's the same PC."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -6271,6 +6372,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-brace-format
+msgid "{n} idle"
+msgid_plural "{n} idle"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
 msgid "{n} in Credential Manager"
 msgstr ""
 
@@ -6281,6 +6388,12 @@ msgstr ""
 #, python-brace-format
 msgid "{n} kept: {places}."
 msgid_plural "{n} kept: {places}."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{n} locked"
+msgid_plural "{n} locked"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -6309,6 +6422,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-brace-format
+msgid "{n} not run"
+msgid_plural "{n} not run"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
 msgid "{n} of these hosts wasn't checked yet."
 msgid_plural "{n} of these hosts weren't checked yet."
 msgstr[0] ""
@@ -6325,8 +6444,38 @@ msgid "{n} of {total}"
 msgstr ""
 
 #, python-brace-format
+msgid "{n} of {total} is restarting."
+msgid_plural "{n} of {total} are restarting."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{n} of {total} is shutting down."
+msgid_plural "{n} of {total} are shutting down."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{n} of {total} person logged off."
+msgid_plural "{n} of {total} people logged off."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
 msgid "{n} of {total} profile"
 msgid_plural "{n} of {total} profiles"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{n} of {total} restarts at {when}."
+msgid_plural "{n} of {total} restart at {when}."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{n} of {total} shuts down at {when}."
+msgid_plural "{n} of {total} shut down at {when}."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -6349,6 +6498,12 @@ msgstr[1] ""
 #, python-brace-format
 msgid "{n} part hidden"
 msgid_plural "{n} parts hidden"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{n} person"
+msgid_plural "{n} people"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -6457,6 +6612,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-brace-format
+msgid "{n} skipped: not read in time"
+msgid_plural "{n} skipped: not read in time"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
 msgid "{n} stopped"
 msgid_plural "{n} stopped"
 msgstr[0] ""
@@ -6500,6 +6661,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "{path} (in use)"
+msgstr ""
+
+#, python-brace-format
+msgid "{people} on {hosts}: {states}."
 msgstr ""
 
 #, python-brace-format

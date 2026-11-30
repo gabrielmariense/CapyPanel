@@ -191,12 +191,25 @@ def ask_clear_queue(parent: QWidget | None, host: str, printer: HostPrinter) -> 
 
 
 class OpenPathDialog(QDialog):
-    def __init__(self, parent: QWidget | None, host: str, recent: Sequence[str]) -> None:
+    def __init__(
+        self, parent: QWidget | None, host: str, recent: Sequence[str], *, several: int = 0,
+        more: bool = False,
+    ) -> None:  # fmt: skip
         super().__init__(parent)
-        self._host = host
-        self.setWindowTitle(_("Open a folder on {host}").format(host=host))
-        intro = QLabel(_("Opens a folder on {host} in File Explorer, over file sharing.").format(
-            host=host))  # fmt: skip
+        self._host, self._several = host, several
+        if several:
+            self.setWindowTitle(_("Open a folder on {n} hosts").format(n=several))
+            intro = QLabel(
+                _("Opens the same folder on the first {n} hosts in File Explorer, one window "
+                  "per PC, over file sharing.").format(n=several) if more
+                else _("Opens the same folder on each host in File Explorer, one window per PC, "
+                       "over file sharing.")
+            )  # fmt: skip
+            intro.setWordWrap(True)
+        else:
+            self.setWindowTitle(_("Open a folder on {host}").format(host=host))
+            intro = QLabel(_("Opens a folder on {host} in File Explorer, over file sharing.")
+                           .format(host=host))  # fmt: skip
         self.path = QComboBox()
         self.path.setEditable(True)
         self.path.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
@@ -208,13 +221,18 @@ class OpenPathDialog(QDialog):
         line.setPlaceholderText(_("D:\\Logs"))
         self.path.setMinimumWidth(340)
         form = QFormLayout()
-        form.addRow(_("&Folder on {host}:").format(host=host), self.path)
+        label = _("&Folder on each host:") if several else _("&Folder on {host}:").format(host=host)
+        form.addRow(label, self.path)
         self.opens = QLabel()
         self.opens.setWordWrap(True)
         self.opens.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        note = hint(_("Paste a path as File Explorer copies it, quotes and all, or a full "
-                      "\\\\{host}\\D$\\… path. The list keeps the last {n} folders you "
-                      "opened.").format(host=host, n=RECENT_PATHS))  # fmt: skip
+        if several:
+            note = hint(_("Paste a path as File Explorer copies it, quotes and all. The list keeps "
+                          "the last {n} folders you opened.").format(n=RECENT_PATHS))  # fmt: skip
+        else:
+            note = hint(_("Paste a path as File Explorer copies it, quotes and all, or a full "
+                          "\\\\{host}\\D$\\… path. The list keeps the last {n} folders you "
+                          "opened.").format(host=host, n=RECENT_PATHS))  # fmt: skip
         self.open_button = QPushButton(_("&Open"))
         self.open_button.setDefault(True)
         cancel = QPushButton(_("Cancel"))
@@ -244,7 +262,15 @@ class OpenPathDialog(QDialog):
             shown = places.typed_path(self._host, self.typed())
         except ValueError:
             shown = ""
-        self.opens.setText(_("Opens {path}").format(path=shown) if shown else "")
+        if self._several and self.typed().strip('"').replace("/", "\\").startswith("\\\\"):
+            self.opens.setText(_("A \\\\name\\… path opens one PC. Use a path like D:\\Logs to "
+                                 "open it on each."))  # fmt: skip
+            self.open_button.setEnabled(False)
+            return
+        if self._several:
+            self.opens.setText("")
+        else:
+            self.opens.setText(_("Opens {path}").format(path=shown) if shown else "")
         self.open_button.setEnabled(bool(shown))
 
 

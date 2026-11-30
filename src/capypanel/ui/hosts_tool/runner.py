@@ -11,13 +11,14 @@ from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import QDialog, QWidget
 
 from capypanel.core.hosts import commands as host_commands
-from capypanel.core.i18n import _, ngettext
+from capypanel.core.i18n import _
 from capypanel.core.remote import access, places, power, services, sessions
 from capypanel.core.remote.access import Account, Reason, RemoteError, code_text
 from capypanel.core.remote.inventory import PowerShellBlocked
 from capypanel.core.remote.places import Console
 from capypanel.core.remote.sessions import Session
 from capypanel.ui import checks as check_texts
+from capypanel.ui.at_once import AT_ONCE
 from capypanel.ui.checks import AccountDialog
 from capypanel.ui.dialogs import run_modal
 from capypanel.ui.hosts_tool import command_windows as windows
@@ -30,6 +31,10 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 RETRY_REASONS = (Reason.NOT_ADMIN, Reason.REJECTED)
+FOLDERS: dict[str, Callable[[str], str]] = {
+    "c-share": places.share,
+    "startup": places.startup_folder,
+}
 
 
 @dataclass(frozen=True)
@@ -320,8 +325,9 @@ class Runner(QObject):
         self.read_facts(target, report=report)
 
     def _open(
-        self, target: HostTarget, report: Report, command_id: str, where: Callable[[], str]
-    ) -> None:
+        self, target: HostTarget, report: Report, command_id: str, where: Callable[[], str],
+        note: str = "",
+    ) -> None:  # fmt: skip
         """Once the PC answers: Explorer can hang for half a minute on a PC that's off."""
         name = _(host_commands.command(command_id).name)
 
@@ -337,11 +343,12 @@ class Runner(QObject):
             except OSError as e:
                 failed(e)
                 return
-            self._tool.say(_("Opened {path}").format(path=path))
+            opened = _("Opened {path}").format(path=path)
+            self._tool.say(f"{opened} {note}" if note else opened)
 
         def failed(error: BaseException) -> None:
             action = _("open {what}").format(what=escape(name))
-            again = lambda: self._open(target, report, command_id, where)  # noqa: E731
+            again = lambda: self._open(target, report, command_id, where, note)  # noqa: E731
             self._fail(report, command_id, action, target, error, again)
 
         self._start(check, done, failed)
@@ -354,20 +361,34 @@ class Runner(QObject):
         self._tool.remember_path(typed)
         self._open(target, report, "path", lambda: places.typed_path(target.address, typed))
 
-    def open_tools(self, command_id: str, targets: Sequence[HostTarget], report: Report) -> None:
-        if command_id != "path":
-            for target in targets:
-                self.run(command_id, target, report)
+    def open_tools(
+        self, command_id: str, targets: Sequence[HostTarget], report: Report, note: str = ""
+    ) -> None:
+        first = list(targets[:AT_ONCE])
+        if not first:
             return
-        where = ngettext("{n} host", "{n} hosts", len(targets)).format(n=len(targets))
-        dialog = windows.OpenPathDialog(self._window(), where, self._tool.recent_paths())
+        if command_id in FOLDERS:
+            for target in first:
+                self._open(target, report, command_id,
+                           lambda t=target: FOLDERS[command_id](t.address), note)  # fmt: skip
+            return
+        if command_id != "path":
+            for target in first:
+                self.run(command_id, target, report)
+            if note:
+                self._tool.say(note)
+            return
+        dialog = windows.OpenPathDialog(
+            self._window(), first[0].address, self._tool.recent_paths(), several=len(first),
+            more=len(targets) > len(first),
+        )  # fmt: skip
         if run_modal(dialog) != QDialog.DialogCode.Accepted:
             return
         typed = dialog.typed()
         self._tool.remember_path(typed)
-        for target in targets:
+        for target in first:
             self._open(target, report, "path",
-                       lambda t=target: places.typed_path(t.address, typed))  # fmt: skip
+                       lambda t=target: places.typed_path(t.address, typed), note)  # fmt: skip
 
     def _user_folder(self, target: HostTarget, report: Report) -> None:
         def go(found: Sequence[Session] | None, error: BaseException | None) -> None:

@@ -603,7 +603,7 @@ QLabel#menuSection { color: %(text3)s; padding: 6px 12px 2px 12px; font-size: 8p
 QLineEdit, QPlainTextEdit, QSpinBox { background: %(card)s; border: 1px solid %(border)s;
                             border-radius: %(r2)spx; padding: 5px 7px;
                             selection-background-color: %(accent)s; }
-QLineEdit:disabled { color: %(text3)s; background: %(raised)s; }
+QLineEdit:disabled, QPlainTextEdit:disabled { color: %(text3)s; background: %(raised)s; }
 /* Styling a spin box drops Fusion's arrows, leaving empty squares: draw our own. */
 QSpinBox::up-button, QSpinBox::down-button { subcontrol-origin: border; width: 20px;
     border: none; border-left: 1px solid %(border)s; background: transparent; }

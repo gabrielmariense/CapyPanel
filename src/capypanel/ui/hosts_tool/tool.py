@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
 from capypanel.core import settings
 from capypanel.core.hosts import accounts as account_links
 from capypanel.core.hosts import commands as host_commands
-from capypanel.core.hosts import facts_store, several
+from capypanel.core.hosts import facts_store
 from capypanel.core.hosts.accounts import WINDOWS, Scope
 from capypanel.core.hosts.bulk import listed_at
 from capypanel.core.hosts.commands import GROUP_NAMES
@@ -40,6 +40,7 @@ from capypanel.core.tools.connect import SessionCredentials, Target
 from capypanel.core.tools.profile_store import ProfileStore
 from capypanel.ui import checks as check_texts
 from capypanel.ui import help_links
+from capypanel.ui.at_once import AT_ONCE
 from capypanel.ui.checks import AccountDialog, CheckRun
 from capypanel.ui.connect import Connector, Request
 from capypanel.ui.dialogs import run_modal
@@ -931,7 +932,13 @@ class HostsTool(ListWorkspace):
         shown_ids = {h.id for h in self.visible_items()}
         shown = self.table.in_shown_order([h for h in hosts if h.id in shown_ids])
         targets = self._host_targets([h for h in shown if not is_sample(h.id)])
-        self.runner.open_tools(command_id, targets[: several.FIRST_TOOLS], self.show_outcome)
+        note = ""
+        if len(targets) > AT_ONCE:
+            note = pgettext("hosts", "Only the first {n} open at once.").format(n=AT_ONCE)
+        self.runner.open_tools(command_id, targets, self.show_outcome, note)
+
+    def keep_saying(self, text: str) -> None:
+        self._shell.show_message(text, 0)
 
     def _facts_places(self) -> facts_store.Places | None:
         doc = self._doc
@@ -1118,6 +1125,9 @@ class HostsTool(ListWorkspace):
             facts = menu.addAction(_("Re&ad PC facts of {n} hosts").format(n=n))
             facts.setEnabled(self._run is None)
             facts.triggered.connect(lambda: self.read_many_facts(self.selected_items()))
+            menu.addSeparator()
+            self._add_several_tools(menu, n)
+            menu.addSeparator()
             many = _("&Open {n} hosts in Profile cleanup").format(n=n)
             self._add_open_in(menu, items, PROFILE_CLEANUP, many)
             self._add_open_in(menu, items, SSH, _("Open {n} hosts in SS&H").format(n=n))
@@ -1132,6 +1142,26 @@ class HostsTool(ListWorkspace):
             menu.addAction(a.edit)
         self.add_move_menu(menu, items)
         menu.addAction(a.remove)
+
+    def _add_several_tools(self, menu: QMenu, n: int) -> None:
+        for group, lines in (
+            (CommandGroup.FOLDERS, (
+                ("c-share", _("Open C$ on {n} hosts")),
+                ("startup", _("Open the Startup folder on {n} hosts")),
+                ("path", _("Open a path on {n} hosts…")),
+            )),
+            (CommandGroup.ADMIN, (
+                ("computer-management", _("Open Computer Management on {n} hosts")),
+                ("event-viewer", _("Open Event Viewer on {n} hosts")),
+                ("services", _("Open Services on {n} hosts")),
+            )),
+        ):  # fmt: skip
+            submenu = menu.addMenu(_(GROUP_NAMES[group]))
+            for command_id, text in lines:
+                line = submenu.addAction(text.format(n=n).replace("&", "&&"))
+                line.triggered.connect(
+                    lambda _c=False, c=command_id: self.open_tools(c, self.selected_items())
+                )
 
     def _add_open_in(self, menu: QMenu, items: Sequence[Host], tool_id: str, text: str) -> None:
         tool = self._shell.tool(tool_id)

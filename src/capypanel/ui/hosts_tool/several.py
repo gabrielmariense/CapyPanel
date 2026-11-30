@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import shiboken6
 from PySide6.QtCore import QEvent, QObject, Qt, Signal
-from PySide6.QtGui import QGuiApplication, QKeyEvent
+from PySide6.QtGui import QGuiApplication, QKeyEvent, QPalette
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
@@ -35,7 +35,8 @@ from capypanel.core.remote.identity import Seen, Verdict
 from capypanel.core.remote.sessions import Session
 from capypanel.ui import checks as check_texts
 from capypanel.ui import spacing
-from capypanel.ui.dialogs import quiet_default
+from capypanel.ui.checks import AccountDialog
+from capypanel.ui.dialogs import quiet_default, run_modal
 from capypanel.ui.hosts_tool.command_windows import (
     DELAYS,
     MAX_MESSAGE,
@@ -43,8 +44,8 @@ from capypanel.ui.hosts_tool.command_windows import (
     risky_button,
     where_text,
 )
-from capypanel.ui.hosts_tool.runner import HostTarget, reason_text
-from capypanel.ui.notes import hint
+from capypanel.ui.hosts_tool.runner import RETRY_REASONS, HostTarget, reason_text
+from capypanel.ui.notes import escape, hint
 from capypanel.ui.tables import fit_menu
 
 if TYPE_CHECKING:
@@ -54,6 +55,7 @@ log = logging.getLogger(__name__)
 KEY = Qt.ItemDataRole.UserRole
 HOST, PEOPLE, CHECK, RESULT = range(4)
 NAMED_GROUPS = 3
+POWER = ("restart", "shut-down")
 
 
 @dataclass(frozen=True)
@@ -70,9 +72,21 @@ class Row:
     person: Session | None = None
 
 
-def refused(_value: object, error: BaseException | None) -> bool:
-    if isinstance(_value, HostRead):
-        error = _value.error
+@dataclass(frozen=True)
+class Result:
+    text: str
+    error: BaseException | None = None
+    skipped: str = ""
+    value: object = None
+
+    @property
+    def done(self) -> bool:
+        return self.error is None and not self.skipped
+
+
+def refused(value: object, error: BaseException | None) -> bool:
+    if isinstance(value, HostRead):
+        error = value.error
     return isinstance(error, RemoteError) and error.reason is Reason.REJECTED
 
 
@@ -80,6 +94,10 @@ def proven(value: object, error: BaseException | None) -> bool:
     if isinstance(value, HostRead):
         return value.found is not None
     return error is None
+
+
+def unanswered(error: BaseException | None) -> bool:
+    return isinstance(error, RemoteError) and error.reason is Reason.UNREACHABLE
 
 
 class Work(QObject):
@@ -107,11 +125,16 @@ class Work(QObject):
             batch.stop()
 
     def _run(self) -> None:
+        turned_down: set[str] = set()
         try:
             for account, keys in self._parts:
                 if self._stop.is_set():
                     break
                 typed = account is not None
+                name = account.user.casefold() if account is not None else ""
+                if name in turned_down:
+                    self.halted = True
+                    continue
                 batch = Batch(
                     keys,
                     lambda key, a=account: self._work(key, a),
@@ -120,8 +143,12 @@ class Work(QObject):
                     proves=proven if typed else None,
                 )
                 self._batches.append(batch)
+                if self._stop.is_set():
+                    break
                 batch.run()
-                self.halted = self.halted or batch.halted
+                if batch.halted:
+                    self.halted = True
+                    turned_down.add(name)
         finally:
             self.finished.emit()
 
@@ -152,6 +179,28 @@ def where_line(count: int, groups: Sequence[str]) -> str:
     )
 
 
+def people_line(found: Sequence[Session], hosts: int) -> str:
+    active = sum(1 for s in found if s.state == "active" and not s.locked)
+    locked = sum(1 for s in found if s.state == "active" and s.locked)
+    away = sum(1 for s in found if s.state == "disconnected")
+    idle = len(found) - active - locked - away
+    states = [
+        text.format(n=n)
+        for n, text in (
+            (active, ngettext("{n} active", "{n} active", active)),
+            (locked, ngettext("{n} locked", "{n} locked", locked)),
+            (away, ngettext("{n} disconnected", "{n} disconnected", away)),
+            (idle, ngettext("{n} idle", "{n} idle", idle)),
+        )
+        if n
+    ]
+    return _("{people} on {hosts}: {states}.").format(
+        people=ngettext("{n} person", "{n} people", len(found)).format(n=len(found)),
+        hosts=ngettext("{n} host", "{n} hosts", hosts).format(n=hosts),
+        states=", ".join(states),
+    )
+
+
 class NoEnter(QObject):
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if event.type() == QEvent.Type.KeyPress and isinstance(event, QKeyEvent):
@@ -174,7 +223,7 @@ class SeveralDialog(QDialog):
         this_pc: ThisPc | None = None,
     ) -> None:
         super().__init__(parent)
-        self.tool, self.command_id = tool, command_id
+        self.tool, self.command_id, self.doing = tool, command_id, command_id
         self.targets = {t.key: t for t in targets}
         self._order = [t.key for t in targets]
         self._accounts = dict(accounts)
@@ -183,25 +232,32 @@ class SeveralDialog(QDialog):
         self._this_pc = this_pc or ThisPc.read()
         self.reads: dict[str, HostRead] = {}
         self._ticks: dict[str, bool] = {}
-        self.results: dict[str, tuple[str, bool]] = {}
+        self.results: dict[str, Result] = {}
         self._names: dict[str, tuple[str, str]] = {}
-        self._ran: list[str] = []
+        self._rows_by_key: dict[str, Row] = {}
+        self._fill_rows: list[Row] = []
+        self.run_keys: list[str] = []
+        self._ran = False
         self._reading: Work | None = None
         self._running: Work | None = None
         self._asked = datetime.now(UTC)
-        self._fill_rows: list[Row] = []
+        self._sent_delay = 0
 
         self.setWindowTitle(self._title())
+        self.where = QLabel()
+        self.where.setWordWrap(True)
+        self.where.setTextFormat(Qt.TextFormat.RichText)
+        self.where.linkActivated.connect(lambda _link: self._cancel_sent())
         self.lines = hint()
         self.table = QTreeWidget()
         self.table.setObjectName("grid")
         self.table.setRootIsDecorated(False)
         self.table.setUniformRowHeights(True)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        self.table.setHeaderLabels([_("Host"), _("Signed in"), _("Same PC"), _("Result")])
+        self.table.setHeaderLabels([_("Host"), _("Logged on"), _("Same PC"), _("Result")])
         self.table.setColumnWidth(HOST, 150)
         self.table.setColumnWidth(PEOPLE, 210)
-        self.table.setColumnWidth(CHECK, 200)
+        self.table.setColumnHidden(RESULT, True)
         fit_menu(self.table)
         self.table.itemChanged.connect(self._ticked)
         self.table.currentItemChanged.connect(lambda *_a: self._update())
@@ -212,7 +268,7 @@ class SeveralDialog(QDialog):
         self.box.setFixedHeight(56)
         self._typed_message = False
         options = QFormLayout()
-        if command_id in ("restart", "shut-down"):
+        if command_id in POWER:
             for delay in DELAYS:
                 self.when.addItem(delay_text(delay), delay)
             self.when.setCurrentIndex(DELAYS.index(several.SEVERAL_DELAY))
@@ -235,15 +291,11 @@ class SeveralDialog(QDialog):
         typed_row.addWidget(self.typed)
         typed_row.addStretch(1)
 
-        self.same = QPushButton(_("It's the same &PC"))
-        self.same.setAutoDefault(False)
-        self.same.clicked.connect(self._same_pc)
-        self.copy = QPushButton(_("&Copy"))
-        self.copy.setAutoDefault(False)
-        self.copy.clicked.connect(self._copy)
-        self.again = QPushButton(_("&Try again"))
-        self.again.setAutoDefault(False)
-        self.again.clicked.connect(self._try_again)
+        self.same = self._button(_("It's the same &PC"), self._same_pc)
+        self.copy = self._button(_("&Copy"), self._copy)
+        self.another = self._button(_("Try &another account…"), self._another_account)
+        self.again = self._button(_("&Try again"), self._try_again)
+        self.stop = self._button(_("Cancel the rest"), self._stop_run)
         self.action = risky_button("")
         self.action.setAutoDefault(True)
         self.action.clicked.connect(self.go)
@@ -253,25 +305,31 @@ class SeveralDialog(QDialog):
         buttons = QHBoxLayout()
         buttons.addWidget(self.same)
         buttons.addStretch(1)
-        for button in (self.copy, self.again, self.action, self.cancel):
+        for button in (self.copy, self.another, self.again, self.stop, self.action, self.cancel):
             buttons.addWidget(button)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(spacing.WINDOW, spacing.WINDOW, spacing.WINDOW, spacing.WINDOW)
         layout.setSpacing(8)
+        layout.addWidget(self.where)
         layout.addWidget(self.lines)
         layout.addWidget(self.table, 1)
         layout.addLayout(options)
         layout.addWidget(self.note)
         layout.addLayout(typed_row)
         layout.addLayout(buttons)
-        self.copy.hide()
-        self.again.hide()
         self._delay_changed()
         self.resize(820, 520)
         self._fill()
         self.cancel.setFocus()
         self._read()
+
+    def _button(self, text: str, slot: Callable[[], None]) -> QPushButton:
+        button = QPushButton(text)
+        button.setAutoDefault(False)
+        button.clicked.connect(slot)
+        button.hide()
+        return button
 
     def _title(self) -> str:
         return {
@@ -293,11 +351,11 @@ class SeveralDialog(QDialog):
         return self.command_id == "restart"
 
     def _delay_changed(self) -> None:
-        if self.command_id not in ("restart", "shut-down"):
+        if self.command_id not in POWER:
             self._update()
             return
         delay = self.delay()
-        self.box.setEnabled(delay > 0)
+        self.box.setEnabled(delay > 0 and not self._ran)
         self.box.blockSignals(True)
         if not delay:
             self.box.clear()
@@ -319,8 +377,7 @@ class SeveralDialog(QDialog):
 
     def _read(self, keys: Sequence[str] | None = None) -> None:
         wanted = list(keys) if keys is not None else list(self._order)
-        parts = by_account(wanted, self._accounts.get)
-        self._reading = Work(parts, self._read_one)
+        self._reading = Work(by_account(wanted, self._accounts.get), self._read_one)
         self._reading.one.connect(self._got_read)
         self._reading.finished.connect(self._reads_finished)
         self._reading.start()
@@ -347,17 +404,15 @@ class SeveralDialog(QDialog):
         if isinstance(value, HostRead):
             read = value
         else:
-            read = HostRead(
-                Seen(Verdict.UNKNOWN), None, error if isinstance(error, BaseException) else None
-            )
+            failure = error if isinstance(error, BaseException) else None
+            read = HostRead(Seen(Verdict.UNKNOWN), None, failure)
         self.reads[key] = read
-        target = self.targets[key]
         users_error = read.error if isinstance(read.error, RemoteError) else None
         if read.found is not None or users_error is not None:
             found = tuple(read.found) if read.found is not None else None
             self.tool.keep_users(key, found, users_error)
         if read.seen.verdict is Verdict.SAME and read.seen.name:
-            self._names[key] = (target.address, read.seen.name)
+            self._names[key] = (self.targets[key].address, read.seen.name)
         self._fill()
 
     def _reads_finished(self) -> None:
@@ -398,14 +453,12 @@ class SeveralDialog(QDialog):
         return found
 
     def tickable(self, row: Row) -> bool:
-        read = self.reads.get(row.target.key)
-        if row.key in self.results:
+        if self._ran:
             return False
+        read = self.reads.get(row.target.key)
         if read is None:
             return self.command_id != "log-off"
-        if read.seen.verdict is Verdict.OTHER:
-            return False
-        if isinstance(read.error, RemoteError) and read.error.reason is Reason.UNREACHABLE:
+        if read.seen.verdict is Verdict.OTHER or unanswered(read.error):
             return False
         return row.person is not None if self.command_id == "log-off" else True
 
@@ -415,23 +468,32 @@ class SeveralDialog(QDialog):
     def _fill(self) -> None:
         current = self.table.currentItem()
         current_key = current.data(HOST, KEY) if current is not None else None
+        muted = self.table.palette().color(QPalette.ColorRole.PlaceholderText)
         self.table.blockSignals(True)
         self.table.clear()
         self._fill_rows = self.rows()
+        self._rows_by_key.update({row.key: row for row in self._fill_rows})
         for row in self._fill_rows:
+            result = self.results.get(row.key)
             item = QTreeWidgetItem([
                 row.target.name, self._people_text(row), self._check_text(row),
-                self.results.get(row.key, ("", False))[0],
+                result.text if result is not None else "",
             ])  # fmt: skip
             item.setData(HOST, KEY, row.key)
             for column in (PEOPLE, CHECK, RESULT):
                 item.setToolTip(column, item.text(column))
             flags = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
-            if self.tickable(row) and self._running is None:
-                flags |= Qt.ItemFlag.ItemIsUserCheckable
-            item.setFlags(flags)
-            checked = self.tickable(row) and self._ticks.get(row.key, True)
-            item.setCheckState(HOST, Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked)
+            if self.tickable(row):
+                item.setFlags(flags | Qt.ItemFlag.ItemIsUserCheckable)
+                ticked = self._ticks.get(row.key, True)
+                state = Qt.CheckState.Checked if ticked else Qt.CheckState.Unchecked
+                item.setCheckState(HOST, state)
+            else:
+                item.setFlags(flags)
+                item.setData(HOST, Qt.ItemDataRole.CheckStateRole, None)
+                if result is None:
+                    for column in range(4):
+                        item.setForeground(column, muted)
             self.table.addTopLevelItem(item)
             if row.key == current_key:
                 self.table.setCurrentItem(item)
@@ -476,27 +538,73 @@ class SeveralDialog(QDialog):
     def _current_row(self) -> Row | None:
         item = self.table.currentItem()
         key = item.data(HOST, KEY) if item is not None else None
-        return next((r for r in self._fill_rows if r.key == key), None)
+        return self._rows_by_key.get(key) if isinstance(key, str) else None
 
     def count(self) -> int:
         return len(self.ticked())
+
+    def _others(self) -> int:
+        return sum(1 for r in self.reads.values() if r.seen.verdict is Verdict.OTHER)
 
     def _update(self) -> None:
         if not self._alive():
             return
         n = self.count()
-        reading = sum(1 for key in self._order if key not in self.reads)
-        lines = [where_line(len(self._order), self._groups)]
+        running = self._running is not None
+        self.where.setText(self._where_text())
+        self.lines.setText("\n".join(self._lines()))
+        self.lines.setVisible(bool(self.lines.text()))
+
+        typed = not self._ran and several.needs_typed_number(self.command_id, n, self.delay())
+        self.note.setText(self._note_text())
+        self.note.setVisible(not typed and not self._ran)
+        self.typed_label.setVisible(typed)
+        self.typed.setVisible(typed)
+        self.typed_label.setText(_("&Type {n} to confirm. Nothing can take this back.").format(n=n))
+        matches = not typed or self.typed.text().strip() == str(n)
+        self.action.setText(self._action_text(n))
+        self.action.setEnabled(n > 0 and matches and not running)
+        self.action.setVisible(not self._ran)
+        self.when.setEnabled(not self._ran)
+        self.box.setEnabled(not self._ran and self.delay() > 0)
+
+        row = self._current_row()
+        read = self.reads.get(row.target.key) if row is not None else None
+        self.same.setVisible(not self._ran and self._others() > 0)
+        self.same.setEnabled(read is not None and read.seen.verdict is Verdict.OTHER)
+        finished = self._ran and not running
+        self.stop.setVisible(running)
+        self.copy.setVisible(finished)
+        self.again.setVisible(finished and bool(self._not_reached()))
+        self.another.setVisible(finished and bool(self._refused_rows()))
+
+    def _where_text(self) -> str:
+        lines = []
+        if self._ran and not self._running:
+            lines.append(escape(self._summary()))
+            if sent := self._sent_line():
+                lines.append(f'{escape(sent)} · <a href="cancel">{escape(_("Cancel"))}</a>')
+        lines.append(escape(where_line(len(self._order), self._groups)))
+        if self.command_id == "log-off":
+            hosts = [r for r in self.reads.values() if r.found]
+            people = [s for r in hosts for s in r.found or []]
+            if people:
+                lines.append(escape(people_line(people, len(hosts))))
+        return "<br>".join(lines)
+
+    def _lines(self) -> list[str]:
+        lines = []
         if self._hidden:
             lines.append(ngettext(
                 "{n} selected host is hidden by the search or a closed group, and is left out.",
                 "{n} selected hosts are hidden by the search or a closed group, and are left out.",
                 self._hidden).format(n=self._hidden))  # fmt: skip
-        other = sum(1 for r in self.reads.values() if r.seen.verdict is Verdict.OTHER)
-        if other:
-            lines.append(ngettext("{n} host answers under another name and is left out.",
-                                  "{n} hosts answer under another name and are left out.",
-                                  other).format(n=other))  # fmt: skip
+        if (other := self._others()) and not self._ran:
+            lines.append(ngettext(
+                "{n} host answers under another name and is left out. If it's the same PC, "
+                "select it and click It's the same PC.",
+                "{n} hosts answer under another name and are left out. If one is the same PC, "
+                "select it and click It's the same PC.", other).format(n=other))  # fmt: skip
         unknown = sum(1 for row in self._fill_rows if row.person is None and self.tickable(row)
                       and (read := self.reads.get(row.key)) is not None
                       and read.seen.verdict is Verdict.UNKNOWN)  # fmt: skip
@@ -504,32 +612,16 @@ class SeveralDialog(QDialog):
             text = ngettext("{n} host couldn't be confirmed.", "{n} hosts couldn't be confirmed.",
                             unknown)  # fmt: skip
             lines.append(text.format(n=unknown))
-        if any(self._is_this_pc(key) for key in self._order):
+        if any(self._is_this_pc(key) for key in self._order) and not self._ran:
             lines.append(_("This PC: it goes last."))
+        reading = sum(1 for key in self._order if key not in self.reads)
         if reading and self._reading is not None:
             lines.append(ngettext("Still reading {n} host…", "Still reading {n} hosts…",
                                   reading).format(n=reading))  # fmt: skip
-        if self._ran:
-            lines.append(self._summary())
-        self.lines.setText("\n".join(lines))
-
-        typed = not self._ran and several.needs_typed_number(self.command_id, n, self.delay())
-        self.note.setVisible(not typed and not self._ran)
-        self.note.setText(self._note_text())
-        self.typed_label.setVisible(typed)
-        self.typed.setVisible(typed)
-        self.typed_label.setText(_("&Type {n} to confirm. Nothing can take this back.").format(n=n))
-        matches = not typed or self.typed.text().strip() == str(n)
-        self.action.setText(self._action_text(n))
-        self.action.setEnabled(n > 0 and matches and self._running is None)
-        self.action.setVisible(not self._ran)
-        row = self._current_row()
-        read = self.reads.get(row.target.key) if row is not None else None
-        self.same.setVisible(not self._ran)
-        self.same.setEnabled(read is not None and read.seen.verdict is Verdict.OTHER)
+        return lines
 
     def _note_text(self) -> str:
-        if self.command_id in ("restart", "shut-down"):
+        if self.command_id in POWER:
             if self.delay():
                 return _("Windows shows the message with a countdown. You can cancel until then.")
             if self._restarts():
@@ -538,10 +630,11 @@ class SeveralDialog(QDialog):
             return _("Now shuts them down at once, with no warning on their screens. Pick a "
                      "delay to send them a message first.")  # fmt: skip
         if self.command_id == "log-off":
-            return _("A log off can't wait: work they haven't saved is lost.")
+            return _("No delay and no message: work they haven't saved is lost.")
         if self.command_id == "spooler":
-            return _("Every printer on these PCs stops for a few seconds. Documents waiting in "
-                     "the queues stay and print once it's back.")  # fmt: skip
+            return _("Every printer on these PCs stops for a few seconds, and on a print server "
+                     "everyone printing through it waits too. Documents waiting in the queues "
+                     "stay and print once it's back.")  # fmt: skip
         return _("A PC with nothing waiting is left as it is.")
 
     def _action_text(self, n: int) -> str:
@@ -553,8 +646,8 @@ class SeveralDialog(QDialog):
             text = (ngettext("&Shut down {n} host now", "&Shut down {n} hosts now", n) if now
                     else ngettext("&Shut down {n} host", "&Shut down {n} hosts", n))  # fmt: skip
         elif self.command_id == "cancel-restart":
-            text = ngettext("Cancel the &pending restart on {n} host",
-                            "Cancel the &pending restart on {n} hosts", n)  # fmt: skip
+            text = ngettext("Cancel the pending &restart on {n} host",
+                            "Cancel the pending &restart on {n} hosts", n)  # fmt: skip
         elif self.command_id == "log-off":
             text = ngettext("&Log off {n} person", "&Log off {n} people", n)
         else:
@@ -583,42 +676,45 @@ class SeveralDialog(QDialog):
         if not self.action.isEnabled() or self._running is not None:
             return
         rows = self.ticked()
-        unread = [r for r in rows if r.target.key not in self.reads]
-        for row in unread:
-            self.results[row.key] = (_("Skipped: not read in time"), False)
-        if self._reading is not None:
-            self._reading.stop()
+        for row in rows:
+            if row.target.key not in self.reads:
+                self.results[row.key] = Result(_("Skipped: not read in time"), skipped="late")
         self._keep_names()
-        self._start([r for r in rows if r.target.key in self.reads])
+        self._start([r for r in rows if r.target.key in self.reads], fresh=True)
 
-    def _start(self, rows: Sequence[Row]) -> None:
+    def _start(self, rows: Sequence[Row], *, fresh: bool = False) -> None:
+        self._ran = True
+        keys = [r.key for r in rows]
+        kept = [] if fresh else [k for k in self.run_keys if k not in keys]
+        self.run_keys = kept + keys
+        self._asked = datetime.now(UTC)
+        self._sent_delay = self.delay() if self.doing in POWER else 0
+        self.table.setColumnHidden(RESULT, False)
+        self.table.resizeColumnToContents(CHECK)
+        self.cancel.setText(_("Close"))
         if not rows:
             self._fill()
             return
-        self._asked = datetime.now(UTC)
-        self._by_key = {r.key: r for r in rows}
         mine = [r.key for r in rows if self._is_this_pc(r.target.key)]
         others = [r.key for r in rows if r.key not in mine]
-        account_of = lambda key: self._accounts.get(self._by_key[key].target.key)  # noqa: E731
+        account_of = lambda key: self._accounts.get(self._rows_by_key[key].target.key)  # noqa: E731
         parts = by_account(others, account_of) + by_account(mine, account_of)
-        self._ran = list(dict.fromkeys([*self._ran, *(r.key for r in rows)]))
         self._running = Work(parts, self._do)
         self._running.one.connect(self._got_result)
         self._running.finished.connect(self._run_finished)
-        self.cancel.setText(_("Close"))
         self._fill()
         self._running.start()
 
     def _do(self, key: str, account: Account | None) -> object:
-        row = self._by_key[key]
+        row = self._rows_by_key[key]
         address = row.target.address
-        if self.command_id == "restart":
+        if self.doing == "restart":
             power.restart(address, self.delay(), self.message(), account)
-        elif self.command_id == "shut-down":
+        elif self.doing == "shut-down":
             power.shut_down(address, self.delay(), self.message(), account)
-        elif self.command_id == "cancel-restart":
+        elif self.doing == "cancel-restart":
             return power.cancel(address, account)
-        elif self.command_id == "log-off":
+        elif self.doing == "log-off":
             assert row.person is not None
             sessions.log_off(address, row.person.session_id, account)
         else:
@@ -628,33 +724,28 @@ class SeveralDialog(QDialog):
     def _got_result(self, key: str, value: object, error: object) -> None:
         if not self._alive():
             return
-        row = self._by_key[key]
+        row = self._rows_by_key[key]
         if isinstance(error, BaseException):
-            self.results[key] = (self._failed_text(row, error), True)
+            self.results[key] = Result(self._failed_text(row, error), error)
         else:
-            self.results[key] = (self._done_text(row, value), False)
+            self.results[key] = Result(self._done_text(row, value), value=value)
             self._tell_tool(row, value)
         self._fill()
 
     def _done_text(self, row: Row, value: object) -> str:
         host = row.target.name
-        if self.command_id in ("restart", "shut-down"):
-            restart = self._restarts()
-            if self.delay():
-                at = check_texts.clock_text(self._asked + timedelta(seconds=self.delay()))
-                text = (
-                    _("{host} restarts at {when}.")
-                    if restart
-                    else _("{host} shuts down at {when}.")
-                )
+        if self.doing in POWER:
+            restart = self.doing == "restart"
+            if self._sent_delay:
+                at = check_texts.clock_text(self._asked + timedelta(seconds=self._sent_delay))
+                text = (_("{host} restarts at {when}.") if restart
+                        else _("{host} shuts down at {when}."))  # fmt: skip
                 return text.format(host=host, when=at)
             text = _("{host} is restarting.") if restart else _("{host} is shutting down.")
             return text.format(host=host)
-        if self.command_id == "cancel-restart":
-            text = (_("The restart or shutdown of {host} is cancelled.") if value
-                    else _("Nothing was waiting to restart or shut down {host}."))  # fmt: skip
-            return text.format(host=host)
-        if self.command_id == "log-off":
+        if self.doing == "cancel-restart":
+            return _("Cancelled") if value else _("Nothing waiting")
+        if self.doing == "log-off":
             assert row.person is not None
             return _("Logged off {user} on {host}.").format(user=row.person.user, host=host)
         return _("Print Spooler restarted on {host}.").format(host=host)
@@ -666,70 +757,182 @@ class SeveralDialog(QDialog):
             return _("The Print Spooler is still stopping after {seconds} seconds, so it wasn't "
                      "started again. Try again in a minute.").format(
                          seconds=f"{services.STOP_TIMEOUT:.0f}")  # fmt: skip
-        reason = reason_text(error, row.target.name)
-        return _("Failed: {reason}").format(reason=reason[:1].upper() + reason[1:])
+        return _("Failed: {reason}").format(reason=reason_text(error, row.target.name))
 
     def _tell_tool(self, row: Row, value: object) -> None:
         target = row.target
-        if self.command_id in ("restart", "shut-down"):
+        if self.doing in POWER:
             read = self.reads.get(target.key)
             people = [s.user for s in (read.found if read and read.found else [])
                       if s.state == "active"]  # fmt: skip
-            at = self._asked + timedelta(seconds=self.delay())
+            at = self._asked + timedelta(seconds=self._sent_delay)
             told = people if self.message() else []
-            self.tool.power_started(target, restart=self._restarts(), at=at, asked=self._asked,
-                                    told=told)  # fmt: skip
-        elif self.command_id == "cancel-restart" and value:
+            self.tool.power_started(target, restart=self.doing == "restart", at=at,
+                                    asked=self._asked, told=told)  # fmt: skip
+        elif self.doing == "cancel-restart" and value:
             self.tool.power_cancelled(target)
-        elif self.command_id == "log-off":
+        elif self.doing == "log-off":
             self.tool.check_target(target, status=False, users=True, report=None)
+
+    def _stop_run(self) -> None:
+        if self._running is not None:
+            self._running.stop()
+            self.stop.setEnabled(False)
 
     def _run_finished(self) -> None:
         if not self._alive() or self._running is None:
             return
         halted = self._running.halted
-        for key in self._by_key:
+        for key in self.run_keys:
             if key not in self.results:
-                text = (_("Not run: the account was turned down on another host, so it wasn't "
-                          "tried again.") if halted else _("Not run."))  # fmt: skip
-                self.results[key] = (text, True)
+                text = (_("Not run: another host refused the account, so it wasn't tried "
+                          "here.") if halted else _("Not run."))  # fmt: skip
+                self.results[key] = Result(text, skipped="not-run")
         self._running = None
-        self.copy.show()
-        self.again.setVisible(any(failed for _t, failed in self.results.values()))
+        self.stop.setEnabled(True)
         self._fill()
 
-    def _summary(self) -> str:
-        done = sum(1 for key in self._ran if key in self.results and not self.results[key][1])
-        failed = sum(1 for key in self._ran if key in self.results and self.results[key][1])
-        if self._running is not None:
-            return _("Running on {n} of {total}…").format(n=len(self._ran) - done - failed,
-                                                          total=len(self._ran))  # fmt: skip
-        text = ngettext("{n} done.", "{n} done.", done).format(n=done)
-        if failed:
-            text += " " + ngettext("{n} failed.", "{n} failed.", failed).format(n=failed)
-        return text
+    def _first_pass(self) -> bool:
+        return self.doing == self.command_id
 
-    def _copy(self) -> None:
-        lines = [f"{row.target.name}\t{self.results[row.key][0]}"
-                 for row in self._fill_rows if row.key in self.results]  # fmt: skip
-        QGuiApplication.clipboard().setText("\n".join(lines))
+    def _late(self) -> list[str]:
+        if not self._first_pass():
+            return []
+        return [k for k, r in self.results.items() if r.skipped == "late"]
+
+    def _left_out(self) -> tuple[int, int]:
+        if not self._first_pass() or self.command_id == "log-off":
+            return 0, 0
+        unreached = sum(1 for r in self.reads.values() if unanswered(r.error))
+        return unreached, self._others()
+
+    def _summary(self) -> str:
+        results = [self.results[k] for k in self.run_keys if k in self.results]
+        n = sum(1 for r in results if r.done)
+        unreached, other = self._left_out()
+        total = len(results) + len(self._late()) + unreached + other
+        if self.doing == "cancel-restart":
+            n = sum(1 for r in results if r.done and r.value)
+            head = _("Cancelled on {n} of {total}.")
+        elif self.doing == "log-off":
+            head = ngettext("{n} of {total} person logged off.",
+                            "{n} of {total} people logged off.", total)  # fmt: skip
+        elif self.doing == "spooler":
+            head = _("Print Spooler restarted on {n} of {total}.")
+        elif self.doing == "restart":
+            head = (ngettext("{n} of {total} restarts at {when}.",
+                             "{n} of {total} restart at {when}.", n) if self._sent_delay
+                    else ngettext("{n} of {total} is restarting.",
+                                  "{n} of {total} are restarting.", n))  # fmt: skip
+        else:
+            head = (ngettext("{n} of {total} shuts down at {when}.",
+                             "{n} of {total} shut down at {when}.", n) if self._sent_delay
+                    else ngettext("{n} of {total} is shutting down.",
+                                  "{n} of {total} are shutting down.", n))  # fmt: skip
+        at = check_texts.clock_text(self._asked + timedelta(seconds=self._sent_delay))
+        text = head.format(n=n, total=total, when=at)
+        tails = [tail.format(n=count) for count, tail in self._tails(results) if count]
+        return f"{text} {'; '.join(tails)}." if tails else text
+
+    def _tails(self, results: Sequence[Result]) -> list[tuple[int, str]]:
+        unreached, other = self._left_out()
+        silent = unreached + sum(1 for r in results if unanswered(r.error))
+        failed = sum(1 for r in results if r.error is not None and not unanswered(r.error))
+        skipped = len(self._late())
+        not_run = sum(1 for r in results if r.skipped == "not-run")
+        nothing = sum(1 for r in results if r.done and not r.value)
+        tails = [
+            (silent, ngettext("{n} didn't answer", "{n} didn't answer", silent)),
+            (other, ngettext("{n} answered as another PC", "{n} answered as other PCs", other)),
+            (failed, ngettext("{n} failed", "{n} failed", failed)),
+            (skipped, ngettext("{n} skipped: not read in time", "{n} skipped: not read in time",
+                               skipped)),
+            (not_run, ngettext("{n} not run", "{n} not run", not_run)),
+        ]  # fmt: skip
+        if self.doing == "cancel-restart":
+            tails.insert(0, (nothing, ngettext("{n} had nothing waiting",
+                                               "{n} had nothing waiting", nothing)))  # fmt: skip
+        return tails
+
+    def _sent_line(self) -> str:
+        if self.doing not in POWER or not self._sent_delay:
+            return ""
+        sent = [k for k in self.run_keys if (r := self.results.get(k)) is not None and r.done]
+        if not sent:
+            return ""
+        hosts = ngettext("{n} host", "{n} hosts", len(sent)).format(n=len(sent))
+        minutes = self._sent_delay // 60
+        text = (ngettext("Restart in {n} minute sent to {hosts}",
+                         "Restart in {n} minutes sent to {hosts}", minutes)
+                if self.doing == "restart"
+                else ngettext("Shutdown in {n} minute sent to {hosts}",
+                              "Shutdown in {n} minutes sent to {hosts}", minutes))  # fmt: skip
+        return text.format(n=minutes, hosts=hosts)
+
+    def _cancel_sent(self) -> None:
+        if self._running is not None or not self._sent_line():
+            return
+        rows = [self._rows_by_key[k] for k in self.run_keys
+                if (r := self.results.get(k)) is not None and r.done]  # fmt: skip
+        for row in rows:
+            self.results.pop(row.key, None)
+        self.doing = "cancel-restart"
+        self._start(rows, fresh=True)
+
+    def _not_reached(self) -> list[Row]:
+        keys = [*self.run_keys, *self._late()]
+        return [self._rows_by_key[k] for k in keys
+                if (r := self.results.get(k)) is not None and not r.done
+                and self._rows_by_key[k].target.key in self.reads]  # fmt: skip
+
+    def _refused_rows(self) -> list[Row]:
+        return [row for row in self._not_reached()
+                if isinstance(e := self.results[row.key].error, RemoteError)
+                and e.reason in RETRY_REASONS]  # fmt: skip
+
+    def _rerun(self, rows: Sequence[Row]) -> None:
+        for row in rows:
+            self.results.pop(row.key, None)
+        self._start(rows)
 
     def _try_again(self) -> None:
         if self._running is not None:
             return
-        rows = [r for r in self._fill_rows if self.results.get(r.key, ("", False))[1]]
-        for row in rows:
-            self.results.pop(row.key, None)
-            go, account = self.tool.accounts.account_for(row.target, self)
+        rows = self._not_reached()
+        for target in {r.target.key: r.target for r in rows}.values():
+            go, account = self.tool.accounts.account_for(target, self)
             if not go:
                 return
-            self._accounts[row.target.key] = account
-        self.again.hide()
-        self._start(rows)
+            self._accounts[target.key] = account
+        self._rerun(rows)
+
+    def _another_account(self) -> None:
+        rows = self._refused_rows()
+        targets = list({r.target.key: r.target for r in rows}.values())
+        if self._running is not None or not targets:
+            return
+        accounts = self.tool.accounts
+        text = _("Use an account that is an administrator of these PCs, such as a domain admin.")
+        dialog = AccountDialog(self, text, uses=accounts.uses_for(targets))
+        if run_modal(dialog) != QDialog.DialogCode.Accepted:
+            return
+        link = dialog.link()
+        assert link is not None
+        accounts.use(link, dialog.account(), remember=dialog.remember.isChecked())
+        for target in targets:
+            _go, self._accounts[target.key] = accounts.account_for(target, None)
+        self._rerun(rows)
+
+    def _copy(self) -> None:
+        lines = [f"{row.target.name}\t{self.results[row.key].text}"
+                 for row in self._fill_rows if row.key in self.results]  # fmt: skip
+        QGuiApplication.clipboard().setText("\n".join([self._summary(), *lines]))
 
     def done(self, result: int) -> None:
         for work in (self._reading, self._running):
             if work is not None:
                 work.stop()
         self._keep_names()
+        if self._ran:
+            self.tool.keep_saying(self._summary())
         super().done(result)

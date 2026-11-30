@@ -2,19 +2,21 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from capywindow import CapyWindow
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QDialog
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QDialog, QLabel, QMenu
 
 from capypanel.core import settings
 from capypanel.core.hosts import facts_store, listfile
 from capypanel.core.hosts.model import HostList
 from capypanel.core.hosts.several import ThisPc
 from capypanel.core.remote import access, identity, places, power, services, sessions
-from capypanel.core.remote.access import Reason, RemoteError
+from capypanel.core.remote.access import Account, Reason, RemoteError
 from capypanel.core.remote.identity import Seen, Verdict
 from capypanel.core.remote.sessions import Session
 from capypanel.ui.hosts_tool import runner
@@ -27,6 +29,21 @@ ANA = Session("ana", "", "console", "active", None, session_id=1, locked=False)
 BRUNO = Session("bruno", "", "rdp", "disconnected", None, session_id=2)
 NAMES = {"192.0.2.1": "DESK-01", "192.0.2.2": "DESK-77", "127.0.0.1": "DESK-ME"}
 ME = ThisPc(frozenset({"localhost", "desk-me"}), frozenset({"192.0.2.250"}))
+ADMIN = Account("admin", "test-only")
+OTHER = Account("other", "test-only")
+
+
+@pytest.fixture(autouse=True)
+def no_real_calls(monkeypatch: pytest.MonkeyPatch) -> None:
+    def refuse(*_args: Any, **_kwargs: Any) -> Any:
+        raise AssertionError("a test reached a real Windows call")
+
+    for module, name in ((identity, "check"), (sessions, "read_sessions"), (sessions, "log_off"),
+                         (power, "restart"), (power, "shut_down"), (power, "cancel"),
+                         (services, "restart_service"), (access, "check_reachable"),
+                         (places, "open_folder"), (places, "open_console")):  # fmt: skip
+        monkeypatch.setattr(module, name, refuse)
+    monkeypatch.setattr(ThisPc, "read", classmethod(refuse))
 
 
 @pytest.fixture
@@ -102,6 +119,10 @@ def _wait(done: Callable[[], bool]) -> None:
     pytest.fail("the window never finished")
 
 
+def _ran(dialog: SeveralDialog) -> None:
+    _wait(lambda: dialog._running is None and bool(dialog.results))  # noqa: SLF001
+
+
 def _rows(dialog: SeveralDialog) -> list[tuple[str, ...]]:
     table = dialog.table
     found = []
@@ -112,6 +133,16 @@ def _rows(dialog: SeveralDialog) -> list[tuple[str, ...]]:
         tickable = bool(item.flags() & Qt.ItemFlag.ItemIsUserCheckable)
         found.append((tick if tickable else "-", *(item.text(c) for c in range(4))))
     return found
+
+
+def _boxes(dialog: SeveralDialog) -> list[bool]:
+    role = Qt.ItemDataRole.CheckStateRole
+    items = [dialog.table.topLevelItem(i) for i in range(dialog.table.topLevelItemCount())]
+    return [item is not None and item.data(HOST, role) is not None for item in items]
+
+
+def _results(dialog: SeveralDialog) -> dict[str, str]:
+    return {r[1]: r[4] for r in _rows(dialog)}
 
 
 def test_each_pc_shows_who_is_signed_in_and_whether_it_s_the_one_named(
@@ -126,11 +157,14 @@ def test_each_pc_shows_who_is_signed_in_and_whether_it_s_the_one_named(
     assert rows[2][0] == "-" and rows[2][2] == "Unreachable"
     assert rows[2][3].startswith("Couldn't confirm it's Desk 3")
     assert rows[3][0] == "x"
+    assert _boxes(dialog) == [True, False, False, True]
+    assert dialog.table.isColumnHidden(RESULT)
     assert ("sessions", "192.0.2.2", None) not in calls
+    assert dialog.where.text() == "4 hosts in 1 group: Lab A"
     lines = dialog.lines.text()
-    assert lines.startswith("4 hosts in 1 group: Lab A")
-    assert "1 host answers under another name and is left out." in lines
+    assert "1 host answers under another name and is left out. If it's the same PC" in lines
     assert "This PC: it goes last." in lines
+    assert not dialog.same.isHidden() and dialog.stop.isHidden() and dialog.copy.isHidden()
     assert dialog.action.text() == "&Restart 2 hosts" and dialog.delay() == 300
     kept = window.hosts.kept_names()
     assert {window.hosts.document.hosts.host(k).name: f.name  # type: ignore[union-attr]
@@ -141,17 +175,42 @@ def test_each_pc_shows_who_is_signed_in_and_whether_it_s_the_one_named(
 def test_restart_reaches_only_the_ticked_pcs_and_this_pc_last(
     window: CapyWindow, calls: list[tuple[Any, ...]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    said: list[str] = []
+    monkeypatch.setattr(window.hosts, "keep_saying", said.append)
     dialog = _open(window, monkeypatch, "restart")
     dialog.go()
-    _wait(lambda: dialog._running is None and bool(dialog.results))  # noqa: SLF001
+    _ran(dialog)
     restarts = [c for c in calls if c[0] == "restart"]
     assert [c[1] for c in restarts] == ["192.0.2.1", "127.0.0.1"]
     assert restarts[0][2] == 300 and "restarts in 5 minutes" in restarts[0][3]
-    results = {r[1]: r[4] for r in _rows(dialog)}
+    results = _results(dialog)
     assert results["Desk 1"].startswith("Desk 1 restarts at ")
     assert results["Desk 2"] == ""
-    assert "2 done." in dialog.lines.text()
-    assert not dialog.action.isVisible() and dialog.cancel.text() == "Close"
+    where = dialog.where.text()
+    assert where.startswith("2 of 4 restart at ")
+    assert "1 didn't answer; 1 answered as another PC." in where
+    assert 'Restart in 5 minutes sent to 2 hosts · <a href="cancel">Cancel</a>' in where
+    assert not dialog.table.isColumnHidden(RESULT) and not any(_boxes(dialog))
+    assert dialog.action.isHidden() and dialog.cancel.text() == "Close"
+    assert not dialog.when.isEnabled() and not dialog.box.isEnabled()
+    assert dialog.same.isHidden() and not dialog.copy.isHidden() and dialog.again.isHidden()
+    dialog.reject()
+    assert len(said) == 1 and said[0].startswith("2 of 4 restart at ")
+
+
+def test_the_delayed_run_can_be_cancelled_from_its_line(
+    window: CapyWindow, calls: list[tuple[Any, ...]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dialog = _open(window, monkeypatch, "restart")
+    dialog.go()
+    _ran(dialog)
+    dialog.where.linkActivated.emit("cancel")
+    _wait(lambda: dialog._running is None)  # noqa: SLF001
+    assert [c[1] for c in calls if c[0] == "cancel"] == ["192.0.2.1", "127.0.0.1"]
+    results = _results(dialog)
+    assert results["Desk 1"] == "Cancelled" and results["Mine"] == "Cancelled"
+    assert dialog.where.text().startswith("Cancelled on 2 of 2.<br>")
+    assert "sent to" not in dialog.where.text()
     dialog.reject()
 
 
@@ -169,8 +228,28 @@ def test_ten_pcs_or_more_with_nothing_to_take_it_back_need_the_number_typed(
     assert not dialog.action.isEnabled()
     dialog.typed.setText("2")
     assert dialog.action.isEnabled()
+    closed: list[int] = []
+    dialog.finished.connect(closed.append)
+    QTest.keyClick(dialog.typed, Qt.Key.Key_Return)
+    QTest.keyClick(dialog.typed, Qt.Key.Key_Enter)
+    QApplication.processEvents()
+    assert not closed and not dialog.results and not [c for c in calls if c[0] == "restart"]
     dialog.when.setCurrentIndex(2)
     assert dialog.typed.isHidden() and dialog.action.isEnabled()
+    dialog.reject()
+
+
+def test_space_ticks_and_unticks_the_row_in_focus(
+    window: CapyWindow, calls: list[tuple[Any, ...]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dialog = _open(window, monkeypatch, "spooler")
+    first = dialog.table.topLevelItem(0)
+    assert first is not None
+    dialog.table.setCurrentItem(first)
+    QTest.keyClick(dialog.table, Qt.Key.Key_Space)
+    assert dialog.action.text() == "&Restart Print Spooler on 1 host"
+    QTest.keyClick(dialog.table, Qt.Key.Key_Space)
+    assert dialog.action.text() == "&Restart Print Spooler on 2 hosts"
     dialog.reject()
 
 
@@ -182,16 +261,19 @@ def test_log_off_has_a_row_per_person_and_spares_anyone_unticked(
     assert [(r[0], r[1], r[2].split(" ")[0]) for r in rows[:2]] == [
         ("x", "Desk 1", "ana"), ("x", "Desk 1", "bruno")
     ]  # fmt: skip
+    assert dialog.where.text().endswith("<br>2 people on 1 host: 1 active, 1 disconnected.")
+    assert dialog.note.text() == "No delay and no message: work they haven't saved is lost."
     assert dialog.action.text() == "&Log off 2 people"
     bruno = dialog.table.topLevelItem(1)
     assert bruno is not None
     bruno.setCheckState(HOST, Qt.CheckState.Unchecked)
     assert dialog.action.text() == "&Log off 1 person"
     dialog.go()
-    _wait(lambda: dialog._running is None and bool(dialog.results))  # noqa: SLF001
+    _ran(dialog)
     assert [c for c in calls if c[0] == "log-off"] == [("log-off", "192.0.2.1", 1, None)]
     first = dialog.table.topLevelItem(0)
     assert first is not None and first.text(RESULT) == "Logged off ana on Desk 1."
+    assert dialog.where.text().startswith("1 of 1 person logged off.<br>")
     dialog.reject()
 
 
@@ -207,6 +289,7 @@ def test_the_same_pc_under_a_second_name_is_remembered_and_then_counts(
     _wait(lambda: dialog._reading is None)  # noqa: SLF001
     assert ("sessions", "192.0.2.2", None) in calls
     assert dialog.action.text() == "&Restart Print Spooler on 3 hosts"
+    assert dialog.same.isHidden()
     assert window.hosts.document is not None
     where = facts_store.places(window.hosts.document.path, window.hosts._user_dir)  # noqa: SLF001
     assert any(f.also == {"DESK-77"} for f in facts_store.load(where).values())
@@ -234,13 +317,107 @@ def test_a_pc_still_reading_when_the_button_is_pressed_is_skipped(
     assert isinstance(dialog, SeveralDialog)
     _wait(lambda: slow.is_set() and len(dialog.reads) == 3)
     assert "Still reading 1 host…" in dialog.lines.text()
+    assert dialog.note.text() == "A PC with nothing waiting is left as it is."
     dialog.go()
     release.set()
     _wait(lambda: dialog._running is None and len(dialog.results) == 2)  # noqa: SLF001
-    results = {r[1]: r[4] for r in _rows(dialog)}
+    _wait(lambda: dialog._reading is None)  # noqa: SLF001
+    results = _results(dialog)
     assert results["Mine"] == "Skipped: not read in time"
-    assert results["Desk 1"] == "The restart or shutdown of Desk 1 is cancelled."
+    assert results["Desk 1"] == "Cancelled"
     assert [c[1] for c in calls if c[0] == "cancel"] == ["192.0.2.1"]
+    assert dialog.where.text().startswith(
+        "Cancelled on 1 of 4. 1 didn't answer; 1 answered as another PC; "
+        "1 skipped: not read in time.<br>"
+    )  # fmt: skip
+    assert not dialog.again.isHidden()
+    dialog.reject()
+
+
+def test_cancel_the_rest_starts_no_new_host(
+    window: CapyWindow, calls: list[tuple[Any, ...]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    started, gate = threading.Event(), threading.Event()
+
+    def slow(address: str, *_args: Any) -> None:
+        calls.append(("restart", address))
+        started.set()
+        gate.wait(10)
+
+    monkeypatch.setattr(power, "restart", slow)
+    dialog = _open(window, monkeypatch, "restart")
+    dialog.go()
+    _wait(started.is_set)
+    assert not dialog.stop.isHidden() and dialog.copy.isHidden()
+    dialog.stop.click()
+    gate.set()
+    _wait(lambda: dialog._running is None)  # noqa: SLF001
+    assert [c[1] for c in calls if c[0] == "restart"] == ["192.0.2.1"]
+    assert _results(dialog)["Mine"] == "Not run."
+    assert "1 not run.<br>" in dialog.where.text() and dialog.stop.isHidden()
+    dialog.reject()
+
+
+def test_a_refused_typed_account_stops_and_another_reruns_only_the_refused(
+    window: CapyWindow, calls: list[tuple[Any, ...]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refused_by_admin(address: str, delay: int, message: str, account: Any) -> None:
+        calls.append(("restart", address, account))
+        if account is ADMIN:
+            raise RemoteError(Reason.REJECTED, 5)
+
+    monkeypatch.setattr(power, "restart", refused_by_admin)
+    monkeypatch.setattr(window.hosts, "_accounts_of", lambda found: {k: ADMIN for k, _a in found})
+    dialog = _open(window, monkeypatch, "restart")
+    dialog.go()
+    _ran(dialog)
+    assert [c[1:] for c in calls if c[0] == "restart"] == [("192.0.2.1", ADMIN)]
+    results = _results(dialog)
+    assert results["Desk 1"].startswith("Failed: ")
+    assert results["Mine"] == ("Not run: another host refused the account, so it wasn't tried "
+                               "here.")  # fmt: skip
+    assert not dialog.another.isHidden() and not dialog.again.isHidden()
+
+    used: list[tuple[Any, ...]] = []
+    accounts = window.hosts.accounts
+    monkeypatch.setattr(accounts, "uses_for", lambda targets: [])
+    monkeypatch.setattr(accounts, "use", lambda *args, **kwargs: used.append(args))
+    monkeypatch.setattr(accounts, "account_for", lambda target, parent: (True, OTHER))
+    monkeypatch.setattr(several_ui, "run_modal", lambda d: QDialog.DialogCode.Accepted)
+
+    class Picked:
+        def __init__(self, *_args: Any, **_kwargs: Any) -> None:
+            self.remember = SimpleNamespace(isChecked=lambda: False)
+
+        def link(self) -> str:
+            return "picked"
+
+        def account(self) -> Account:
+            return OTHER
+
+    monkeypatch.setattr(several_ui, "AccountDialog", Picked)
+    calls.clear()
+    dialog.another.click()
+    _wait(lambda: dialog._running is None)  # noqa: SLF001
+    assert used == [("picked", OTHER)]
+    assert [c[1:] for c in calls if c[0] == "restart"] == [("192.0.2.1", OTHER)]
+    results = _results(dialog)
+    assert results["Desk 1"].startswith("Desk 1 restarts at ")
+    assert results["Mine"].startswith("Not run: another host refused")
+    dialog.reject()
+
+
+def test_a_host_hidden_by_the_search_is_counted_and_left_out(
+    window: CapyWindow, calls: list[tuple[Any, ...]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert window.hosts.document is not None
+    hosts = window.hosts.document.hosts.hosts
+    monkeypatch.setattr(window.hosts, "visible_items", lambda: hosts[:3])
+    dialog = _open(window, monkeypatch, "spooler")
+    assert [r[1] for r in _rows(dialog)] == ["Desk 1", "Desk 2", "Desk 3"]
+    assert dialog.where.text() == "3 hosts in 1 group: Lab A"
+    assert ("1 selected host is hidden by the search or a closed group, and is left out."
+            in dialog.lines.text())  # fmt: skip
     dialog.reject()
 
 
@@ -250,13 +427,20 @@ def test_the_tools_open_on_the_first_ten_and_a_path_is_asked_once(
     opened: list[str] = []
     monkeypatch.setattr(places, "require_folder", lambda path: None)
     monkeypatch.setattr(places, "open_folder", opened.append)
-    monkeypatch.setattr(several_ui.several, "FIRST_TOOLS", 2)
+    monkeypatch.setattr(runner, "AT_ONCE", 2)
+    monkeypatch.setattr(hosts_tool, "AT_ONCE", 2)
     asked: list[QDialog] = []
 
     def answer(dialog: QDialog) -> int:
         asked.append(dialog)
         assert isinstance(dialog, OpenPathDialog)
+        dialog.path.setEditText('"\\\\DESK-09\\D$\\Logs"')
+        assert not dialog.open_button.isEnabled()
+        assert dialog.opens.text().startswith("A \\\\name\\… path opens one PC.")
+        dialog.path.setEditText("//DESK-09/D$/Logs")
+        assert not dialog.open_button.isEnabled()
         dialog.path.setEditText("D:/Logs")
+        assert dialog.open_button.isEnabled() and dialog.opens.text() == ""
         return QDialog.DialogCode.Accepted
 
     monkeypatch.setattr(runner, "run_modal", answer)
@@ -264,11 +448,40 @@ def test_the_tools_open_on_the_first_ten_and_a_path_is_asked_once(
     hosts = window.hosts.document.hosts.hosts
     window.hosts.open_tools("c-share", hosts)
     _wait(lambda: len(opened) == 2)
+    assert window.statusBar().currentMessage().endswith(" Only the first 2 open at once.")
     window.hosts.open_tools("path", hosts)
     _wait(lambda: len(opened) == 4)
+    assert window.statusBar().currentMessage().endswith(" Only the first 2 open at once.")
     assert len(asked) == 1 and asked[0].windowTitle() == "Open a folder on 2 hosts"
+    intro = asked[0].findChildren(QLabel)[0].text()
+    assert intro.startswith("Opens the same folder on the first 2 hosts")
     first_two = ("192.0.2.1", "192.0.2.2")
     shares = [places.share(a) for a in first_two]
     logs = [places.typed_path(a, "D:/Logs") for a in first_two]
     assert sorted(opened) == sorted(shares + logs)
     assert all(path.endswith("Logs") for path in logs)
+
+
+def test_the_menu_for_several_hosts_has_the_tools_in_their_groups(
+    window: CapyWindow, calls: list[tuple[Any, ...]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert window.hosts.document is not None
+    hosts = window.hosts.document.hosts.hosts
+    menu = QMenu()
+    window.hosts.fill_item_menu(menu, hosts)
+    groups = {a.text(): a.menu() for a in menu.actions() if a.menu() is not None}
+    folders, admin = groups["Folders"], groups["Admin tools"]
+    assert isinstance(folders, QMenu) and isinstance(admin, QMenu)
+    assert [a.text() for a in folders.actions()] == [
+        "Open C$ on 4 hosts", "Open the Startup folder on 4 hosts", "Open a path on 4 hosts…",
+    ]  # fmt: skip
+    assert [a.text() for a in admin.actions()] == [
+        "Open Computer Management on 4 hosts", "Open Event Viewer on 4 hosts",
+        "Open Services on 4 hosts",
+    ]  # fmt: skip
+    consoles: list[str] = []
+    monkeypatch.setattr(places, "open_console", lambda address, console: consoles.append(address))
+    monkeypatch.setattr(window.hosts, "selected_items", lambda: hosts)
+    admin.actions()[2].trigger()
+    _wait(lambda: len(consoles) == 4)
+    assert sorted(consoles) == sorted(h.connect_address for h in hosts)

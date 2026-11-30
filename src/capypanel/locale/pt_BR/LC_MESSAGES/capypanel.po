@@ -168,6 +168,9 @@ msgstr "&Pesquisar…"
 msgid "&Fit columns to content"
 msgstr "&Ajustar colunas ao conteúdo"
 
+msgid "&Folder on each host:"
+msgstr "&Pasta em cada host:"
+
 #, python-brace-format
 msgid "&Folder on {host}:"
 msgstr "&Pasta em {host}:"
@@ -517,7 +520,7 @@ msgstr "&Tentar de novo"
 
 #, python-brace-format
 msgid "&Type {n} to confirm. Nothing can take this back."
-msgstr "&Digite {n} para confirmar. Isto não pode ser desfeito."
+msgstr "Di&gite {n} para confirmar. Isto não pode ser desfeito."
 
 msgid "&User name"
 msgstr "&Usuário"
@@ -573,6 +576,9 @@ msgstr "Uma atualização está em andamento. Tente de novo quando ela terminar.
 msgid "A Report saved with the For Import or All details columns comes back as it was, in English or Portuguese. Columns it doesn't use are ignored."
 msgstr "Um Relatório salvo com as colunas Para importar ou Todos os detalhes volta como estava, em inglês ou português. As colunas que ele não usa são ignoradas."
 
+msgid "A \\\\name\\… path opens one PC. Use a path like D:\\Logs to open it on each."
+msgstr "Um caminho \\\\nome\\… abre um só PC. Use um caminho como D:\\Logs para abri-lo em cada um."
+
 msgid "A beta: it works, and it still changes from version to version."
 msgstr "Uma versão beta: funciona, e ainda muda de uma versão para outra."
 
@@ -619,9 +625,6 @@ msgstr "Um host com este nome já está na lista, {place}"
 #, python-brace-format
 msgid "A list named “{name}” is already there. Replace it with an empty one?"
 msgstr "Já existe uma lista chamada “{name}” ali. Substituí-la por uma vazia?"
-
-msgid "A log off can't wait: work they haven't saved is lost."
-msgstr "O logoff não espera: o que não foi salvo se perde."
 
 msgid "A name is required."
 msgstr "O nome é obrigatório."
@@ -978,10 +981,10 @@ msgid "Cancel shutdown"
 msgstr "Cancelar desligamento"
 
 #, python-brace-format
-msgid "Cancel the &pending restart on {n} host"
-msgid_plural "Cancel the &pending restart on {n} hosts"
-msgstr[0] "Cancelar a reinicialização &pendente em {n} host"
-msgstr[1] "Cancelar a reinicialização &pendente em {n} hosts"
+msgid "Cancel the pending &restart on {n} host"
+msgid_plural "Cancel the pending &restart on {n} hosts"
+msgstr[0] "Cancelar a &reinicialização pendente em {n} host"
+msgstr[1] "Cancelar a &reinicialização pendente em {n} hosts"
 
 msgid "Cancel the pending restart"
 msgstr "Cancelar a reinicialização pendente"
@@ -991,6 +994,13 @@ msgstr "Cancelar o restante"
 
 msgid "Cancel the rest and quit"
 msgstr "Cancelar o restante e sair"
+
+msgid "Cancelled"
+msgstr "Cancelado"
+
+#, python-brace-format
+msgid "Cancelled on {n} of {total}."
+msgstr "Cancelado em {n} de {total}."
 
 msgid "Cancelled."
 msgstr "Cancelado."
@@ -1877,8 +1887,8 @@ msgstr "Todas as impressoras da lista aberta, 8 por vez, enquanto o CapyPanel es
 msgid "Every printer is in a group."
 msgstr "Todas as impressoras estão em algum grupo."
 
-msgid "Every printer on these PCs stops for a few seconds. Documents waiting in the queues stay and print once it's back."
-msgstr "Todas as impressoras desses PCs param por alguns segundos. Os documentos nas filas continuam lá e são impressos quando ele voltar."
+msgid "Every printer on these PCs stops for a few seconds, and on a print server everyone printing through it waits too. Documents waiting in the queues stay and print once it's back."
+msgstr "Todas as impressoras desses PCs param por alguns segundos, e num servidor de impressão todos que imprimem por ele também esperam. Os documentos nas filas continuam lá e são impressos quando ele voltar."
 
 #, python-brace-format
 msgid "Every printer on {host} stops for a few seconds. Documents waiting in the queues stay and print once it's back."
@@ -2565,6 +2575,9 @@ msgstr "Sem resposta às {when}."
 msgid "No computer by that name or address was found on the network."
 msgstr "Nenhum computador com esse nome ou endereço foi encontrado na rede."
 
+msgid "No delay and no message: work they haven't saved is lost."
+msgstr "Sem espera e sem mensagem: o que não foi salvo se perde."
+
 msgid "No group"
 msgstr "Sem grupo"
 
@@ -2725,8 +2738,8 @@ msgstr "Ainda não lido"
 msgid "Not run."
 msgstr "Não executado."
 
-msgid "Not run: the account was turned down on another host, so it wasn't tried again."
-msgstr "Não executado: a conta foi recusada em outro host, então não foi tentada de novo."
+msgid "Not run: another host refused the account, so it wasn't tried here."
+msgstr "Não executado: outro host recusou a conta, então ela não foi tentada aqui."
 
 msgid "Not set. Needed only for printers whose page counters come from Doc360 MPS."
 msgstr "Não definida. Só é necessária para impressoras cujos contadores de páginas vêm do Doc360 MPS."
@@ -2761,6 +2774,9 @@ msgstr "Nada corresponde a “{text}”."
 
 msgid "Nothing to name: it's used on every PC"
 msgstr "Nada a indicar: vale para todos os PCs"
+
+msgid "Nothing waiting"
+msgstr "Nada esperando"
 
 msgid "Nothing was read."
 msgstr "Nada foi lido."
@@ -2868,6 +2884,11 @@ msgstr "Só os {n} primeiros conectam de uma vez."
 msgid "Only the first {n} open at once."
 msgstr "Só as {n} primeiras abrem de uma vez."
 
+#, python-brace-format
+msgctxt "hosts"
+msgid "Only the first {n} open at once."
+msgstr "Só os {n} primeiros abrem de uma vez."
+
 msgid "Only this PC"
 msgstr "Só este PC"
 
@@ -2892,6 +2913,22 @@ msgstr "Abrir pasta de &logs"
 msgid "Open &web page"
 msgstr "Abrir página &web"
 
+#, python-brace-format
+msgid "Open C$ on {n} hosts"
+msgstr "Abrir C$ em {n} hosts"
+
+#, python-brace-format
+msgid "Open Computer Management on {n} hosts"
+msgstr "Abrir o Gerenciamento do Computador em {n} hosts"
+
+#, python-brace-format
+msgid "Open Event Viewer on {n} hosts"
+msgstr "Abrir o Visualizador de Eventos em {n} hosts"
+
+#, python-brace-format
+msgid "Open Services on {n} hosts"
+msgstr "Abrir Serviços em {n} hosts"
+
 msgid "Open Settings"
 msgstr "Abrir Configurações"
 
@@ -2902,11 +2939,19 @@ msgstr "Abrir um arquivo CSV"
 msgid "Open a folder on {host}"
 msgstr "Abrir uma pasta em {host}"
 
+#, python-brace-format
+msgid "Open a folder on {n} hosts"
+msgstr "Abrir uma pasta em {n} hosts"
+
 msgid "Open a host list"
 msgstr "Abrir uma lista de hosts"
 
 msgid "Open a host list to choose what it shows first."
 msgstr "Abra uma lista de hosts para escolher o que ela mostra primeiro."
+
+#, python-brace-format
+msgid "Open a path on {n} hosts…"
+msgstr "Abrir um caminho em {n} hosts…"
 
 msgid "Open a path…"
 msgstr "Abrir um caminho…"
@@ -2931,6 +2976,10 @@ msgstr "Abrir muitas telas remotas?"
 
 msgid "Open the Commands window for the selected host; the arrow lists its commands"
 msgstr "Abre a janela Comandos para o host selecionado; a seta lista os comandos dele"
+
+#, python-brace-format
+msgid "Open the Startup folder on {n} hosts"
+msgstr "Abrir a pasta Inicializar em {n} hosts"
 
 msgid "Open the history"
 msgstr "Abrir o histórico"
@@ -2985,6 +3034,13 @@ msgstr "Abre o host numa aba nova. Digitar sozinho nunca escaneia."
 
 msgid "Opens the remote screen of the host you picked. The tool it uses comes from the host's connection profile, in Settings › Hosts › Connecting."
 msgstr "Abre a tela do host escolhido. A ferramenta usada vem do perfil de conexão dele, em Configurações › Hosts › Conexão."
+
+msgid "Opens the same folder on each host in File Explorer, one window per PC, over file sharing."
+msgstr "Abre a mesma pasta em cada host no Explorador de Arquivos, uma janela por PC, pelo compartilhamento de arquivos."
+
+#, python-brace-format
+msgid "Opens the same folder on the first {n} hosts in File Explorer, one window per PC, over file sharing."
+msgstr "Abre a mesma pasta nos {n} primeiros hosts no Explorador de Arquivos, uma janela por PC, pelo compartilhamento de arquivos."
 
 #, python-brace-format
 msgid "Opens {path}"
@@ -3114,6 +3170,10 @@ msgid "Paste a path as File Explorer copies it, quotes and all, or a full \\\\{h
 msgstr "Cole um caminho como o Explorador de Arquivos copia, com aspas e tudo, ou um caminho completo \\\\{host}\\D$\\…. A lista guarda as últimas {n} pastas que você abriu."
 
 #, python-brace-format
+msgid "Paste a path as File Explorer copies it, quotes and all. The list keeps the last {n} folders you opened."
+msgstr "Cole um caminho como o Explorador de Arquivos copia, com aspas e tudo. A lista guarda as últimas {n} pastas que você abriu."
+
+#, python-brace-format
 msgid "Paste {n} line into {host}?"
 msgid_plural "Paste {n} lines into {host}?"
 msgstr[0] "Colar {n} linha em {host}?"
@@ -3200,6 +3260,10 @@ msgstr "Aba anterior"
 #, python-brace-format
 msgid "Print Spooler restarted on {host}."
 msgstr "Spooler de Impressão reiniciado em {host}."
+
+#, python-brace-format
+msgid "Print Spooler restarted on {n} of {total}."
+msgstr "Spooler de Impressão reiniciado em {n} de {total}."
 
 #, python-brace-format
 msgid "Print Spooler: {state}. Right-click a printer to clear its queue."
@@ -3601,6 +3665,12 @@ msgstr "Reinicia às {when}"
 msgid "Restart hosts"
 msgstr "Reiniciar hosts"
 
+#, python-brace-format
+msgid "Restart in {n} minute sent to {hosts}"
+msgid_plural "Restart in {n} minutes sent to {hosts}"
+msgstr[0] "Reinicialização em {n} minuto enviada a {hosts}"
+msgstr[1] "Reinicialização em {n} minutos enviada a {hosts}"
+
 msgid "Restart or shut down"
 msgstr "Reiniciar ou desligar"
 
@@ -3652,10 +3722,6 @@ msgstr "Clique com o botão direito para copiar uma linha, copiar ou exportar a 
 
 msgid "Run checks whether it answers."
 msgstr "Executar verifica se ele responde."
-
-#, python-brace-format
-msgid "Running on {n} of {total}…"
-msgstr "Executando em {n} de {total}…"
 
 msgid "SAMPLE-PC"
 msgstr "EXEMPLO-PC"
@@ -3982,11 +4048,14 @@ msgid "Shutdown at {when}"
 msgstr "Desliga às {when}"
 
 #, python-brace-format
+msgid "Shutdown in {n} minute sent to {hosts}"
+msgid_plural "Shutdown in {n} minutes sent to {hosts}"
+msgstr[0] "Desligamento em {n} minuto enviado a {hosts}"
+msgstr[1] "Desligamento em {n} minutos enviado a {hosts}"
+
+#, python-brace-format
 msgid "Shuts down at {when}"
 msgstr "Desliga às {when}"
-
-msgid "Signed in"
-msgstr "Conectados"
 
 #, python-brace-format
 msgid "Signed in: {names}. Work they haven't saved is lost."
@@ -4818,6 +4887,9 @@ msgstr "Bandeja vazia"
 msgid "Tray missing"
 msgstr "Bandeja ausente"
 
+msgid "Try &another account…"
+msgstr "Tentar &outra conta…"
+
 msgid "Try again"
 msgstr "Tentar de novo"
 
@@ -5336,7 +5408,7 @@ msgid "its clock and CapyPanel's didn't agree."
 msgstr "o relógio dela e o do CapyPanel não bateram."
 
 msgid "locked"
-msgstr "bloqueado"
+msgstr "bloqueada"
 
 msgid "log in as"
 msgstr "entrar como"
@@ -5750,6 +5822,18 @@ msgstr[0] "{n} conexão SSH ainda está aberta numa janela separada. Feche-a e d
 msgstr[1] "{n} conexões SSH ainda estão abertas em janelas separadas. Feche-as e depois instale a atualização."
 
 #, python-brace-format
+msgid "{n} active"
+msgid_plural "{n} active"
+msgstr[0] "{n} ativa"
+msgstr[1] "{n} ativas"
+
+#, python-brace-format
+msgid "{n} answered as another PC"
+msgid_plural "{n} answered as other PCs"
+msgstr[0] "{n} respondeu como outro PC"
+msgstr[1] "{n} responderam como outros PCs"
+
+#, python-brace-format
 msgid "{n} can be deleted"
 msgid_plural "{n} can be deleted"
 msgstr[0] "{n} pode ser excluído"
@@ -5797,28 +5881,28 @@ msgid "{n} deleting profiles"
 msgstr "{n} excluindo perfis"
 
 #, python-brace-format
+msgid "{n} didn't answer"
+msgid_plural "{n} didn't answer"
+msgstr[0] "{n} não respondeu"
+msgstr[1] "{n} não responderam"
+
+#, python-brace-format
+msgid "{n} disconnected"
+msgid_plural "{n} disconnected"
+msgstr[0] "{n} desconectada"
+msgstr[1] "{n} desconectadas"
+
+#, python-brace-format
 msgid "{n} done"
 msgid_plural "{n} done"
 msgstr[0] "{n} concluído"
 msgstr[1] "{n} concluídos"
 
 #, python-brace-format
-msgid "{n} done."
-msgid_plural "{n} done."
-msgstr[0] "{n} concluído."
-msgstr[1] "{n} concluídos."
-
-#, python-brace-format
 msgid "{n} failed"
 msgid_plural "{n} failed"
 msgstr[0] "{n} falhou"
 msgstr[1] "{n} falharam"
-
-#, python-brace-format
-msgid "{n} failed."
-msgid_plural "{n} failed."
-msgstr[0] "{n} falhou."
-msgstr[1] "{n} falharam."
 
 #, python-brace-format
 msgid "{n} file skipped: {files}"
@@ -5846,16 +5930,22 @@ msgstr[0] "{n} grupo"
 msgstr[1] "{n} grupos"
 
 #, python-brace-format
+msgid "{n} had nothing waiting"
+msgid_plural "{n} had nothing waiting"
+msgstr[0] "{n} não tinha nada esperando"
+msgstr[1] "{n} não tinham nada esperando"
+
+#, python-brace-format
 msgid "{n} host"
 msgid_plural "{n} hosts"
 msgstr[0] "{n} host"
 msgstr[1] "{n} hosts"
 
 #, python-brace-format
-msgid "{n} host answers under another name and is left out."
-msgid_plural "{n} hosts answer under another name and are left out."
-msgstr[0] "{n} host responde com outro nome e fica de fora."
-msgstr[1] "{n} hosts respondem com outro nome e ficam de fora."
+msgid "{n} host answers under another name and is left out. If it's the same PC, select it and click It's the same PC."
+msgid_plural "{n} hosts answer under another name and are left out. If one is the same PC, select it and click It's the same PC."
+msgstr[0] "{n} host responde com outro nome e fica de fora. Se for o mesmo PC, selecione-o e clique em É o mesmo PC."
+msgstr[1] "{n} hosts respondem com outro nome e ficam de fora. Se um deles for o mesmo PC, selecione-o e clique em É o mesmo PC."
 
 #, python-brace-format
 msgid "{n} host couldn't be confirmed."
@@ -5912,6 +6002,12 @@ msgstr[0] "{n} host será adicionado."
 msgstr[1] "{n} hosts serão adicionados."
 
 #, python-brace-format
+msgid "{n} idle"
+msgid_plural "{n} idle"
+msgstr[0] "{n} inativa"
+msgstr[1] "{n} inativas"
+
+#, python-brace-format
 msgid "{n} in Credential Manager"
 msgstr "{n} no Gerenciador de Credenciais"
 
@@ -5924,6 +6020,12 @@ msgid "{n} kept: {places}."
 msgid_plural "{n} kept: {places}."
 msgstr[0] "{n} guardado: {places}."
 msgstr[1] "{n} guardados: {places}."
+
+#, python-brace-format
+msgid "{n} locked"
+msgid_plural "{n} locked"
+msgstr[0] "{n} bloqueada"
+msgstr[1] "{n} bloqueadas"
 
 #, python-brace-format
 msgid "{n} low"
@@ -5950,6 +6052,12 @@ msgstr[0] "{n} não encontrado"
 msgstr[1] "{n} não encontrados"
 
 #, python-brace-format
+msgid "{n} not run"
+msgid_plural "{n} not run"
+msgstr[0] "{n} não executado"
+msgstr[1] "{n} não executados"
+
+#, python-brace-format
 msgid "{n} of these hosts wasn't checked yet."
 msgid_plural "{n} of these hosts weren't checked yet."
 msgstr[0] "{n} destes hosts ainda não foi verificado."
@@ -5966,10 +6074,40 @@ msgid "{n} of {total}"
 msgstr "{n} de {total}"
 
 #, python-brace-format
+msgid "{n} of {total} is restarting."
+msgid_plural "{n} of {total} are restarting."
+msgstr[0] "{n} de {total} está reiniciando."
+msgstr[1] "{n} de {total} estão reiniciando."
+
+#, python-brace-format
+msgid "{n} of {total} is shutting down."
+msgid_plural "{n} of {total} are shutting down."
+msgstr[0] "{n} de {total} está desligando."
+msgstr[1] "{n} de {total} estão desligando."
+
+#, python-brace-format
+msgid "{n} of {total} person logged off."
+msgid_plural "{n} of {total} people logged off."
+msgstr[0] "Logoff feito para {n} de {total} pessoa."
+msgstr[1] "Logoff feito para {n} de {total} pessoas."
+
+#, python-brace-format
 msgid "{n} of {total} profile"
 msgid_plural "{n} of {total} profiles"
 msgstr[0] "{n} de {total} perfil"
 msgstr[1] "{n} de {total} perfis"
+
+#, python-brace-format
+msgid "{n} of {total} restarts at {when}."
+msgid_plural "{n} of {total} restart at {when}."
+msgstr[0] "{n} de {total} reinicia às {when}."
+msgstr[1] "{n} de {total} reiniciam às {when}."
+
+#, python-brace-format
+msgid "{n} of {total} shuts down at {when}."
+msgid_plural "{n} of {total} shut down at {when}."
+msgstr[0] "{n} de {total} desliga às {when}."
+msgstr[1] "{n} de {total} desligam às {when}."
 
 #, python-brace-format
 msgid "{n} of {total} ticked"
@@ -5992,6 +6130,12 @@ msgid "{n} part hidden"
 msgid_plural "{n} parts hidden"
 msgstr[0] "{n} parte oculta"
 msgstr[1] "{n} partes ocultas"
+
+#, python-brace-format
+msgid "{n} person"
+msgid_plural "{n} people"
+msgstr[0] "{n} pessoa"
+msgstr[1] "{n} pessoas"
 
 #, python-brace-format
 msgid "{n} printer"
@@ -6094,6 +6238,12 @@ msgstr[0] "{n} ignorada."
 msgstr[1] "{n} ignoradas."
 
 #, python-brace-format
+msgid "{n} skipped: not read in time"
+msgid_plural "{n} skipped: not read in time"
+msgstr[0] "{n} pulado: não foi lido a tempo"
+msgstr[1] "{n} pulados: não foram lidos a tempo"
+
+#, python-brace-format
 msgid "{n} stopped"
 msgid_plural "{n} stopped"
 msgstr[0] "{n} parada"
@@ -6138,6 +6288,10 @@ msgstr "{pages} (de {month})"
 #, python-brace-format
 msgid "{path} (in use)"
 msgstr "{path} (em uso)"
+
+#, python-brace-format
+msgid "{people} on {hosts}: {states}."
+msgstr "{people} em {hosts}: {states}."
 
 #, python-brace-format
 msgid "{percent} %"
