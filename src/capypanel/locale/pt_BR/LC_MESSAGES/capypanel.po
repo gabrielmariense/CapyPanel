@@ -3247,9 +3247,6 @@ msgstr "Re&mover"
 msgid "Read"
 msgstr "Ler"
 
-msgid "Read PC data with:"
-msgstr "Ler dados dos PCs com:"
-
 msgid "Read PC facts"
 msgstr "Ler dados dos PCs"
 
@@ -3258,6 +3255,9 @@ msgstr "Ler de novo"
 
 msgid "Read license"
 msgstr "Ler licença"
+
+msgid "Read other PCs with:"
+msgstr "Ler outros PCs com:"
 
 msgid "Read the PC facts of every host shown"
 msgstr "Lê os dados do PC de todos os hosts exibidos"
@@ -3845,6 +3845,10 @@ msgid "Showing the <b>{n} printer</b> that needs attention."
 msgid_plural "Showing the <b>{n} printers</b> that need attention."
 msgstr[0] "Mostrando a <b>{n} impressora</b> que requer atenção."
 msgstr[1] "Mostrando as <b>{n} impressoras</b> que requerem atenção."
+
+#, python-brace-format
+msgid "Showing what was read {when}."
+msgstr "Mostrando o que foi lido em {when}."
 
 msgid "Shown only while a guide is open."
 msgstr "Aparece só enquanto um guia está aberto."

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-28 18:04-0300\n"
+"POT-Creation-Date: 2026-11-30 07:58-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3418,9 +3418,6 @@ msgstr ""
 msgid "Read"
 msgstr ""
 
-msgid "Read PC data with:"
-msgstr ""
-
 msgid "Read PC facts"
 msgstr ""
 
@@ -3428,6 +3425,9 @@ msgid "Read again"
 msgstr ""
 
 msgid "Read license"
+msgstr ""
+
+msgid "Read other PCs with:"
 msgstr ""
 
 msgid "Read the PC facts of every host shown"
@@ -4030,6 +4030,10 @@ msgid "Showing the <b>{n} printer</b> that needs attention."
 msgid_plural "Showing the <b>{n} printers</b> that need attention."
 msgstr[0] ""
 msgstr[1] ""
+
+#, python-brace-format
+msgid "Showing what was read {when}."
+msgstr ""
 
 msgid "Shown only while a guide is open."
 msgstr ""

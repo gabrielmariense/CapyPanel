@@ -688,7 +688,7 @@ def test_how_pcs_are_read_is_one_line_set_for_everyone_with_the_way_in_use(
     monkeypatch.setattr(inventory, "transport", inventory.AUTO)
     monkeypatch.setattr(wmi, "available", lambda: True)
     page = ToolsSection(catalogs)
-    assert page.reads_label.text() == "Read PC data with:"
+    assert page.reads_label.text() == "Read other PCs with:"
     texts = [page.reads.itemText(i) for i in range(page.reads.count())]
     assert texts == ["Automatic (recommended)", "WMI directly", "WMI through PowerShell"]
     assert page.reads.currentData() == "auto" and page.reads_note.text() == "in use: WMI directly"

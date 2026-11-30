@@ -381,6 +381,9 @@ class HostDetailsPanel(DetailsPanel):
             told = list(dict.fromkeys(facts_error_text(e) for e in failed))
             for why in told:
                 layout.addWidget(self._warning("facts_error", why))
+            if told:
+                shown = _("Showing what was read {when}.").format(when=when)
+                layout.addWidget(self._indented(self.muted(shown)))
             unread = facts.pc.unread if facts.pc is not None else {}
             errors = [error or unread.get(key) for key, _l, _v, error, _p in rows]
             whys = {facts_error_text(e) for e in errors if e is not None}

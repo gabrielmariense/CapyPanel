@@ -597,7 +597,7 @@ class ToolsSection(SharedSection):
         self._fill_tools()
 
     def _reads_row(self) -> QHBoxLayout:
-        self.reads_label = QLabel(_("Read PC data with:"))
+        self.reads_label = QLabel(_("Read other PCs with:"))
         self.reads = QComboBox()
         for way, text in (
             ("auto", _("Automatic (recommended)")),

@@ -11,6 +11,7 @@ from capypanel.core.remote.access import Reason, RemoteError
 from capypanel.core.remote.inventory import PcFacts
 from capypanel.core.remote.sessions import Session
 from capypanel.core.remote.status import Status
+from capypanel.ui import checks as check_texts
 from capypanel.ui.hosts_tool.details import HostDetails, HostDetailsPanel
 from capypanel.ui.hosts_tool.host_state import Facts
 from capypanel.ui.list_workspace.details import breakable, marked
@@ -175,6 +176,28 @@ def test_kept_facts_stay_on_screen_through_a_new_read_and_a_failed_one(qapp: QAp
     pane.show_host(replace(offline, facts=replace(kept, pc_error=gone)), 1)
     texts = _texts(pane)
     assert "SAMPLE7Q2X" in texts and why not in texts
+    pane.close()
+
+
+def test_kept_facts_under_a_failed_read_say_when_they_were_read(qapp: QApplication) -> None:
+    now = datetime.now()
+    read = now - timedelta(days=1)
+    gone = RemoteError(Reason.UNREACHABLE)
+    why = "Not reached: the PC didn't answer"
+    pc = PcFacts("Windows 11 Pro", "25H2", "26200.1", "SAMPLE", "Desk 3000", "SAMPLE7Q2X", "", 1)
+    kept = Facts(now, "", False, False, pc=pc, pc_at=read)
+    shown = f"Showing what was read {check_texts.clock_text(read)}."
+    online = _details(status=(Status.ONLINE, now))
+    pane = HostDetailsPanel()
+    pane.show_host(replace(online, facts=kept), 1)
+    assert shown not in _texts(pane)
+    failed = replace(kept, pc_error=gone)
+    pane.show_host(replace(online, facts=failed), 1)
+    texts = _texts(pane)
+    assert texts.index(shown) == texts.index(why) + 1
+    offline = _details(status=(Status.OFFLINE, now), users=(None, gone, now))
+    pane.show_host(replace(offline, facts=failed), 1)
+    assert shown not in _texts(pane)
     pane.close()
 
 
