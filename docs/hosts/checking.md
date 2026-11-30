@@ -26,9 +26,10 @@ are kept in a file beside the list, so they're still there the next time (see
       C:**, whatever is ticked. The other PC facts come from **Read PC facts** (see
       [Read the facts of many PCs](#hosts-checking-read-the-facts-of-many-pcs)).
     - For those two facts CapyPanel signs in to each PC with the account it already uses there, and
-      never asks for one: a PC whose password it doesn't have yet gets its status only. So each
-      Refresh signs in to every online PC once, which the PC's security log records as a network
-      logon, as it already did with logged-on users ticked. Status checked by itself reads neither.
+      never asks for one: a PC whose password it doesn't have yet gets its status only, and once a
+      PC turns down an account you typed, so do the PCs left. Each PC it signs in to records it in
+      its security log as a network logon, as it already did with logged-on users ticked. Status
+      checked by itself reads neither.
     - Checking who is logged on to more than 50 hosts asks first.
     - A host without an address, whose name isn't a computer name, is skipped with a note in the
       status bar.

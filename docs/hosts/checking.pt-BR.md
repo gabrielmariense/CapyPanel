@@ -30,10 +30,10 @@ tudo isso.
       vêm do **Ler dados dos PCs** (veja
       [Ler os dados de vários PCs](#hosts-checking-read-the-facts-of-many-pcs)).
     - Para esses dois dados, o CapyPanel entra em cada PC com a conta que já usa nele, e nunca pede
-      uma: um PC cuja senha ele ainda não tem fica só com o status. Assim, cada Atualizar entra uma
-      vez em todo PC online, o que o log de segurança do PC registra como um logon de rede, como já
-      acontecia com os usuários logados marcados. O status verificado sozinho não lê nenhum dos
-      dois.
+      uma: um PC cuja senha ele ainda não tem fica só com o status, e depois que um PC recusa uma
+      conta que você digitou, os PCs que faltam também. Cada PC em que ele entra registra isso no
+      log de segurança como um logon de rede, como já acontecia com os usuários logados marcados. O
+      status verificado sozinho não lê nenhum dos dois.
     - Verificar quem está logado em mais de 50 hosts pergunta antes.
     - Um host sem endereço, cujo nome não é um nome de computador, é pulado com um aviso na barra de
       status.
