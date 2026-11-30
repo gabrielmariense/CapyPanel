@@ -1010,6 +1010,10 @@ msgstr "Verifica a porta SSH de todos os hosts exibidos"
 msgid "Check who is logged on to {n} hosts?"
 msgstr "Verificar quem está logado em {n} hosts?"
 
+msgctxt "host"
+msgid "Checked at"
+msgstr "Verificado em"
+
 #, python-brace-format
 msgid "Checked {n} host."
 msgid_plural "Checked {n} hosts."
@@ -1089,6 +1093,9 @@ msgstr "Limpar a fila de {printer} em {host}?"
 #, python-brace-format
 msgid "Cleared the queue of {printer} on {host}."
 msgstr "Fila de {printer} em {host} limpa."
+
+msgid "Click a name to connect to it again"
+msgstr "Clique num nome para se conectar a ele de novo"
 
 msgid "Click to copy"
 msgstr "Clique para copiar"
@@ -5015,6 +5022,12 @@ msgstr "Você já tem a versão mais nova."
 #, python-brace-format
 msgid "You asked at {when}."
 msgstr "Você pediu às {when}."
+
+#, python-brace-format
+msgid "You quit with {n} connection open: {names}."
+msgid_plural "You quit with {n} connections open: {names}."
+msgstr[0] "Você saiu com {n} conexão aberta: {names}."
+msgstr[1] "Você saiu com {n} conexões abertas: {names}."
 
 #, python-brace-format
 msgid "You still have CapyPanel {current}. {why}."

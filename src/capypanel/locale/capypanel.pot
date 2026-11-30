@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-30 08:02-0300\n"
+"POT-Creation-Date: 2026-11-30 09:05-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1050,6 +1050,10 @@ msgstr ""
 msgid "Check who is logged on to {n} hosts?"
 msgstr ""
 
+msgctxt "host"
+msgid "Checked at"
+msgstr ""
+
 #, python-brace-format
 msgid "Checked {n} host."
 msgid_plural "Checked {n} hosts."
@@ -1135,6 +1139,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Cleared the queue of {printer} on {host}."
+msgstr ""
+
+msgid "Click a name to connect to it again"
 msgstr ""
 
 msgid "Click to copy"
@@ -5334,6 +5341,12 @@ msgstr ""
 #, python-brace-format
 msgid "You asked at {when}."
 msgstr ""
+
+#, python-brace-format
+msgid "You quit with {n} connection open: {names}."
+msgid_plural "You quit with {n} connections open: {names}."
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-brace-format
 msgid "You still have CapyPanel {current}. {why}."

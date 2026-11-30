@@ -18,7 +18,7 @@ from capypanel.core.i18n import _
 from capypanel.core.ssh.ending import ended_line, is_error
 from capypanel.core.ssh.screen import SCROLLBACK
 from capypanel.ui import help_links, spacing
-from capypanel.ui.hosts_tool.result_strip import IconBesideText
+from capypanel.ui.hosts_tool.result_strip import IconBesideText, hint_mark
 from capypanel.ui.icons import tabler_icon
 from capypanel.ui.notes import escape
 from capypanel.ui.ssh_tool.terminal.view import DEFAULT_PT, TerminalView
@@ -62,14 +62,8 @@ class TrustHint(QFrame):
         self.close_button.setToolTip(_("Close"))
 
     def _restyle(self) -> None:
-        self.ensurePolished()
-        palette = self.palette()
-        accent = palette.color(QPalette.ColorRole.Accent)
-        ground = palette.color(self.backgroundRole())
-        shows = themes.contrast_ratio(accent.name(), ground.name()) >= themes.MARK_CONTRAST
-        mark = accent if shows else palette.color(QPalette.ColorRole.WindowText)
-        self._icon.setPixmap(tabler_icon("info-circle", mark, 16).pixmap(16, 16))
-        muted = palette.color(QPalette.ColorRole.PlaceholderText)
+        self._icon.setPixmap(tabler_icon("info-circle", hint_mark(self), 16).pixmap(16, 16))
+        muted = self.palette().color(QPalette.ColorRole.PlaceholderText)
         self.close_button.setIcon(tabler_icon("x", muted, 14))
         self._lead.fit_icon()
 

@@ -7,7 +7,15 @@ from typing import TYPE_CHECKING
 import shiboken6
 from PySide6.QtCore import QPoint, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup, QGuiApplication, QIcon
-from PySide6.QtWidgets import QApplication, QDialog, QLabel, QMenu, QToolButton, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QLabel,
+    QMenu,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 from capypanel.core.hosts import listfile
 from capypanel.core.hosts.document import OpenList, starter_list
@@ -42,10 +50,11 @@ from capypanel.ui.list_workspace.texts import EmptyTexts, ListTexts
 from capypanel.ui.main_window.tool import Shell
 from capypanel.ui.menus import plain, popup
 from capypanel.ui.shortcuts import KeyCommand
-from capypanel.ui.ssh_tool import status
+from capypanel.ui.ssh_tool import left_open, status
 from capypanel.ui.ssh_tool.actions import create_actions, retranslate_actions
 from capypanel.ui.ssh_tool.details import SshDetails, SshDetailsPanel
 from capypanel.ui.ssh_tool.dialog import LoginDialog, SshHostDialog, empty_text, follow_text
+from capypanel.ui.ssh_tool.left_open import LeftOpen, LeftOpenStrip
 from capypanel.ui.ssh_tool.refresh import SshRun, Target
 from capypanel.ui.ssh_tool.settings import (
     DEFAULT_POINTS,
@@ -114,6 +123,7 @@ class SshTool(TabbedListWorkspace):
         self._connections: dict[str, TerminalTab] = {}
         self._windows: dict[str, ConnectionWindow] = {}
         self._tab_names: dict[str, str] = {}
+        self._opened_with: dict[str, LeftOpen] = {}
         self._rang: set[str] = set()
         self._opened = 0
         super().__init__(
@@ -124,6 +134,14 @@ class SshTool(TabbedListWorkspace):
             details=self.details,
         )
         self.destroyed.connect(functools.partial(_take_windows, self._windows))
+        self.left_open = LeftOpenStrip()
+        column = self.items_pane.layout()
+        assert isinstance(column, QVBoxLayout)
+        column.insertWidget(1, self.left_open)
+        self.left_open.connect_to.connect(
+            lambda c: self.open_connection(c.destination, c.info, c.name)
+        )
+        self.left_open.closed.connect(self._forget_left_open)
         for action in vars(self.commands).values():
             action.setParent(self)
         self._run: SshRun | None = None
@@ -146,6 +164,7 @@ class SshTool(TabbedListWorkspace):
         self._connect()
         self.restore_layout()
         self.open_first_list()
+        self.left_open.show_left(left_open.from_prefs(self.prefs.get(left_open.KEY)))
 
     def status_widgets(self) -> list[QWidget]:
         return [self._progress, self._stop_button]
@@ -278,6 +297,7 @@ class SshTool(TabbedListWorkspace):
         retranslate_actions(self.commands)
         self._stop_button.setText(_("Stop"))
         self.toolbar.retranslate()
+        self.left_open.retranslate()
         super().retranslate()
         for key, tab in self._connections.items():
             tab.retranslate()
@@ -520,6 +540,7 @@ class SshTool(TabbedListWorkspace):
         tab.view.text_saved.connect(self._text_saved)
         tab.view.rang.connect(lambda: self._rang_in(key))
         self._connections[key] = tab
+        self._opened_with[key] = LeftOpen(name, destination, info)
         self._tab_names[key] = self._tab_name(name)
         self.add_page(key, tab, self._tab_names[key])
         try:
@@ -707,6 +728,7 @@ class SshTool(TabbedListWorkspace):
     def _drop(self, key: str) -> None:
         tab = self._connections.pop(key)
         del self._tab_names[key]
+        self._opened_with.pop(key, None)
         self._rang.discard(key)
         tab.close_connection()
         window = self._windows.pop(key, None)
@@ -739,8 +761,9 @@ class SshTool(TabbedListWorkspace):
         popup(menu, where)
 
     def quit_question(self, parent: QWidget) -> bool:
-        live = [t for t in self._connections.values() if t.running]
+        live = [k for k, t in self._connections.items() if t.running]
         if not live:
+            self._forget_left_open()
             return True
         n = len(live)
         question = Question(
@@ -761,9 +784,15 @@ class SshTool(TabbedListWorkspace):
         )
         if run_modal(question) != QDialog.DialogCode.Accepted:
             return False
+        self.prefs[left_open.KEY] = left_open.to_prefs([self._opened_with[k] for k in live])
+        self._save_prefs()
         for tab in self._connections.values():
             tab.close_connection()
         return True
+
+    def _forget_left_open(self) -> None:
+        if self.prefs.pop(left_open.KEY, None) is not None:
+            self._save_prefs()
 
     def terminal_points(self) -> int:
         points = self.prefs.get(POINTS)
