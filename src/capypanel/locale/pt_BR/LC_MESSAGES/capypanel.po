@@ -1010,10 +1010,6 @@ msgstr "Verifica a porta SSH de todos os hosts exibidos"
 msgid "Check who is logged on to {n} hosts?"
 msgstr "Verificar quem está logado em {n} hosts?"
 
-msgctxt "host"
-msgid "Checked at"
-msgstr "Verificado em"
-
 #, python-brace-format
 msgid "Checked {n} host."
 msgid_plural "Checked {n} hosts."

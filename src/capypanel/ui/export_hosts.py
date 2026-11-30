@@ -40,7 +40,7 @@ from PySide6.QtWidgets import (
 
 from capypanel.core.hosts.bulk import host_fields, list_separator, write_csv
 from capypanel.core.hosts.model import Host, HostList
-from capypanel.core.i18n import N_, _, ngettext, pgettext
+from capypanel.core.i18n import N_, _, ngettext
 from capypanel.core.ssh import bulk as ssh_bulk
 from capypanel.core.ssh.host import info_of
 from capypanel.ui import help_links, spacing
@@ -52,7 +52,6 @@ from capypanel.ui.list_workspace.panels import sorted_by
 from capypanel.ui.notes import hint
 from capypanel.ui.tables import fit_menu
 
-CHECKED_AT = "checked_at"
 TITLES = {
     "name": N_("Name"),
     "address": N_("Address"),
@@ -62,13 +61,12 @@ TITLES = {
     "tags": N_("Tags"),
     "notes": N_("Notes"),
     "status": N_("Status"),
-    CHECKED_AT: "Checked at",
     "users": N_("Logged-on users"),
 }
 SECTIONS = (
     (N_("Host"), ("name", "address", "group", ssh_bulk.PORT, ssh_bulk.LOGIN)),
     (N_("Tags and notes"), ("tags", "notes")),
-    (N_("Last check"), ("status", CHECKED_AT, "users")),
+    (N_("Last check"), ("status", "users")),
 )
 CHECKED = ("status", "users")
 SAYS_NOT_CHECKED = frozenset({"status"})
@@ -190,7 +188,7 @@ class ExportDialog(QDialog):
             inside.addLayout(head)
             inside.addWidget(both)
             for key in keys:
-                box = QCheckBox(self._title(key))
+                box = QCheckBox(_(self.TITLES[key]))
                 box.setFixedHeight(TICK_HEIGHT)
                 self.boxes[key] = box
                 inside.addWidget(box)
@@ -316,12 +314,6 @@ class ExportDialog(QDialog):
     def fields(self, host: Host, between_tags: str) -> dict[str, str]:
         return {**host_fields(self._hosts, host, between_tags), **ssh_bulk.fields(info_of(host))}
 
-    def checked_at_title(self) -> str:
-        return pgettext("host", "Checked at")
-
-    def _title(self, key: str) -> str:
-        return self.checked_at_title() if key == CHECKED_AT else _(self.TITLES[key])
-
     def checks_note(self) -> str:
         return _("People's names: keep the file private.")
 
@@ -377,7 +369,6 @@ class ExportDialog(QDialog):
         for host in self.hosts():
             values = self.fields(host, between_tags)
             values.update(zip(self.CHECKED, self._results(host.id), strict=True))
-            values[CHECKED_AT] = self._checked_text(host.id) if CHECKED_AT in columns else ""
             rows.append((host, [values[key] for key in columns]))
         if self._sort is not None and self._sort[0] in columns:
             key, descending = self._sort
@@ -392,10 +383,6 @@ class ExportDialog(QDialog):
             ]
         return [cells for _host, cells in rows]
 
-    def _checked_text(self, item_id: str) -> str:
-        times = [t for t in self._checked_at(item_id) if t] if self._checked_at else []
-        return max(times).astimezone().strftime("%Y-%m-%d %H:%M") if times else ""
-
     def _sort_by(self, index: int) -> None:
         columns = self.columns()
         if not 0 <= index < len(columns):
@@ -406,7 +393,7 @@ class ExportDialog(QDialog):
         self._fill_preview()
 
     def header(self) -> list[str]:
-        return [self._title(key) for key in self.columns()]
+        return [_(self.TITLES[key]) for key in self.columns()]
 
     def _tick(self, columns: Sequence[str]) -> None:
         for key, box in self.boxes.items():

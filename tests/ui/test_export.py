@@ -7,7 +7,7 @@ from capywindow import CapyWindow
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QFileDialog, QLabel
 
-from capypanel.core import i18n, settings
+from capypanel.core import settings
 from capypanel.core.hosts import listfile
 from capypanel.core.hosts.bulk import parse
 from capypanel.core.hosts.model import NO_GROUP, HostList
@@ -167,33 +167,6 @@ def test_last_check_shows_when_and_the_names_note_only_with_its_tick(
         assert not d.checks_time.text()
 
     _run(window, monkeypatch, look)
-
-
-def test_checked_at_gives_each_row_its_check_time_and_starts_unticked(
-    window: CapyWindow, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    window.hosts.nav.select_group(NO_GROUP)
-    when = datetime(2026, 11, 29, 20, 40, tzinfo=UTC)
-
-    def look(d: ExportDialog) -> None:
-        assert not d.boxes["checked_at"].isChecked()
-        titles = [box.text() for box in d.boxes.values()]
-        assert titles[-3:] == ["Status", "Checked at", "Logged-on users"]
-        for key, box in d.boxes.items():
-            box.setChecked(key in ("name", "checked_at"))
-        assert d.header() == ["Name", "Checked at"]
-        assert d.rows() == [["LOOSE-1", ""]]
-        window.hosts._status_found[d.hosts()[0].id] = (Status.ONLINE, when, None)
-        d.checks_changed()
-        assert d.rows() == [["LOOSE-1", when.astimezone().strftime("%Y-%m-%d %H:%M")]]
-        i18n.set_language("pt_BR")
-        try:
-            assert d.header() == ["Nome", "Verificado em"]
-        finally:
-            i18n.set_language("en")
-
-    _run(window, monkeypatch, look)
-    assert "checked_at" not in FOR_IMPORT
 
 
 def test_a_greyed_refresh_says_why_under_it_where_the_keyboard_sees_it(
