@@ -1,8 +1,8 @@
 from capypanel.core.hosts.bulk import host_fields
 from capypanel.core.hosts.model import Host
-from capypanel.core.i18n import N_, _, ngettext
+from capypanel.core.i18n import N_, _, ngettext, pgettext
 from capypanel.core.printers.printer import info_of
-from capypanel.ui.export_hosts import ExportDialog
+from capypanel.ui.export_hosts import CHECKED_AT, ExportDialog
 from capypanel.ui.printers_tool.details import source_text
 
 
@@ -20,6 +20,7 @@ class PrintersReport(ExportDialog):
         "tags": N_("Tags"),
         "notes": N_("Notes"),
         "status": N_("Status"),
+        CHECKED_AT: "Checked at",
         "toner": N_("Toner"),
         "toner_model": N_("Toner model"),
         "pages": N_("Total pages"),
@@ -29,7 +30,10 @@ class PrintersReport(ExportDialog):
     SECTIONS = (
         (N_("Printer"), ("name", "address", "group", "brand", "model", "serial")),
         (N_("Details"), ("asset_tag", "counter_source", "tags", "notes")),
-        (N_("Last check"), ("status", "toner", "toner_model", "pages", "mac", "firmware")),
+        (
+            N_("Last check"),
+            ("status", CHECKED_AT, "toner", "toner_model", "pages", "mac", "firmware"),
+        ),
     )
     CHECKED = ("status", "toner", "toner_model", "pages", "mac", "firmware")
     FOR_IMPORT = ("name", "address", "group", "brand", "model", "serial", "asset_tag",
@@ -47,6 +51,9 @@ class PrintersReport(ExportDialog):
             "asset_tag": info.asset_tag,
             "counter_source": source_text(info.counter_source),
         }
+
+    def checked_at_title(self) -> str:
+        return pgettext("printer", "Checked at")
 
     def checks_note(self) -> str:
         return ""
