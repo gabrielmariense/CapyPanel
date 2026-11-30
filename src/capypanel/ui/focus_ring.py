@@ -137,6 +137,10 @@ class FocusRing(QObject):
             widget.window().setAttribute(Qt.WidgetAttribute.WA_KeyboardFocusChange, False)
         self.later()
 
+    def forget_keys(self) -> None:
+        self.by_keyboard = self._keyed = False
+        self.later()
+
     def later(self) -> None:
         if not self._timer.isActive():
             self._timer.start()

@@ -115,6 +115,24 @@ def test_a_window_s_first_show_rings_nothing_until_a_key_moves_the_focus(keys: K
     dialog.close()
 
 
+def test_a_window_that_opens_by_itself_after_typing_rings_nothing(keys: Keyboard) -> None:
+    search = SearchBox()
+    window = _window(search)
+    QTest.mouseClick(search, Qt.MouseButton.LeftButton)
+    QTest.keyClicks(search, "desk")
+    table = _office()
+    dialog = QDialog(window)
+    QVBoxLayout(dialog).addWidget(table)
+    table.setCurrentItem(_item(table, 0))
+    keys.ring.forget_keys()
+    _shown(dialog)
+    _settle()
+    assert QApplication.focusWidget() is table and _ring(keys) is None
+    assert _press(K.Key_Down) is table and _ring(keys) is not None
+    dialog.close()
+    window.close()
+
+
 def test_a_key_that_moves_the_focus_rings_where_it_lands(keys: Keyboard) -> None:
     search, table = SearchBox(), _office()
     search.to_results.connect(lambda: table.setFocus(Qt.FocusReason.TabFocusReason))

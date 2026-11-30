@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
 from capypanel import __version__
 from capypanel.core import settings
 from capypanel.core.i18n import _, pgettext
-from capypanel.ui import help_links, language, spacing
+from capypanel.ui import help_links, keyboard, language, spacing
 from capypanel.ui.dialogs import run_modal
 from capypanel.ui.guides import Guide, GuideRunner, Step, on_screen, seen_from
 from capypanel.ui.icons import tabler_icon
@@ -552,6 +552,7 @@ class MainWindow(QMainWindow):
         if busy or not on_screen(self):
             QTimer.singleShot(OFFER_RETRY_MS, self, self._offer_update)
             return
+        keyboard.forget_keys()
         self.open_updates()
 
     def _show_update_button(self) -> None:
