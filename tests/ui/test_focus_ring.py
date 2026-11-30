@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from capypanel.ui import focus_ring, help_links
+from capypanel.ui import focus_ring, help_links, keyboard
 from capypanel.ui.focus_ring import OUT, Ring
 from capypanel.ui.keyboard import Keyboard
 from capypanel.ui.list_workspace.panels import SearchBox
@@ -33,10 +33,11 @@ K = Qt.Key
 
 @pytest.fixture
 def keys(qapp: QApplication) -> Iterator[Keyboard]:
-    keys = Keyboard()
+    keys = Keyboard(qapp)
     qapp.installEventFilter(keys)
     yield keys
     qapp.removeEventFilter(keys)
+    keys.setParent(None)
 
 
 def _shown(widget: QWidget) -> None:
@@ -124,7 +125,7 @@ def test_a_window_that_opens_by_itself_after_typing_rings_nothing(keys: Keyboard
     dialog = QDialog(window)
     QVBoxLayout(dialog).addWidget(table)
     table.setCurrentItem(_item(table, 0))
-    keys.ring.forget_keys()
+    keyboard.forget_keys()
     _shown(dialog)
     _settle()
     assert QApplication.focusWidget() is table and _ring(keys) is None

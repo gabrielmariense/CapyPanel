@@ -293,7 +293,7 @@ def test_connections_left_open_at_quit_are_named_at_the_next_start_and_each_name
         assert no_ssh[-1] == ("192.0.2.41", SshInfo(login="admin"))
         assert strip.label.text().endswith('<a href="0">core-sw-01</a>, nas-01.')
         strip.close_button.click()
-        assert not strip.isVisibleTo(again) and left_open.KEY not in again.prefs
+        assert strip.isHidden() and left_open.KEY not in again.prefs
     finally:
         _closed_after(again)
     third = SshTool(shell)
@@ -301,6 +301,25 @@ def test_connections_left_open_at_quit_are_named_at_the_next_start_and_each_name
         assert not third.left_open.isVisibleTo(third)
     finally:
         _closed_after(third)
+
+
+def test_the_strip_forgets_the_connections_once_every_name_was_clicked(
+    shell: FakeShell, consoles: list[FakeConsole], no_ssh: list[tuple[str, object]]
+) -> None:
+    shell.tool_prefs("ssh")[left_open.KEY] = [
+        {"name": "srv-1", "destination": "192.0.2.1", "port": 22, "login": ""},
+        {"name": "srv-2", "destination": "192.0.2.2", "port": 2222, "login": "admin"},
+    ]
+    tool = SshTool(shell)
+    try:
+        strip = tool.left_open
+        strip.label.linkActivated.emit("0")
+        assert not strip.isHidden() and left_open.KEY in tool.prefs
+        strip.label.linkActivated.emit("1")
+        assert strip.isHidden() and left_open.KEY not in tool.prefs
+        assert no_ssh == [("192.0.2.1", SshInfo()), ("192.0.2.2", SshInfo(2222, "admin"))]
+    finally:
+        _closed_after(tool)
 
 
 def test_quitting_with_nothing_open_forgets_the_connections_named_at_start(
