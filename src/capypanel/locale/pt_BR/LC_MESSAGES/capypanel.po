@@ -1887,8 +1887,8 @@ msgstr "Todas as impressoras da lista aberta, 8 por vez, enquanto o CapyPanel es
 msgid "Every printer is in a group."
 msgstr "Todas as impressoras estão em algum grupo."
 
-msgid "Every printer on these PCs stops for a few seconds, and on a print server everyone printing through it waits too. Documents waiting in the queues stay and print once it's back."
-msgstr "Todas as impressoras desses PCs param por alguns segundos, e num servidor de impressão todos que imprimem por ele também esperam. Os documentos nas filas continuam lá e são impressos quando ele voltar."
+msgid "Every printer on these PCs stops for a few seconds, and on a print server everyone printing through it waits too. Documents waiting in the queues stay and print once the Print Spooler is back."
+msgstr "Todas as impressoras desses PCs param por alguns segundos, e num servidor de impressão quem imprime por ele também espera. Os documentos nas filas continuam lá e são impressos quando o Spooler de Impressão voltar."
 
 #, python-brace-format
 msgid "Every printer on {host} stops for a few seconds. Documents waiting in the queues stay and print once it's back."

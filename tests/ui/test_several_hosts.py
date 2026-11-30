@@ -448,10 +448,10 @@ def test_the_tools_open_on_the_first_ten_and_a_path_is_asked_once(
     hosts = window.hosts.document.hosts.hosts
     window.hosts.open_tools("c-share", hosts)
     _wait(lambda: len(opened) == 2)
-    assert window.statusBar().currentMessage().endswith(" Only the first 2 open at once.")
+    assert window.statusBar().currentMessage().endswith(" · Only the first 2 open at once.")
     window.hosts.open_tools("path", hosts)
     _wait(lambda: len(opened) == 4)
-    assert window.statusBar().currentMessage().endswith(" Only the first 2 open at once.")
+    assert window.statusBar().currentMessage().endswith(" · Only the first 2 open at once.")
     assert len(asked) == 1 and asked[0].windowTitle() == "Open a folder on 2 hosts"
     intro = asked[0].findChildren(QLabel)[0].text()
     assert intro.startswith("Opens the same folder on the first 2 hosts")

@@ -344,7 +344,7 @@ class Runner(QObject):
                 failed(e)
                 return
             opened = _("Opened {path}").format(path=path)
-            self._tool.say(f"{opened} {note}" if note else opened)
+            self._tool.say(f"{opened} · {note}" if note else opened)
 
         def failed(error: BaseException) -> None:
             action = _("open {what}").format(what=escape(name))

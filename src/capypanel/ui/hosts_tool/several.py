@@ -634,7 +634,7 @@ class SeveralDialog(QDialog):
         if self.command_id == "spooler":
             return _("Every printer on these PCs stops for a few seconds, and on a print server "
                      "everyone printing through it waits too. Documents waiting in the queues "
-                     "stay and print once it's back.")  # fmt: skip
+                     "stay and print once the Print Spooler is back.")  # fmt: skip
         return _("A PC with nothing waiting is left as it is.")
 
     def _action_text(self, n: int) -> str:
