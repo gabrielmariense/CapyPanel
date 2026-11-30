@@ -230,11 +230,12 @@ A aba fica, com a última tela, para você ler como terminou. Uma faixa no pé d
       em "Sair do CapyPanel com 2 conexões abertas?" e "Todas são fechadas, e o que ainda estiver
       rodando nelas nos servidores pode parar."
     - Da próxima vez que você abrir o SSH, uma faixa embaixo da caixa de pesquisa dele as nomeia:
-      "Você saiu com 2 conexões abertas: core-sw1, edge-fw." Ela nomeia as cinco primeiras, depois
-      "e mais 3". Clique num nome para se conectar a ele de novo; depois que você usou todos os
-      nomes, ou clicou no botão de fechar da faixa, ela some. Até lá, as suas próprias configurações
-      guardam o nome, o endereço, a porta e o **Entrar como** de cada uma, nunca uma senha. Sair sem
-      nenhuma conexão aberta também as esquece.
+      "Você saiu com 2 conexões abertas: core-sw1, edge-fw." Clique num nome para se conectar a ele
+      de novo. Ela nomeia as cinco primeiras, depois "e mais 3", que não é um link. Com cinco ou
+      menos, a faixa some depois que você clicou em todos os nomes; o botão de fechar dela, ou sair
+      sem nenhuma conexão aberta, as esquece a qualquer hora. Até lá, as suas próprias
+      configurações guardam o nome, o endereço, a porta e o **Entrar como** de cada uma, nunca uma
+      senha.
 
 ## Mover uma conexão para uma janela própria <a id="ssh-move-a-connection-to-its-own-window"></a>
 

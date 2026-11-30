@@ -220,10 +220,11 @@ offers **Reconnect** (the default: **Enter** does it too) and **Close tab**.
       in "Quit CapyPanel with 2 connections open?" and "They all close, and anything still
       running in them on the servers may stop."
     - The next time you open SSH, a strip under its search box names them: "You quit with 2
-      connections open: core-sw1, edge-fw." It names the first five, then "and 3 more". Click a
-      name to connect to it again; once you've used every name, or clicked the strip's close
-      button, it's gone. Until then your own settings keep each one's name, address, port and **Log
-      in as**, never a password. Quitting with no connection open forgets them too.
+      connections open: core-sw1, edge-fw." Click a name to connect to it again. It names the
+      first five, then "and 3 more", which isn't a link. With five or fewer, the strip goes once
+      you've clicked every name; its close button, or quitting with no connection open, forgets
+      them at any time. Until then your own settings keep each one's name, address, port and **Log
+      in as**, never a password.
 
 ## Move a connection to its own window <a id="ssh-move-a-connection-to-its-own-window"></a>
 
