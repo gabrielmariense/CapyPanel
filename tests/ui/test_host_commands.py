@@ -28,6 +28,7 @@ from capypanel.core.remote.access import Reason, RemoteError
 from capypanel.core.remote.host_printers import HostPrinter
 from capypanel.core.remote.inventory import DiskSpace, PcFacts, Program
 from capypanel.core.remote.sessions import Session
+from capypanel.ui import checks as check_texts
 from capypanel.ui.hosts_tool import command_windows, runner
 from capypanel.ui.hosts_tool.command_windows import (
     MessageDialog,
@@ -402,8 +403,9 @@ def test_pc_facts_read_quick_ones_first_then_the_rest(
     window: CapyWindow, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     gb = 1024**3
+    restarted = datetime.now(UTC)
     monkeypatch.setattr(inventory, "disk_space", lambda *_a: DiskSpace(int(21.3 * gb), 222 * gb))
-    monkeypatch.setattr(inventory, "last_restart", lambda *_a: datetime.now(UTC))
+    monkeypatch.setattr(inventory, "last_restart", lambda *_a: restarted)
     monkeypatch.setattr(
         inventory,
         "pc_facts",
@@ -426,7 +428,7 @@ def test_pc_facts_read_quick_ones_first_then_the_rest(
     assert details.shown_value("windows") == "Windows 11 Pro 25H2 · 26200.9168"
     assert details.shown_value("model") == "SAMPLE Desk 3000"
     assert details.shown_value("memory") == "16 GB"
-    assert details.shown_value("restarted").startswith("Today ")
+    assert details.shown_value("restarted") == check_texts.clock_text(restarted)
 
 
 def test_pc_facts_say_which_part_needs_an_admin(

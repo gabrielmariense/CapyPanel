@@ -4662,10 +4662,6 @@ msgstr "Para manter uma conexão fora do CapyPanel, clique com o botão direito 
 msgid "To:"
 msgstr "Para:"
 
-#, python-brace-format
-msgid "Today {time}"
-msgstr "Hoje {time}"
-
 msgid "Toner"
 msgstr "Toner"
 
