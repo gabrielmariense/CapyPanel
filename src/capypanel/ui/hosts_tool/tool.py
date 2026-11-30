@@ -81,6 +81,7 @@ COMMAND_SHORTCUTS = {
     "computer-management": "Ctrl+Shift+M",
 }
 RECENT_PATHS = 10
+OPEN_TOOLS = ("c-share", "startup", "path", "computer-management", "event-viewer", "services")
 QUICK_KEY = "quick_commands"
 NOTES_KEY = "notes_seen"
 FACTS_AFTER = 1_500  # ms
@@ -1126,7 +1127,7 @@ class HostsTool(ListWorkspace):
             facts.setEnabled(self._run is None)
             facts.triggered.connect(lambda: self.read_many_facts(self.selected_items()))
             menu.addSeparator()
-            self._add_several_tools(menu, n)
+            self._add_several_groups(menu, n)
             menu.addSeparator()
             many = _("&Open {n} hosts in Profile cleanup").format(n=n)
             self._add_open_in(menu, items, PROFILE_CLEANUP, many)
@@ -1143,7 +1144,7 @@ class HostsTool(ListWorkspace):
         self.add_move_menu(menu, items)
         menu.addAction(a.remove)
 
-    def _add_several_tools(self, menu: QMenu, n: int) -> None:
+    def _add_several_groups(self, menu: QMenu, n: int) -> None:
         for group, lines in (
             (CommandGroup.FOLDERS, (
                 ("c-share", _("Open C$ on {n} hosts")),
@@ -1155,12 +1156,26 @@ class HostsTool(ListWorkspace):
                 ("event-viewer", _("Open Event Viewer on {n} hosts")),
                 ("services", _("Open Services on {n} hosts")),
             )),
+            (CommandGroup.USERS, (
+                ("log-off", _("Log off everyone on {n} hosts…")),
+            )),
+            (CommandGroup.PRINTERS, (
+                ("spooler", _("Restart Print Spooler on {n} hosts…")),
+            )),
+            (CommandGroup.POWER, (
+                ("restart", _("Restart {n} hosts…")),
+                ("shut-down", _("Shut down {n} hosts…")),
+                ("cancel-restart", _("Cancel the pending restart on {n} hosts")),
+            )),
         ):  # fmt: skip
             submenu = menu.addMenu(_(GROUP_NAMES[group]))
             for command_id, text in lines:
+                if host_commands.command(command_id).apart:
+                    submenu.addSeparator()
                 line = submenu.addAction(text.format(n=n).replace("&", "&&"))
+                opens = self.open_tools if command_id in OPEN_TOOLS else self.open_several
                 line.triggered.connect(
-                    lambda _c=False, c=command_id: self.open_tools(c, self.selected_items())
+                    lambda _c=False, c=command_id, o=opens: o(c, self.selected_items())
                 )
 
     def _add_open_in(self, menu: QMenu, items: Sequence[Host], tool_id: str, text: str) -> None:

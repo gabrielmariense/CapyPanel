@@ -495,3 +495,31 @@ def test_the_menu_for_several_hosts_has_the_tools_in_their_groups(
     admin.actions()[2].trigger()
     _wait(lambda: len(consoles) == 4)
     assert sorted(consoles) == sorted(h.connect_address for h in hosts)
+
+
+def test_the_commands_for_several_hosts_sit_in_their_groups_and_open_the_window(
+    window: CapyWindow, calls: list[tuple[Any, ...]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert window.hosts.document is not None
+    hosts = window.hosts.document.hosts.hosts
+    menu = QMenu()
+    window.hosts.fill_item_menu(menu, hosts)
+    groups = {a.text(): a.menu() for a in menu.actions() if a.menu() is not None}
+    assert list(groups)[:5] == ["Folders", "Admin tools", "Users", "Printers", "Power"]
+    texts = {name: [a.text() for a in m.actions()] for name, m in groups.items()
+             if isinstance(m, QMenu)}  # fmt: skip
+    assert texts["Users"] == ["Log off everyone on 4 hosts…"]
+    assert texts["Printers"] == ["Restart Print Spooler on 4 hosts…"]
+    assert texts["Power"] == [
+        "Restart 4 hosts…", "Shut down 4 hosts…", "", "Cancel the pending restart on 4 hosts",
+    ]  # fmt: skip
+    opened: list[QDialog] = []
+    monkeypatch.setattr(hosts_tool, "run_modal", lambda d: opened.append(d) or 0)
+    monkeypatch.setattr(window.hosts, "selected_items", lambda: hosts)
+    power = groups["Power"]
+    assert isinstance(power, QMenu)
+    power.actions()[0].trigger()
+    dialog = opened[0]
+    assert isinstance(dialog, SeveralDialog) and dialog.windowTitle() == "Restart hosts"
+    _wait(lambda: dialog._reading is None)  # noqa: SLF001
+    dialog.reject()

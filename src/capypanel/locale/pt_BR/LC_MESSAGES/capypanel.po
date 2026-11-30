@@ -989,6 +989,10 @@ msgstr[1] "Cancelar a &reinicialização pendente em {n} hosts"
 msgid "Cancel the pending restart"
 msgstr "Cancelar a reinicialização pendente"
 
+#, python-brace-format
+msgid "Cancel the pending restart on {n} hosts"
+msgstr "Cancelar a reinicialização pendente em {n} hosts"
+
 msgid "Cancel the rest"
 msgstr "Cancelar o restante"
 
@@ -2360,6 +2364,10 @@ msgstr "Entrar como"
 msgid "Log off"
 msgstr "Fazer logoff"
 
+#, python-brace-format
+msgid "Log off everyone on {n} hosts…"
+msgstr "Fazer logoff de todos em {n} hosts…"
+
 msgid "Log off or disconnect someone"
 msgstr "Fazer logoff ou desconectar alguém"
 
@@ -3655,6 +3663,10 @@ msgstr "Reiniciar o &Spooler de Impressão…"
 msgid "Restart Print Spooler"
 msgstr "Reiniciar o Spooler de Impressão"
 
+#, python-brace-format
+msgid "Restart Print Spooler on {n} hosts…"
+msgstr "Reiniciar o Spooler de Impressão em {n} hosts…"
+
 msgid "Restart Print Spooler…"
 msgstr "Reiniciar o Spooler de Impressão…"
 
@@ -3685,6 +3697,10 @@ msgstr "Reiniciar {host}"
 #, python-brace-format
 msgid "Restart {host}?"
 msgstr "Reiniciar {host}?"
+
+#, python-brace-format
+msgid "Restart {n} hosts…"
+msgstr "Reiniciar {n} hosts…"
 
 msgid "Restart, Shut down, Log off and Disconnect can't be quick commands: they cut someone off."
 msgstr "Reiniciar, Desligar, Fazer logoff e Desconectar não podem ser comandos rápidos: eles interrompem alguém."
@@ -4043,6 +4059,10 @@ msgstr "Desligar {host}"
 #, python-brace-format
 msgid "Shut down {host}?"
 msgstr "Desligar {host}?"
+
+#, python-brace-format
+msgid "Shut down {n} hosts…"
+msgstr "Desligar {n} hosts…"
 
 msgid "Shut down…"
 msgstr "Desligar…"

@@ -320,7 +320,8 @@ def test_host_menu_items_read_on_their_own_with_no_headings(
     window.hosts.table.select_ids(_ids(window, "PC-1", "PC-2"))
     window.hosts._item_menu(QPoint(row.left() + 10, row.center().y()))
     assert seen == [
-        "&Connect", "Re&fresh 2 hosts", "Re&ad PC facts of 2 hosts", "Folders", "Admin tools",
+        "&Connect", "Re&fresh 2 hosts", "Re&ad PC facts of 2 hosts",
+        "Folders", "Admin tools", "Users", "Printers", "Power",
         "&Open 2 hosts in Profile cleanup", "Open 2 hosts in SS&H", "Commands run a&s",
         "Co&py", "&Move to", "&Tags", "&Remove",
     ]  # fmt: skip

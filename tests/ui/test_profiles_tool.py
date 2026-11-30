@@ -481,8 +481,9 @@ def test_hosts_right_click_opens_them_here_each_in_its_own_tab_and_scanned(
     menu = _hosts_menu(window, "DESK-03", "DESK-10")
     texts = [a.text() for a in menu.actions()]
     at = texts.index("&Open 2 hosts in Profile cleanup")
-    assert texts[at - 6 : at] == [
-        "Re&fresh 2 hosts", "Re&ad PC facts of 2 hosts", "", "Folders", "Admin tools", ""
+    assert texts[at - 9 : at] == [
+        "Re&fresh 2 hosts", "Re&ad PC facts of 2 hosts", "",
+        "Folders", "Admin tools", "Users", "Printers", "Power", "",
     ]  # fmt: skip
     assert texts[at + 1] == "Open 2 hosts in SS&H"
     menu.actions()[at].trigger()
