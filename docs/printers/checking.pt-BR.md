@@ -156,11 +156,23 @@ problemas.
     máximo cinco delas e então "e mais 3". Um clique nela abre as Impressoras com só essas
     listadas, e o **✕** descarta a notificação. Um Atualizar que você aperta nunca notifica.
 
+    Uma impressora de outra lista marcada leva o nome da lista, "WARD-01 · ward: Offline", e o
+    título cita as listas, "3 impressoras requerem atenção em office e ward". Abra essa lista para
+    ver as impressoras dela com o que a última rodada leu.
+
 ## Atualizar as impressoras sozinho <a id="printers-checking-have-printers-checked-on-their-own"></a>
 
 **Configurações > Impressoras > Avisos e suprimentos > Atualizar sozinho**: **Desligado** (o
 padrão), ou a cada **5**, **15**, **30** ou **60 minutos**. Ele lê a lista aberta inteira, não só o
-que a tabela mostra, porque os avisos contam todas. Enquanto ele está ligado, o CapyPanel mantém um
+que a tabela mostra, porque os avisos contam todas.
+
+**Atualizar estas listas**, logo abaixo, junta outras listas de impressoras a cada rodada. Ele
+mostra **Todas as impressoras** (todas as impressoras da lista aberta, como antes) até você marcar
+uma lista nele; a lista aberta é sempre lida. Cada lista marcada deixa toda rodada mais demorada.
+Os avisos das impressoras dela vêm na notificação do Windows; a faixa acima da tabela e o número
+no ícone das Impressoras continuam sendo da lista aberta.
+
+Enquanto ele está ligado, o CapyPanel mantém um
 ícone na bandeja do Windows e a janela pode fechar para lá, para as impressoras continuarem sendo
 lidas (veja [Primeiros passos](../getting-started.pt-BR.md#fechar-o-capypanel-ou-deixa-lo-na-bandeja)).
 
@@ -168,7 +180,13 @@ lidas (veja [Primeiros passos](../getting-started.pt-BR.md#fechar-o-capypanel-ou
 
     Uma rodada é pulada enquanto outro Atualizar está rodando, e enquanto o **v3** está escolhido
     sem conta definida. A linha dele nas configurações diz o que uma rodada abrange: "Todas as
-    impressoras da lista aberta, 8 por vez, enquanto o CapyPanel estiver aberto ou na bandeja."
+    impressoras das listas marcadas abaixo, 8 por vez, enquanto o CapyPanel estiver aberto ou na
+    bandeja."
+
+    Uma lista marcada que não abre numa rodada (uma pasta fora de alcance, um arquivo que não é
+    lista de impressoras) fica fora daquela rodada, e a barra de status diz qual: "Não foi possível
+    abrir a lista “ward”, então ela não foi atualizada desta vez." A outra lista só é lida: uma
+    rodada nunca grava nela.
 
 ## Definir a conta SNMP <a id="printers-checking-set-the-snmp-account"></a>
 

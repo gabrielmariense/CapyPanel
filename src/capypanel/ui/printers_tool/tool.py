@@ -2,12 +2,16 @@ import logging
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import replace
 from datetime import datetime
+from pathlib import Path
 
 from PySide6.QtCore import QPoint, QRect, QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QAction, QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import QDialog, QLabel, QMenu, QToolButton, QVBoxLayout, QWidget
 
+from capypanel.core import winsec
+from capypanel.core.hosts import listfile, locations
 from capypanel.core.hosts.document import OpenList, starter_list
+from capypanel.core.hosts.locations import ListKind
 from capypanel.core.hosts.model import NO_GROUP, Group, Host, HostListRuleError
 from capypanel.core.i18n import _, ngettext, npgettext, pgettext
 from capypanel.core.printers.printer import DOC360, info_of, with_info
@@ -28,6 +32,7 @@ from capypanel.ui.printers_tool.actions import create_actions, retranslate_actio
 from capypanel.ui.printers_tool.attention import (
     AttentionStrip,
     attention_text,
+    lists_attention_text,
     notice_text,
     why_text,
 )
@@ -46,6 +51,7 @@ from capypanel.ui.printers_tool.refresh import (
 from capypanel.ui.printers_tool.report import PrintersReport
 from capypanel.ui.printers_tool.settings import (
     AUTO_EVERY,
+    AUTO_LISTS,
     AUTO_REFRESH,
     BARS,
     HIGHEST,
@@ -108,6 +114,8 @@ class PrintersTool(ListWorkspace):
         self._attention: dict[str, Reason] = {}
         self._only_attention = False
         self._before_auto: dict[str, Reason] | None = None
+        self._elsewhere: dict[str, tuple[str, Host]] = {}  # another list's printer: its list
+        self._missed: list[str] = []
         super().__init__(
             shell,
             commands=self.commands,
@@ -489,6 +497,18 @@ class PrintersTool(ListWorkspace):
         if self._change(AUTO_REFRESH, minutes, self.auto_refresh()):
             self._apply_auto_refresh()
 
+    def auto_lists(self) -> list[Path]:
+        saved = self.prefs.get(AUTO_LISTS)
+        if not isinstance(saved, list):
+            return []
+        return [Path(p) for p in saved if isinstance(p, str) and p]
+
+    def set_auto_lists(self, paths: list[Path]) -> None:
+        if paths:
+            self.prefs[AUTO_LISTS] = [str(p) for p in paths]
+        else:
+            self.prefs.pop(AUTO_LISTS, None)
+
     def works_in_background(self) -> bool:
         return self.auto_refresh() > 0
 
@@ -523,29 +543,80 @@ class PrintersTool(ListWorkspace):
             self._auto_timer.stop()
 
     def _auto_refresh(self) -> None:
-        doc = self._doc
-        if self.sample_shown():
+        if self.sample_shown() or self._run is not None:
             return
-        if self._run is None and doc is not None and doc.hosts.hosts:
-            before = self._with_reasons(self.notify_reasons())
-            self.check_printers(doc.hosts.hosts, quiet=True)
-            if self._run is not None:
-                self._before_auto = before
+        doc = self._doc
+        mine = list(doc.hosts.hosts) if doc is not None else []
+        taken = {p.id for p in mine}
+        elsewhere: dict[str, tuple[str, Host]] = {}
+        missed: list[str] = []
+        for name, hosts in self._other_lists(missed):
+            for printer in sorted(hosts, key=lambda p: p.name.casefold()):
+                if printer.id not in taken:
+                    taken.add(printer.id)
+                    elsewhere[printer.id] = (name, printer)
+        printers = mine + [printer for _name, printer in elsewhere.values()]
+        if not printers:
+            self._show_missed(missed)
+            return
+        before = self._with_reasons(self.notify_reasons(), printers)
+        self.check_printers(printers, quiet=True)
+        if self._run is not None:
+            self._before_auto, self._elsewhere, self._missed = before, elsewhere, missed
+
+    def _other_lists(self, missed: list[str]) -> list[tuple[str, tuple[Host, ...]]]:
+        picked = self.auto_lists()
+        found = []
+        for path, name, is_open in self.list_choices():
+            if is_open or not any(locations.same_path(path, p) for p in picked):
+                continue
+            if (hosts := self._read_other(path)) is None:
+                missed.append(name)
+            else:
+                found.append((name, hosts))
+        return found
+
+    def _read_other(self, path: Path) -> tuple[Host, ...] | None:
+        """Read only: another list is never written, locked or opened here."""
+        if self._kind(path) is ListKind.DEFAULT and not winsec.made_by_trusted(path):
+            return None
+        try:
+            return listfile.load(path, self.list_kind()).hosts.hosts
+        except (listfile.HostListFileError, OSError) as e:
+            log.info("Refresh on its own skipped %s: %s", path, e)
+            return None
+
+    def _show_missed(self, missed: list[str]) -> bool:
+        if missed:
+            note = _("Couldn't open the list “{list}”, so it wasn't refreshed this time.")
+            self._shell.show_message(" ".join(note.format(list=n) for n in missed), 10_000)
+        return bool(missed)
 
     def _notify_new(self, before: dict[str, Reason]) -> None:
         doc, low = self._doc, self.low_level()
-        if doc is None:
-            return
-        now = self._with_reasons(self.notify_reasons())
-        lines = []
-        for printer in sorted(doc.hosts.hosts, key=lambda p: p.name.casefold()):
+        elsewhere, self._elsewhere = self._elsewhere, {}
+        mine = sorted(doc.hosts.hosts, key=lambda p: p.name.casefold()) if doc else []
+        rows = [("", p) for p in mine] + list(elsewhere.values())
+        now = self._with_reasons(self.notify_reasons(), [p for _list, p in rows])
+        lines, lists, from_others = [], [], False
+        for list_name, printer in rows:
             why = now.get(printer.id)
             checked = self._checked.get(printer.id)
-            if why is not None and checked is not None and before.get(printer.id) != why:
-                reason = why_text(checked, why, low)
-                lines.append(_("{name}: {why}").format(name=printer.name, why=reason))
-        if lines:
-            self.notify_requested.emit(attention_text(len(lines)), notice_text(lines))
+            if why is None or checked is None or before.get(printer.id) == why:
+                continue
+            name = printer.name
+            if list_name:
+                name = _("{printer} · {list}").format(printer=name, list=list_name)
+                from_others = True
+            lines.append(_("{name}: {why}").format(name=name, why=why_text(checked, why, low)))
+            here = list_name or (self._list_name(doc.path) if doc else "")
+            if here not in lists:
+                lists.append(here)
+        if not lines:
+            return
+        n = len(lines)
+        title = lists_attention_text(n, lists) if from_others else attention_text(n)
+        self.notify_requested.emit(title, notice_text(lines))
 
     def toner_bars(self) -> bool:
         return self.prefs.get(TONER_VIEW) == BARS
@@ -604,10 +675,14 @@ class PrintersTool(ListWorkspace):
     def attention(self) -> dict[str, Reason]:
         return dict(self._attention)
 
-    def _with_reasons(self, wanted: frozenset[Reason]) -> dict[str, Reason]:
+    def _with_reasons(
+        self, wanted: frozenset[Reason], printers: Sequence[Host] | None = None
+    ) -> dict[str, Reason]:
         doc, low = self._doc, self.low_level()
+        if printers is None:
+            printers = doc.hosts.hosts if doc else ()
         found: dict[str, Reason] = {}
-        for printer in doc.hosts.hosts if doc else ():
+        for printer in printers:
             checked = self._checked.get(printer.id)
             if (why := status.attention(checked, low, wanted)) is not None:
                 found[printer.id] = why
@@ -882,11 +957,13 @@ class PrintersTool(ListWorkspace):
             return
         self._run = None
         before, self._before_auto = self._before_auto, None
+        missed, self._missed = self._missed, []
         self._show_progress()
         self._update_state()
         self.checks_changed.emit()
         if before is not None and not run.stopped:
             self._notify_new(before)
+        self._elsewhere = {}
         if run.stopped and run.done < run.total:
             left = run.total - run.done
             note = ngettext(
@@ -895,7 +972,7 @@ class PrintersTool(ListWorkspace):
                 left,
             )
             self._shell.show_message(note.format(n=left), 10_000)
-        else:
+        elif not self._show_missed(missed):
             self._shell.show_message(
                 ngettext("Checked {n} printer.", "Checked {n} printers.", run.done).format(
                     n=run.done

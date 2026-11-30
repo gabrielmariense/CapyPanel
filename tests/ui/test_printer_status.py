@@ -556,6 +556,66 @@ def test_refresh_on_its_own_notifies_what_is_new(
     assert notice_text([f"P{n}" for n in range(7)]).splitlines()[-1] == "and 2 more"
 
 
+@pytest.fixture
+def ward(printers: PrintersTool, lab: Path, tmp_path: Path) -> Path:
+    hl, _ = HostList().add_host("WARD-01", NO_GROUP, address="127.0.0.1")
+    path = tmp_path / "ward.json"
+    listfile.save(path, hl, expected=None, kind="printers")
+    assert printers.open_list(path) and printers.open_list(lab)
+    return path
+
+
+def test_refresh_on_its_own_takes_only_the_open_list_until_others_are_ticked(
+    printers: PrintersTool, ward: Path
+) -> None:
+    assert printers.auto_lists() == []
+    group = printers.settings_group()
+    group.build()
+    lists = group.general.auto_lists
+    assert lists.text() == "All printers"
+    lists.menu().aboutToShow.emit()
+    items = {a.text(): a for a in lists.menu().actions() if a.text()}
+    assert items["All printers"].isChecked() and not items["All printers"].isEnabled()
+    assert "lab" not in items
+    items["ward"].trigger()
+    assert lists.text() == "All printers + ward"
+    assert printers.prefs[settings_module.AUTO_LISTS] == [str(ward)]
+    items["ward"].trigger()
+    assert lists.text() == "All printers"
+    assert settings_module.AUTO_LISTS not in printers.prefs
+    assert settings_module.lists_text(["A", "B"]) == "All printers + 2 lists"
+
+
+def test_refresh_on_its_own_reads_the_ticked_lists_and_names_them(
+    printers: PrintersTool, ward: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gone = tmp_path / "gone.json"
+    listfile.save(gone, HostList(), expected=None, kind="printers")
+    assert printers.open_list(gone) and printers.open_list(tmp_path / "lab.json")
+    gone.write_text("not a list", encoding="utf-8")
+    printers.set_auto_lists([ward, gone])
+    sent: list[tuple[str, str]] = []
+    printers.notify_requested.connect(lambda title, text: sent.append((title, text)))
+    before = ward.read_bytes()
+    with running(COLOUR) as agent:
+        monkeypatch.setattr(reading, "read", partial(reading.read, port=agent.port, timeout=0.2))
+        printers._auto_refresh()
+        assert printers._run is not None and printers._run.total == 3
+        _wait(printers)
+    assert sent == [(
+        "3 printers need attention in lab and ward",
+        "3F-LAB-01: Cyan 8 %\nNO-ANSWER: Offline\nWARD-01 · ward: Cyan 8 %",
+    )]  # fmt: skip
+    assert printers._shell.messages[-1] == (  # type: ignore[attr-defined]
+        "Couldn't open the list “gone”, so it wasn't refreshed this time."
+    )
+    assert ward.read_bytes() == before
+    assert sorted(printers.attention()) == sorted(
+        p.id
+        for p in printers.document.hosts.hosts  # type: ignore[union-attr]
+    )
+
+
 def test_the_old_notification_choice_carries_over_once(printers: PrintersTool) -> None:
     for old, now in ((NOTIFY_OFF, frozenset()), (NOTIFY_LOW, frozenset(Reason)),
                      ("stops", DEFAULT_REASONS), (None, DEFAULT_REASONS)):  # fmt: skip
