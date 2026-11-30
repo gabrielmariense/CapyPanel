@@ -1014,10 +1014,6 @@ msgctxt "host"
 msgid "Checked at"
 msgstr "Verificado em"
 
-msgctxt "printer"
-msgid "Checked at"
-msgstr "Verificada em"
-
 #, python-brace-format
 msgid "Checked {n} host."
 msgid_plural "Checked {n} hosts."

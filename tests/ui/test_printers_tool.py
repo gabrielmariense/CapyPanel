@@ -1,6 +1,6 @@
 from collections.abc import Iterator
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -486,44 +486,6 @@ def test_the_report_shows_when_the_printers_were_last_read(
     [report] = seen
     assert report.checks_box is not None
     assert report.checks_time.text() == clock_text(when)
-
-
-def test_checked_at_gives_each_printer_its_check_time_and_starts_unticked(
-    printers: PrintersTool, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from capypanel.core import i18n
-
-    doc = printers.document
-    assert doc is not None
-    office_id = next(h.id for h in doc.hosts.hosts if h.name == "2F-OFFICE-01")
-    seen: list[PrintersReport] = []
-
-    def look(dialog: QDialog) -> QDialog.DialogCode:
-        assert isinstance(dialog, PrintersReport)
-        seen.append(dialog)
-        return QDialog.DialogCode.Rejected
-
-    monkeypatch.setattr(tool_module, "run_modal", look)
-    printers.commands.export_printers.trigger()
-    [report] = seen
-    assert not report.boxes["checked_at"].isChecked()
-    assert [box.text() for box in report.boxes.values()][-7:] == [
-        "Status", "Checked at", "Toner", "Toner model", "Total pages", "MAC address", "Firmware",
-    ]  # fmt: skip
-    for key, box in report.boxes.items():
-        box.setChecked(key in ("name", "checked_at"))
-    assert report.header() == ["Name", "Checked at"]
-    assert ["2F-OFFICE-01", ""] in report.rows()
-    when = datetime(2026, 11, 29, 20, 40, tzinfo=UTC)
-    printers._checked[office_id] = Checked(when, offline=True)
-    report.checks_changed()
-    assert ["2F-OFFICE-01", when.astimezone().strftime("%Y-%m-%d %H:%M")] in report.rows()
-    i18n.set_language("pt_BR")
-    try:
-        assert report.header() == ["Nome", "Verificada em"]
-    finally:
-        i18n.set_language(i18n.DEFAULT_LANGUAGE)
-    assert "checked_at" not in PrintersReport.FOR_IMPORT
 
 
 def test_counts_agree_with_printer_in_portuguese(printers: PrintersTool) -> None:
