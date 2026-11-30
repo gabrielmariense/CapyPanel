@@ -572,7 +572,10 @@ def test_refresh_on_its_own_takes_only_the_open_list_until_others_are_ticked(
     group = printers.settings_group()
     group.build()
     lists = group.general.auto_lists
-    assert lists.text() == "All printers"
+    assert lists.text() == "All printers" and not lists.isEnabled()
+    every = group.general.auto_every
+    every.setCurrentIndex(every.findData(15))
+    assert lists.isEnabled()
     lists.menu().aboutToShow.emit()
     items = {a.text(): a for a in lists.menu().actions() if a.text()}
     assert items["All printers"].isChecked() and not items["All printers"].isEnabled()

@@ -455,6 +455,10 @@ class PrintersPage(ListsGeneralPage):
         self.auto_every.currentIndexChanged.connect(lambda _i: self.changed.emit())
         self.auto_lists = auto_lists
         self.auto_lists.changed.connect(self.changed)
+        self.auto_lists.set_live(auto > 0)
+        self.auto_every.currentIndexChanged.connect(
+            lambda _i: self.auto_lists.set_live(bool(self.auto_every.currentData()))
+        )
         self.warnings = WarningsTable(warn_here, warn_notify)
         self.warnings.changed.connect(self.changed)
         self.low_level = QSpinBox()
@@ -552,6 +556,7 @@ class RefreshLists(MenuCombo):
         self._menu.deleteLater()
         self._menu = StayOpenMenu(self)
         self._choices, self._picked = choices, list(picked)
+        self._live = True
         self._menu.aboutToShow.connect(self._fill)
         self.update_text()
 
@@ -567,7 +572,11 @@ class RefreshLists(MenuCombo):
     def update_text(self) -> None:
         others = self._others()
         self.setText(lists_text([name for path, name in others if self._is_picked(path)]))
-        self.setEnabled(bool(others))
+        self.setEnabled(bool(others) and self._live)
+
+    def set_live(self, live: bool) -> None:
+        self._live = live
+        self.update_text()
 
     def _fill(self) -> None:
         menu = self._menu

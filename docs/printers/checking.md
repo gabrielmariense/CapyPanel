@@ -163,7 +163,8 @@ shows, because the warnings count them all.
 
 **Refresh these lists**, under it, adds other printer lists to each turn. It shows
 **All printers** (every printer in the open list, as before) until you tick a list in it; the open
-list is always read. Each list you tick makes every turn take longer. Its printers' warnings come
+list is always read. Each list you tick makes every turn take longer. It's grey while Refresh on
+its own is **Off**, and keeps its ticks. Its printers' warnings come
 in the Windows notification; the strip above the table and the count on the Printers icon stay
 with the open list.
 

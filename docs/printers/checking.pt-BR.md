@@ -169,6 +169,7 @@ que a tabela mostra, porque os avisos contam todas.
 **Atualizar estas listas**, logo abaixo, junta outras listas de impressoras a cada rodada. Ele
 mostra **Todas as impressoras** (todas as impressoras da lista aberta, como antes) até você marcar
 uma lista nele; a lista aberta é sempre lida. Cada lista marcada deixa toda rodada mais demorada.
+Ele fica cinza enquanto o Atualizar sozinho está **Desligado**, e guarda as marcas.
 Os avisos das impressoras dela vêm na notificação do Windows; a faixa acima da tabela e o número
 no ícone das Impressoras continuam sendo da lista aberta.
 
