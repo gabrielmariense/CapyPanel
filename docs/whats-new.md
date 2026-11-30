@@ -17,8 +17,8 @@ The changes in each release that you'll notice. The
 - Restart Print Spooler now says when the spooler is still stopping after 30 seconds, so it wasn't
   started. Run it again in a minute: it waits for the stop, then starts the spooler. Before, that
   second run failed.
-- The window that lists an update's changes no longer opens with the keyboard ring around its list,
-  and neither does any window opened with the mouse.
+- When you open it with the mouse, the window that lists an update's changes no longer opens with
+  the keyboard ring around its list. The same goes for any window opened with the mouse.
 
 ## 0.31.0 <a id="whats-new-0310"></a>
 

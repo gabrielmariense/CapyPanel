@@ -18,8 +18,8 @@ As mudanças de cada versão que você vai notar. As
 - O Reiniciar o Spooler de Impressão agora avisa quando o spooler ainda está parando depois de 30
   segundos e por isso não foi iniciado. Use o comando de novo daqui a um minuto: ele espera o
   spooler parar e depois o inicia. Antes, essa segunda tentativa falhava.
-- A janela que lista as mudanças de uma atualização não abre mais com o anel do teclado em volta da
-  lista, e nenhuma janela aberta com o mouse abre assim.
+- Quando você a abre com o mouse, a janela que lista as mudanças de uma atualização não abre mais
+  com o anel do teclado em volta da lista. O mesmo vale para qualquer janela aberta com o mouse.
 
 ## 0.31.0 <a id="whats-new-0310"></a>
 
