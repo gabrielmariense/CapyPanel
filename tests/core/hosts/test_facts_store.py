@@ -134,3 +134,57 @@ def test_a_file_from_a_newer_capypanel_is_never_rewritten(tmp_path: Path) -> Non
     facts_store.forget(where, {"h1"})
     assert where.shared.read_bytes() == newer
     assert set(facts_store.load(where)) == {"h1", "h2"}
+
+
+def test_the_name_a_pc_gave_and_its_second_names_outlive_later_facts(tmp_path: Path) -> None:
+    where = _places(tmp_path)
+    facts_store.keep_name(where, "h1", "192.0.2.11", "DESK-08", NOON)
+    facts_store.keep_second_name(where, "h1", "192.0.2.11", "front-desk")
+    facts_store.save(where, {"h1": _facts()})
+    kept = facts_store.load(where)["h1"]
+    assert (kept.name, kept.name_at, kept.also) == ("DESK-08", NOON, frozenset({"front-desk"}))
+    assert kept.pc == PC
+    raw = json.loads(where.shared.read_bytes())["hosts"]["h1"]
+    assert raw["name"] == {"at": "2026-11-28T12:00:00+00:00", "said": "DESK-08"}
+    assert raw["also"] == ["front-desk"]
+
+
+def test_the_newest_name_wins_and_second_names_from_anyone_add_up(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    where = _places(tmp_path)
+    facts_store.keep_name(where, "h1", "192.0.2.11", "DESK-08", NOON + timedelta(hours=1))
+    facts_store.keep_second_name(where, "h1", "192.0.2.11", "front-desk")
+    write = files.write_atomic
+
+    def refused(path: Path, content: bytes) -> None:
+        if path == where.shared:
+            raise PermissionError(13, "Access is denied")
+        write(path, content)
+
+    monkeypatch.setattr(files, "write_atomic", refused)
+    facts_store.keep_name(where, "h1", "192.0.2.11", "DESK-OLD", NOON)
+    facts_store.keep_second_name(where, "h1", "192.0.2.11", "desk-08.example.com")
+    kept = facts_store.load(where)["h1"]
+    assert kept.name == "DESK-08"
+    assert kept.also == {"front-desk", "desk-08.example.com"}
+
+
+def test_a_new_address_drops_the_names_the_old_one_gave(tmp_path: Path) -> None:
+    where = _places(tmp_path)
+    facts_store.keep_name(where, "h1", "192.0.2.11", "DESK-08", NOON)
+    facts_store.keep_second_name(where, "h1", "192.0.2.11", "front-desk")
+    facts_store.keep_name(where, "h1", "192.0.2.99", "DESK-09", NOON)
+    kept = facts_store.load(where)["h1"]
+    assert (kept.address, kept.name, kept.also) == ("192.0.2.99", "DESK-09", frozenset())
+
+
+def test_a_bad_name_is_skipped_with_its_entry(tmp_path: Path) -> None:
+    where = _places(tmp_path)
+    facts_store.save(where, {"h1": _facts()})
+    data = json.loads(where.shared.read_bytes())
+    data["hosts"]["h2"] = {"address": "192.0.2.12", "name": {"at": 5, "said": "DESK-02"}}
+    data["hosts"]["h3"] = {"address": "192.0.2.13", "also": ["DESK-03", 7, ""]}
+    where.shared.write_bytes(json.dumps(data).encode("utf-8"))
+    kept = facts_store.load(where)
+    assert set(kept) == {"h1", "h3"} and kept["h3"].also == {"DESK-03"}

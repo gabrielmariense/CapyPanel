@@ -4,7 +4,7 @@ import json
 import logging
 import os
 from collections.abc import Collection, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -27,6 +27,9 @@ class KeptFacts:
     restarted: datetime | None = None
     pc_at: datetime | None = None
     pc: PcFacts | None = None
+    name_at: datetime | None = None
+    name: str = ""
+    also: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -87,6 +90,14 @@ def for_hosts(kept: Mapping[str, KeptFacts], addresses: Mapping[str, str]) -> di
     return {i: f for i, f in kept.items() if addresses.get(i) == f.address}
 
 
+def keep_name(where: Places, host_id: str, address: str, name: str, at: datetime) -> None:
+    save(where, {host_id: KeptFacts(address, name_at=at, name=name)})
+
+
+def keep_second_name(where: Places, host_id: str, address: str, name: str) -> None:
+    save(where, {host_id: KeptFacts(address, also=frozenset({name}))})
+
+
 def _merge_into(path: Path, ours: Mapping[str, KeptFacts]) -> bool:
     schema, theirs = _read(path)
     if schema > SCHEMA:
@@ -105,7 +116,11 @@ def _newest(ours: KeptFacts, theirs: KeptFacts | None) -> KeptFacts:
         return ours
     quick = theirs if _after(theirs.quick_at, ours.quick_at) else ours
     pc = theirs if _after(theirs.pc_at, ours.pc_at) else ours
-    return KeptFacts(ours.address, quick.quick_at, quick.space, quick.restarted, pc.pc_at, pc.pc)
+    named = theirs if _after(theirs.name_at, ours.name_at) else ours
+    return KeptFacts(
+        ours.address, quick.quick_at, quick.space, quick.restarted, pc.pc_at, pc.pc,
+        named.name_at, named.name, ours.also | theirs.also,
+    )  # fmt: skip
 
 
 def _after(a: datetime | None, b: datetime | None) -> bool:
@@ -155,6 +170,10 @@ def _to_data(facts: KeptFacts) -> dict[str, Any]:
     if facts.pc_at is not None and facts.pc is not None:
         pc: dict[str, Any] = {name: getattr(facts.pc, name) for name in _PC_TEXTS}
         data["pc"] = {"at": _iso(facts.pc_at), **pc, "memory": facts.pc.memory}
+    if facts.name_at is not None and facts.name:
+        data["name"] = {"at": _iso(facts.name_at), "said": facts.name}
+    if facts.also:
+        data["also"] = sorted(facts.also)
     return data
 
 
@@ -197,6 +216,11 @@ def _from_data(item: object) -> KeptFacts | None:
                     memory if isinstance(memory, int) else 0,
                 ),
             )
+        named, also = item.get("name"), item.get("also")
+        if isinstance(named, dict) and isinstance(named.get("said"), str) and named["said"]:
+            facts = replace(facts, name_at=_time(named["at"]), name=named["said"])
+        if isinstance(also, list):
+            facts = replace(facts, also=frozenset(n for n in also if isinstance(n, str) and n))
     except (KeyError, TypeError, ValueError):
         return None
     return facts
