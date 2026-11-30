@@ -78,14 +78,16 @@ ao grupo que estava escolhido.
 
 ??? note "O que a pesquisa cobre"
 
-    A caixa lista o que ela cobre, "Pesquisar nome, endereço, status, usuário, tags, notas" quando
-    todas as colunas estão visíveis:
+    A caixa lista o que ela cobre, como em "Pesquisar nome, endereço, status, usuário, tags, notas":
 
     - o **nome** do computador e as **notas**, sempre;
     - o **endereço**, o **status**, os **usuários** logados e as **tags**, cada um enquanto a
       coluna dele estiver visível. O status é pesquisado como a coluna o diz, então "online" ou "não
       verificado" lista os hosts com esse status. O status e os usuários vêm da última atualização,
-      então um host que não foi verificado não é encontrado por quem está nele.
+      então um host que não foi verificado não é encontrado por quem está nele;
+    - as colunas de **dados do PC** que você marcou, como em "Pesquisar nome, endereço, status,
+      usuário, dados do PC, tags, notas" (veja
+      [Ler os dados de um PC](checking.pt-BR.md#hosts-checking-read-a-pcs-facts)).
 
     Enquanto você pesquisa:
 

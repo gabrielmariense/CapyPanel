@@ -3,6 +3,29 @@
 The changes in each release that you'll notice. The
 [releases on GitHub](https://github.com/gabrielmariense/CapyPanel/releases) have the downloads.
 
+## 0.32.0 <a id="whats-new-0320"></a>
+
+- Hosts keeps each PC's facts after CapyPanel closes, in a file beside the list, so they're there
+  the next time with when they were read. A read that fails keeps the last good facts, and Details
+  says "Showing what was read 5:40 PM." See [Read a PC's
+  facts](hosts/checking.md#hosts-checking-read-a-pcs-facts).
+- The facts can be columns in the table: **Serial**, **Model**, **Windows**, **Memory**, **BIOS**,
+  **Free on C:**, **Last restart** and **Facts read**, off until you tick them in **View >
+  Columns**. They sort, and the search looks in them.
+- **Read PC facts**, on the toolbar, reads the facts of every host shown, 8 at a time; a
+  right-click reads a selection's or a group's. See [Read the facts of many
+  PCs](hosts/checking.md#hosts-checking-read-the-facts-of-many-pcs).
+- Every Refresh you start also reads each online PC's **Last restart** and **Free on C:**, so they
+  stay current. It signs in to each PC with the account CapyPanel already uses there.
+- After you quit with SSH connections open, SSH names them in a strip the next time you open it.
+  Click a name to connect to it again. See [When a connection
+  ends](ssh/ssh.md#ssh-when-a-connection-ends).
+- Settings › Hosts › Connecting's **Read PC data with** is now **Read other PCs with**.
+- **Last restart** gives the time alone for a restart today, like every other time. Before, it said
+  "Today 8:43 AM".
+- The update window no longer opens with the keyboard ring around its list when it comes up by
+  itself after you've typed.
+
 ## 0.31.1 <a id="whats-new-0311"></a>
 
 - On a new install, the UltraVNC profile leaves the password to UltraVNC Viewer's own window, so

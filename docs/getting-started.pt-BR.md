@@ -92,7 +92,7 @@ Veja [Verificando hosts](hosts/checking.pt-BR.md), [Conectando](hosts/connecting
     | Parte | O que mostra |
     |---|---|
     | **Barra lateral** (borda esquerda) | O **Início** (Ctrl+0) no topo, depois um ícone por ferramenta, **Hosts** (Ctrl+1), **Impressoras** (Ctrl+2), **Limpeza de perfis** (Ctrl+3) e **SSH** (Ctrl+4), e o **?** da ajuda (F1) e as **Configurações** (Ctrl+,) embaixo. Onde você está tem um quadrado colorido atrás do ícone |
-    | **Barra de ferramentas** (topo) | Os botões da ferramenta aberta. Para o Hosts: **Conectar**, **Atualizar todos**, **Comandos**, **Inventário** e **Relatório** |
+    | **Barra de ferramentas** (topo) | Os botões da ferramenta aberta. Para o Hosts: **Conectar**, **Atualizar todos**, **Ler dados dos PCs**, **Comandos**, **Inventário** e **Relatório** |
     | **Painel de grupos** (esquerda) | O nome da lista aberta no topo, como um menu que troca de lista. Depois "Todos os hosts", com quantos hosts a lista tem, e "Sem grupo", com quantos não estão em nenhum. Depois **Grupos**, com um botão **+** para adicionar um, e **Tags**; arraste a linha acima de Tags para dar mais espaço a um dos dois, e isso fica guardado |
     | **Painel de hosts** (meio) | A caixa de pesquisa acima dos hosts do grupo ou da tag selecionada, com **Status** e **Usuário** |
     | **Painel de detalhes** (direita) | O host selecionado: o nome e o status dele, uma grade de botões para os [comandos](hosts/commands.pt-BR.md) dele, depois **Conexão**, quem está **logado**, os **dados do PC**, as **tags** e as **notas**. Clique em qualquer valor para copiá-lo. Sem nada selecionado, quantos hosts estão exibidos e quantos estão online, offline, não encontrados ou não verificados |

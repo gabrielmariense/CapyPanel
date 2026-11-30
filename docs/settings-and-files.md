@@ -37,7 +37,7 @@ settings work right there.
 
     - **CapyPanel > General > Updates**
     - **Hosts > Connecting**: **Connection profiles** (with **Hosts with no profile use**) and
-      **Remote tools** (with **Read PC data with**)
+      **Remote tools** (with **Read other PCs with**)
 
     Under the title, one line says "A change here reaches everyone on this PC." If Windows doesn't
     let your account change them, the line reads "Read-only for you. An administrator of this PC
@@ -125,7 +125,7 @@ and **Restore default** gives back the one it came with.
 
 ## Hosts > Connecting <a id="settings-hosts-connecting"></a>
 
-![Settings > Hosts > Connecting: Connection profiles with their Password column, and Remote tools, each marked Everyone on this PC, and Read PC data with set to Automatic](images/settings-hosts-connecting-dark.png)
+![Settings > Hosts > Connecting: Connection profiles with their Password column, and Remote tools, each marked Everyone on this PC, and Read other PCs with set to Automatic](images/settings-hosts-connecting-dark.png)
 
 **Everyone on this PC**: both sections, **Connection profiles** and **Remote tools**, carry the
 mark, with "A change here reaches everyone on this PC." under the title.
@@ -135,7 +135,7 @@ mark, with "A change here reaches everyone on this PC." under the title.
 | **Connection profiles** | The table **Profile \| Tool \| Password**, with **Add…**, **Edit…**, **Delete…** and **Restore built-in…** (see [Set up connection profiles](hosts/connecting.md#set-up-connection-profiles)) | UltraVNC, RealVNC, Remote Desktop |
 | **Hosts with no profile use** | "The profile a host connects with when it has none of its own." | UltraVNC |
 | **Remote tools** | The table **Tool \| Status \| Where**, with **Change path…** and **Download**: where each tool is installed | Found by itself |
-| **Read PC data with** | How CapyPanel reads the PC facts, programs, mapped drives and user profiles of other PCs: **Automatic (recommended)**, **WMI directly** or **WMI through PowerShell** (see [How CapyPanel reads other PCs](hosts/checking.md#read-a-pcs-facts)) | Automatic |
+| **Read other PCs with** | How CapyPanel reads the PC facts, programs, mapped drives and user profiles of other PCs: **Automatic (recommended)**, **WMI directly** or **WMI through PowerShell** (see [How CapyPanel reads other PCs](hosts/checking.md#read-a-pcs-facts)) | Automatic |
 
 ??? note "More about profiles and tools"
 
@@ -243,6 +243,7 @@ folder per user:
 | Viewer definitions added by your company, where each viewer is installed, how other PCs are read, and how often to check for updates | `tools\` |
 | Your settings, your accounts for other PCs among them | `users\<you@DOMAIN>\` |
 | Your own lists, a folder per kind | `users\<you@DOMAIN>\lists\hosts\`, `…\lists\printers\` |
+| The PC facts of a host list | Beside the list, with its name and `.facts` (`Clinic.facts` beside `Clinic.json`); in `users\<you@DOMAIN>\facts\` while you can't write the list's folder |
 | Logs, one file per user | `logs\<you@DOMAIN>.log` |
 | Every user profile you deleted, or tried to | `logs\<you@DOMAIN>.user-profiles.log` |
 | Built-in viewer definitions, and the starter profiles | Inside the app |
@@ -260,6 +261,10 @@ deleted once the new version is running (see [Update CapyPanel](download.md#upda
     - **Logs never contain passwords.** They record which viewer started for which address, the
       result of each login check, and, at each start, which way CapyPanel reads other PCs. The user
       profiles log keeps, for each delete, when, on which PC, whose profile and how it ended.
+    - **PC facts hold no one's name and no errors.** For each host: the address they were read
+      from, the free and total space on C:, the last restart, Windows, model, serial, BIOS and
+      memory, each with when it was read. A list whose folder you can't write, such as a shared
+      one, keeps your reads in your own folder, and they move beside the list once you can.
     - CapyPanel makes these folders at its first start. Lists from an earlier version are copied
       into them once, by themselves: the `hosts.json` files of before 0.19, and the lists that 0.19
       kept directly in `lists\`. The older files are left where they are, so an older version still

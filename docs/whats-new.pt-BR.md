@@ -3,6 +3,30 @@
 As mudanças de cada versão que você vai notar. As
 [versões no GitHub](https://github.com/gabrielmariense/CapyPanel/releases) têm os downloads.
 
+## 0.32.0 <a id="whats-new-0320"></a>
+
+- O Hosts guarda os dados de cada PC depois que o CapyPanel fecha, num arquivo ao lado da lista,
+  então eles estão lá da próxima vez, com a hora em que foram lidos. Uma leitura que falha mantém
+  os últimos dados bons, e os detalhes dizem "Mostrando o que foi lido em 17:40." Veja [Ler os
+  dados de um PC](hosts/checking.pt-BR.md#hosts-checking-read-a-pcs-facts).
+- Os dados podem virar colunas na tabela: **Número de série**, **Modelo**, **Windows**,
+  **Memória**, **BIOS**, **Livre em C:**, **Última reinicialização** e **Dados lidos em**,
+  desligadas até você marcá-las em **Exibir > Colunas**. Elas ordenam, e a pesquisa procura nelas.
+- O **Ler dados dos PCs**, na barra de ferramentas, lê os dados de todos os hosts exibidos, 8 por
+  vez; o botão direito lê os de uma seleção ou de um grupo. Veja [Ler os dados de vários
+  PCs](hosts/checking.pt-BR.md#hosts-checking-read-the-facts-of-many-pcs).
+- Todo Atualizar que você roda também lê a **Última reinicialização** e o **Livre em C:** de cada
+  PC online, para eles ficarem em dia. Ele entra em cada PC com a conta que o CapyPanel já usa
+  nele.
+- Depois que você sai com conexões do SSH abertas, o SSH as nomeia numa faixa da próxima vez que
+  você o abrir. Clique num nome para se conectar a ele de novo. Veja [Quando uma conexão
+  termina](ssh/ssh.pt-BR.md#ssh-when-a-connection-ends).
+- O **Ler dados dos PCs com** de Configurações › Hosts › Conexão agora é **Ler outros PCs com**.
+- A **Última reinicialização** mostra só a hora para uma reinicialização de hoje, como todas as
+  outras horas. Antes, dizia "Hoje 08:43".
+- A janela de atualização não abre mais com o anel do teclado em volta da lista quando aparece
+  sozinha depois que você digitou.
+
 ## 0.31.1 <a id="whats-new-0311"></a>
 
 - Numa instalação nova, o perfil do UltraVNC deixa a senha para a janela do próprio UltraVNC Viewer,

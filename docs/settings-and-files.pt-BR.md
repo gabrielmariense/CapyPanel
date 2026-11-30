@@ -39,7 +39,7 @@ em amarelo, e as configurações funcionam ali mesmo.
 
     - **CapyPanel > Geral > Novas versões**
     - **Hosts > Conexão**: **Perfis de conexão** (com **Hosts sem perfil usam**) e **Ferramentas
-      remotas** (com **Ler dados dos PCs com**)
+      remotas** (com **Ler outros PCs com**)
 
     Embaixo do título, uma linha diz "Uma mudança aqui vale para todos neste PC." Se o Windows não
     deixa a sua conta alterá-las, a linha diz "Somente leitura para você. Um administrador deste PC
@@ -131,7 +131,7 @@ o **Restaurar padrão** devolve a que ele tinha de início.
 
 ## Hosts > Conexão <a id="settings-hosts-connecting"></a>
 
-![Configurações > Hosts > Conexão: Perfis de conexão com a coluna Senha, e Ferramentas remotas, cada uma marcada Todos neste PC, e o Ler dados dos PCs com em Automático](images/settings-hosts-connecting-dark-pt-BR.png)
+![Configurações > Hosts > Conexão: Perfis de conexão com a coluna Senha, e Ferramentas remotas, cada uma marcada Todos neste PC, e o Ler outros PCs com em Automático](images/settings-hosts-connecting-dark-pt-BR.png)
 
 **Todos neste PC**: as duas seções, **Perfis de conexão** e **Ferramentas remotas**, têm a marca,
 com "Uma mudança aqui vale para todos neste PC." embaixo do título.
@@ -141,7 +141,7 @@ com "Uma mudança aqui vale para todos neste PC." embaixo do título.
 | **Perfis de conexão** | A tabela **Perfil \| Ferramenta \| Senha**, com **Adicionar…**, **Editar…**, **Excluir…** e **Restaurar originais…** (veja [Configurar os perfis de conexão](hosts/connecting.pt-BR.md#configurar-os-perfis-de-conexao)) | UltraVNC, RealVNC, Remote Desktop |
 | **Hosts sem perfil usam** | "O perfil com que um host conecta quando não tem um próprio." | UltraVNC |
 | **Ferramentas remotas** | A tabela **Ferramenta \| Status \| Onde**, com **Alterar caminho…** e **Baixar**: onde cada ferramenta está instalada | Encontradas sozinhas |
-| **Ler dados dos PCs com** | Como o CapyPanel lê os dados do PC, os programas, as unidades mapeadas e os perfis de usuário de outros PCs: **Automático (recomendado)**, **WMI direto** ou **WMI pelo PowerShell** (veja [Como o CapyPanel lê outros PCs](hosts/checking.pt-BR.md#ler-os-dados-de-um-pc)) | Automático |
+| **Ler outros PCs com** | Como o CapyPanel lê os dados do PC, os programas, as unidades mapeadas e os perfis de usuário de outros PCs: **Automático (recomendado)**, **WMI direto** ou **WMI pelo PowerShell** (veja [Como o CapyPanel lê outros PCs](hosts/checking.pt-BR.md#ler-os-dados-de-um-pc)) | Automático |
 
 ??? note "Mais sobre perfis e ferramentas"
 
@@ -249,6 +249,7 @@ privada por usuário:
 | Definições de visualizadores adicionadas pela sua empresa, onde cada visualizador está instalado, como os outros PCs são lidos, e de quanto em quanto tempo procurar nova versão | `tools\` |
 | Suas configurações, entre elas as suas contas para outros PCs | `users\<você@DOMÍNIO>\` |
 | Suas próprias listas, uma pasta por tipo | `users\<você@DOMÍNIO>\lists\hosts\`, `…\lists\printers\` |
+| Os dados do PC de uma lista de hosts | Ao lado da lista, com o nome dela e `.facts` (`Clinic.facts` ao lado de `Clinic.json`); em `users\<você@DOMÍNIO>\facts\` enquanto você não pode gravar na pasta da lista |
 | Logs, um arquivo por usuário | `logs\<você@DOMÍNIO>.log` |
 | Todo perfil de usuário que você excluiu, ou tentou excluir | `logs\<você@DOMÍNIO>.user-profiles.log` |
 | Definições de visualizadores embutidas e os perfis iniciais | Dentro do app |
@@ -269,6 +270,11 @@ Enquanto uma atualização roda, os arquivos de trabalho dela ficam em
       resultado de cada verificação de login e, a cada início, o jeito como o CapyPanel lê outros
       PCs. O log de perfis de usuário guarda, para cada exclusão, quando, em qual PC, de quem era o
       perfil e como terminou.
+    - **Os dados do PC não têm nome de ninguém nem erros.** Para cada host: o endereço de onde
+      foram lidos, o espaço livre e o total em C:, a última reinicialização, Windows, modelo,
+      número de série, BIOS e memória, cada um com a hora em que foi lido. Uma lista em cuja pasta
+      você não pode gravar, como uma compartilhada, guarda as suas leituras na sua própria pasta, e
+      elas vão para o lado da lista quando você puder.
     - O CapyPanel cria essas pastas no primeiro início. Listas de uma versão anterior são copiadas
       para dentro delas uma vez, sozinhas: os arquivos `hosts.json` de antes da 0.19 e as listas que
       a 0.19 guardava direto em `lists\`. Os arquivos antigos ficam onde estão, para uma versão mais

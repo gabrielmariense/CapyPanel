@@ -74,14 +74,15 @@ the first result, and **Esc** to end the search and go back to the group you had
 
 ??? note "What the search covers"
 
-    The box lists what it covers, "Search name, address, status, user, tags, notes" when every
-    column is shown:
+    The box lists what it covers, as in "Search name, address, status, user, tags, notes":
 
     - the computer **name** and the **notes**, always;
     - the **address**, the **status**, the logged-on **users** and the **tags**, each while its
       column is shown. The status is searched as the column says it, so "online" or "not checked"
       lists the hosts with that status. Status and users come from the last refresh, so a host
-      that hasn't been checked isn't found by who is on it.
+      that hasn't been checked isn't found by who is on it;
+    - the **PC facts** columns you ticked, as in "Search name, address, status, user, PC facts,
+      tags, notes" (see [Read a PC's facts](checking.md#hosts-checking-read-a-pcs-facts)).
 
     While you search:
 

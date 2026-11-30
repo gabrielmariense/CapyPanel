@@ -1,10 +1,13 @@
 # Verificando hosts
 
 O CapyPanel pode verificar se os seus PCs estão ligados, quem está logado neles e o que cada PC é.
-As respostas aparecem nas colunas **Status** e **Usuário** e no painel de detalhes. Elas ficam só
-na memória, nunca no arquivo da lista, e somem quando o CapyPanel fecha; editar o endereço de um
-host as apaga. Para guardá-las, exporte-as pelo **Relatório** (veja
-[Exportar hosts para uma planilha](host-lists.pt-BR.md#exportar-hosts-para-uma-planilha)).
+As respostas aparecem nas colunas **Status** e **Usuário** e no painel de detalhes. O status e os
+usuários ficam só na memória e somem quando o CapyPanel fecha; para guardá-los, exporte-os pelo
+**Relatório** (veja
+[Exportar hosts para uma planilha](host-lists.pt-BR.md#exportar-hosts-para-uma-planilha)). Os dados
+do PC ficam guardados num arquivo ao lado da lista, então continuam lá da próxima vez (veja
+[Ler os dados de um PC](#hosts-checking-read-a-pcs-facts)). Editar o endereço de um host apaga
+tudo isso.
 
 ## Verificar os seus hosts <a id="hosts-checking-check-your-hosts"></a>
 
@@ -21,9 +24,16 @@ host as apaga. Para guardá-las, exporte-as pelo **Relatório** (veja
       painel **Atualizar todos os hosts exibidos**, marque status e usuários logados e clique em
       **Executar**. O CapyPanel lembra as marcações, e o **F5** as roda sem abrir o painel (ele é
       ignorado enquanto uma verificação já está rodando).
-    - O **Atualizar host** lê o status, os usuários logados e os dados do PC de um host. O
-      **Atualizar 3 hosts** e o **Atualizar grupo** leem status e usuários logados; os dados do PC
-      são lidos um PC por vez.
+    - O **Atualizar host** lê o status, os usuários logados e os dados do PC de um host. Todo outro
+      Atualizar que você roda, inclusive o do Relatório, também lê a **Última reinicialização** e o
+      **Livre em C:** de cada PC online, seja o que for que estiver marcado. Os outros dados do PC
+      vêm do **Ler dados dos PCs** (veja
+      [Ler os dados de vários PCs](#hosts-checking-read-the-facts-of-many-pcs)).
+    - Para esses dois dados, o CapyPanel entra em cada PC com a conta que já usa nele, e nunca pede
+      uma: um PC cuja senha ele ainda não tem fica só com o status. Assim, cada Atualizar entra uma
+      vez em todo PC online, o que o log de segurança do PC registra como um logon de rede, como já
+      acontecia com os usuários logados marcados. O status verificado sozinho não lê nenhum dos
+      dois.
     - Verificar quem está logado em mais de 50 hosts pergunta antes.
     - Um host sem endereço, cujo nome não é um nome de computador, é pulado com um aviso na barra de
       status.
@@ -113,7 +123,16 @@ PC**, o que o PC diz sobre si mesmo. São a **Última reinicialização**, **Liv
 (como em "Windows 11 Pro 25H2 · 26200.9168"), **Modelo**, **Número de série**, **Memória** e
 **BIOS**. O **Ler de novo** lê tudo outra vez.
 
-Eles nunca são lidos pelo **Atualizar todos**, então uma lista de centenas de hosts fica em paz.
+O CapyPanel os guarda, então eles estão lá da próxima vez que ele abrir, com a hora em que foram
+lidos no título, como em "Dados do PC · 17:40". Todo Atualizar mantém a **Última reinicialização** e
+o **Livre em C:** em dia.
+
+Para vê-los na tabela, marque-os em **Exibir > Colunas**, ou clique com o botão direito nos títulos
+das colunas. São oito, desligadas até você marcar: **Número de série**, **Modelo**, **Windows**,
+**Memória**, **BIOS**, **Livre em C:**, **Última reinicialização** e **Dados lidos em**. A dica de
+cada célula diz quando ela foi lida. **Memória**, **Livre em C:**, **Última reinicialização** e
+**Dados lidos em** ordenam por tamanho e por hora, com os PCs nunca lidos por último, e a pesquisa
+procura nas que estão à mostra.
 
 ??? note "Mais sobre os dados do PC"
 
@@ -125,6 +144,39 @@ Eles nunca são lidos pelo **Atualizar todos**, então uma lista de centenas de 
       aplicativo diz qual parte falhou.
     - O **Atualizar host**, e o **Comandos ▾ > Verificar > Dados do PC** da barra de ferramentas ou
       da janela Comandos, também os leem (veja [Comandos em um host](commands.pt-BR.md)).
+    - Uma leitura que falha mantém os dados da última que deu certo. Os detalhes dão o motivo, depois
+      "Mostrando o que foi lido em 17:40.", com os dados guardados embaixo.
+    - A hora do título é a da leitura mais antiga entre os dados mostrados. As horas de hoje vêm só
+      com a hora; as de outro dia trazem também a data.
+    - Os dados ficam guardados só para o endereço de onde foram lidos. Um host que você remove, ou
+      cujo endereço você muda, os perde. Um PC reiniciado pelo CapyPanel tem a **Última
+      reinicialização** e o **Livre em C:** lidos de novo quando responde.
+
+## Ler os dados de vários PCs <a id="hosts-checking-read-the-facts-of-many-pcs"></a>
+
+1. Clique em **Ler dados dos PCs** na barra de ferramentas para ler todos os hosts que a tabela
+   mostra.
+2. Para ler só alguns, selecione-os e use o botão direito para **Ler dados do PC de 3 hosts**, ou
+   o botão direito num grupo para **Ler dados do PC do grupo**. Os dois ficam logo abaixo do
+   Atualizar.
+3. A barra de status mostra o andamento, como em "Lendo dados dos PCs: 3 de 12…", 8 hosts por vez,
+   com um botão **Parar**.
+
+Quando termina, a barra de status diz quantos foram lidos, "Dados do PC lidos em 11 hosts.", e
+nomeia os que não foram, como em "1 host não pôde ser lido: DESK-07." Cada um deles diz o motivo nos
+detalhes e mantém os dados que já tinha.
+
+??? note "Mais sobre ler vários PCs"
+
+    - Mais de 50 hosts pergunta antes: "Ler os dados do PC de 120 hosts?"
+    - Ele entra com a conta que cada PC usa, como um comando. Quando um PC recusa uma conta que você
+      digitou, essa conta não é tentada nos outros, e o CapyPanel pede outra em **Conta para outros
+      PCs**, como o Atualizar faz.
+    - O **Ler dados dos PCs** começa sem tecla. Dê uma a ele em **Configurações > CapyPanel >
+      Atalhos de teclado** (veja
+      [Atalhos de teclado](../settings-and-files.pt-BR.md#settings-capypanel-keyboard-shortcuts)).
+    - O arquivo em que os dados ficam guardados está em
+      [Onde o CapyPanel guarda os arquivos](../settings-and-files.pt-BR.md#settings-where-capypanel-keeps-its-files).
 
 ??? note "Como o CapyPanel lê outros PCs"
 
@@ -138,7 +190,7 @@ Eles nunca são lidos pelo **Atualizar todos**, então uma lista de centenas de 
     só abre o PowerShell para isso quando não consegue fazer isso no seu PC de jeito nenhum, e nunca
     porque a leitura de um PC falhou. O log do aplicativo diz, a cada início, de que jeito ele lê.
 
-    As **Configurações > Hosts > Conexão > Ler dados dos PCs com** definem o jeito para todos no seu
+    As **Configurações > Hosts > Conexão > Ler outros PCs com** definem o jeito para todos no seu
     PC:
 
     | Opção | O que faz |
@@ -159,4 +211,4 @@ Eles nunca são lidos pelo **Atualizar todos**, então uma lista de centenas de 
 | <a id="pc-account-rejected"></a>**Conta recusada**, ou depois de um comando: "ele não aceitou a conta: senha errada, conta bloqueada ou uma conta em que ele não confia." | O host recusou a conta | Confira a conta, ou use outra |
 | <a id="pc-couldnt-read"></a>**Não foi possível ler** | O host respondeu, mas as sessões não puderam ser lidas | Passe o mouse para ver o motivo; tente de novo mais tarde |
 | <a id="pc-no-access"></a>"Sem acesso: precisa de uma conta de administrador neste PC" | Um dado do PC precisa de uma conta de administrador | Use uma conta de administrador para esse host |
-| <a id="pc-powershell-blocked"></a>"Não foi possível ler: o Windows não deixou o PowerShell abrir no seu PC (um antivírus pode bloqueá-lo)", ou depois de um comando: "o Windows não deixou o PowerShell abrir no seu PC. Um antivírus pode bloqueá-lo." | Foi o seu próprio PC que recusou abrir o PowerShell, não o que você estava lendo | Confira o antivírus do seu PC, ou ponha o **Ler dados dos PCs com** em **WMI direto** |
+| <a id="pc-powershell-blocked"></a>"Não foi possível ler: o Windows não deixou o PowerShell abrir no seu PC (um antivírus pode bloqueá-lo)", ou depois de um comando: "o Windows não deixou o PowerShell abrir no seu PC. Um antivírus pode bloqueá-lo." | Foi o seu próprio PC que recusou abrir o PowerShell, não o que você estava lendo | Confira o antivírus do seu PC, ou ponha o **Ler outros PCs com** em **WMI direto** |
