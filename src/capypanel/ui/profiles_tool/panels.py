@@ -170,6 +170,16 @@ class Squeeze(QObject):
     def is_narrow(self) -> bool:
         return self._narrow
 
+    def least_room(self) -> int:
+        if not self._full:
+            return 0
+        widths = dict(self._full)
+        for column, width in self._narrow_widths.items():
+            widths[column] = min(widths[column], width)
+        for column, least in self._order:
+            widths[column] = min(widths[column], least)
+        return sum(widths.values()) + self._last_least()
+
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if event.type() == QEvent.Type.Resize:
             self.apply()

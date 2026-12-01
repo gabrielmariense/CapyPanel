@@ -78,6 +78,7 @@ class HostsTable(QWidget):
     picked = Signal()
     menu_requested = Signal(QPoint)
     scan_typed = Signal(str)
+    fitted = Signal()
 
     def __init__(self) -> None:
         super().__init__()
@@ -294,6 +295,7 @@ class HostsTable(QWidget):
         dates = max((cells.horizontalAdvance(i.text(CLEANED)) for i in items if i), default=0)
         cleaned = max(metrics.horizontalAdvance(_("Cleaned")) + 30, dates + 14)
         self.squeeze.set_narrow_width(CLEANED, cleaned)
+        self.fitted.emit()
 
     def _place_empty(self) -> None:
         if not self._empty.isVisible():

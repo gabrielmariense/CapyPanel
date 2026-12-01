@@ -888,6 +888,31 @@ def test_sizes_read_in_gigabytes_from_a_tenth_up_and_megabytes_under() -> None:
     assert rows.size_text(1) == "1 MB" and rows.size_text(0) == "0 MB"
 
 
+def test_the_side_panel_gives_width_before_the_hosts_table_scrolls(window: CapyWindow) -> None:
+    tool = _tool(window)
+    table = tool.hosts_page.table
+    window.show()
+
+    def at(width: int) -> int:
+        window.resize(width, 760)
+        QApplication.processEvents()
+        return tool.inner.sizes()[1]
+
+    wanted = at(1800)
+    assert wanted >= panels.DETAILS
+    need = table.squeeze.least_room()
+    viewport = table.tree.viewport()
+    least = tool.side.minimumWidth()
+    for width in range(1800, 900, -20):
+        side = at(width)
+        assert least <= side <= wanted
+        assert side == least or viewport.width() >= need, width
+    assert at(1000) == least and viewport.width() < need
+    tool.save_state()
+    assert tool.prefs[tool_ui.PANES_KEY][1] == wanted
+    assert at(1800) == wanted
+
+
 def test_the_panels_widths_and_view_choices_are_kept(window: CapyWindow) -> None:
     tool = _tool(window)
     tool.save_state()

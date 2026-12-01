@@ -129,6 +129,8 @@ class ProfilesTool(Tool):
         self._shown: list[Host] = []
         self._hosts_waiting = False
         self._quitting = False
+        self._side_wanted = 0
+        self._table_frame: int | None = None
 
         self.nav = NavigationPane(lambda: _("All hosts"))
         self.nav.add_group_button.hide()
@@ -214,6 +216,27 @@ class ProfilesTool(Tool):
             right = round(DETAILS * scale)
         self.splitter.setSizes([left, 1100 - left])
         self.inner.setSizes([max(400, 1100 - left - right), right])
+        self._side_wanted = right
+
+    def _side_dragged(self) -> None:
+        sizes = self.inner.sizes()
+        if len(sizes) == 2 and sizes[1]:
+            self._side_wanted = sizes[1]
+
+    def _give_side(self) -> None:
+        sizes, table = self.inner.sizes(), self.hosts_page.table
+        need = table.squeeze.least_room()
+        if len(sizes) != 2 or not sizes[1] or not need or self.side.isHidden():
+            return
+        if table.tree.isVisible():
+            self._table_frame = self.middle.width() - table.tree.viewport().width()
+        if self._table_frame is None:
+            return
+        total = sum(sizes)
+        room = total - need - self._table_frame
+        side = min(self._side_wanted, max(self.side.minimumWidth(), room))
+        if side != sizes[1]:
+            self.inner.setSizes([total - side, side])
 
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
@@ -228,6 +251,9 @@ class ProfilesTool(Tool):
         bar.sizes_button.clicked.connect(self._toggle_sizes)
         bar.delete_button.clicked.connect(self.delete_ticked)
         self.splitter.splitterMoved.connect(self.align_toolbar_later)
+        self.inner.splitterMoved.connect(self._side_dragged)
+        self.inner.resized.connect(self._give_side)
+        self.hosts_page.table.fitted.connect(self._give_side)
         self.nav.filter_changed.connect(self._group_picked)
         for tree in (self.nav.everything, self.nav.groups):
             tree.itemClicked.connect(lambda *_a: self._group_clicked())
@@ -284,7 +310,7 @@ class ProfilesTool(Tool):
     def save_state(self) -> None:
         outer, inner = self.splitter.sizes(), self.inner.sizes()
         if len(outer) == 2 and len(inner) == 2 and outer[0] and inner[1]:
-            self.prefs[PANES_KEY] = [outer[0], inner[1]]
+            self.prefs[PANES_KEY] = [outer[0], self._side_wanted]
 
     def first_use_pending(self) -> bool:
         return self.prefs.get(first_use.UNDERSTOOD_KEY) is not True
