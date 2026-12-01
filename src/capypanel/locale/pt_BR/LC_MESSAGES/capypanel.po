@@ -2362,6 +2362,9 @@ msgstr "Última verificação"
 msgid "Last cleaned"
 msgstr "Última limpeza"
 
+msgid "Last cleaned is kept on this PC only: the list's folder can't be written."
+msgstr "A última limpeza fica só neste PC: o CapyPanel não consegue gravar na pasta da lista."
+
 msgid "Last restart"
 msgstr "Última reinicialização"
 
@@ -5243,7 +5246,7 @@ msgid "When &closing"
 msgstr "Ao &fechar"
 
 msgid "When CapyPanel last deleted profiles on this host"
-msgstr "Quando o CapyPanel apagou perfis neste host pela última vez"
+msgstr "Quando o CapyPanel excluiu perfis neste host pela última vez"
 
 msgid "When the host was scanned, or where its scan is"
 msgstr "Quando o host foi escaneado, ou em que ponto está o escaneamento"

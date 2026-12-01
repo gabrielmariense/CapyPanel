@@ -2113,14 +2113,15 @@ class HostsTool(ListWorkspace):
         host = doc.hosts.host(key) if doc is not None else None
         return kept[1] if kept and host is not None and kept[0] == host.connect_address else None
 
-    def keep_cleaned(self, target: HostTarget, at: datetime) -> None:
+    def keep_cleaned(self, target: HostTarget, at: datetime) -> bool:
         if is_sample(target.key):
-            return
+            return True
         self._cleaned[target.key] = (target.address, at)
         where = self._facts_places()
-        if where is not None:
-            kept = facts_store.KeptFacts(target.address, cleaned_at=at)
-            facts_store.save(where, {target.key: kept})
+        if where is None:
+            return True
+        kept = facts_store.KeptFacts(target.address, cleaned_at=at)
+        return facts_store.save(where, {target.key: kept}) != where.own
 
     def wake_card(self, key: str) -> tuple[str, str] | None:
         facts, card, doc = self.facts_of(key), self._cards.get(key), self._doc

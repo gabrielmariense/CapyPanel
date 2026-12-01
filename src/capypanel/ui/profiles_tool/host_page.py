@@ -64,7 +64,7 @@ class Context:
     message: Callable[[str], None]
     gap: int
     another_account: Callable[[HostTarget, BaseException, Callable[[], None]], None] | None
-    cleaned: Callable[[HostTarget, datetime], None] | None = None
+    cleaned: Callable[[HostTarget, datetime], bool] | None = None
 
 
 class HostPage(QObject):
@@ -715,8 +715,11 @@ class HostPage(QObject):
         self.deleting = False
         self._ended = self._now()
         deleted = any(d.outcome is Outcome.DELETED for d in self._done.values())
-        if deleted and self._ctx.cleaned is not None:
-            self._ctx.cleaned(self.target, self._ended)
+        cleaned = self._ctx.cleaned
+        if deleted and cleaned is not None and not cleaned(self.target, self._ended):
+            self._ctx.message(
+                _("Last cleaned is kept on this PC only: the list's folder can't be written.")
+            )
         self.table.lock(False)
         self._show_side()
         self._changed()

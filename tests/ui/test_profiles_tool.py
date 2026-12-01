@@ -1376,6 +1376,24 @@ def test_last_cleaned_fills_only_when_a_profile_was_deleted_and_comes_back_with_
     where = window.hosts._facts_places()
     assert where is not None
     assert facts_store.load(where)[_id(window, "DESK-03")].cleaned_at is not None
+    assert not window.statusBar().currentMessage().startswith("Last cleaned")
+
+    merge = facts_store._merge_into
+
+    def refused(path: Path, ours: Any) -> bool:
+        if path == where.shared:
+            raise PermissionError(13, "Access is denied")
+        return merge(path, ours)
+
+    monkeypatch.setattr(facts_store, "_merge_into", refused)
+    page.table.tick(MARTA.ident)
+    _answer(monkeypatch, _typed("delete"))
+    tool.bar.delete_button.click()
+    assert deletes.asked[-1] == MARTA.user
+    assert window.statusBar().currentMessage() == (
+        "Last cleaned is kept on this PC only: the list's folder can't be written."
+    )
+    assert where.own.is_file()
 
     doc = window.hosts.document
     assert doc is not None
