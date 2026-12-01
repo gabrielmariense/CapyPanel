@@ -32,7 +32,7 @@ from capypanel.core.hosts.document import OpenList, starter_list
 from capypanel.core.hosts.model import NO_GROUP, Group, Host, HostList, HostListRuleError
 from capypanel.core.hosts.several import OPEN_TOOLS
 from capypanel.core.i18n import _, ngettext, pgettext
-from capypanel.core.remote import access, checks, wake
+from capypanel.core.remote import access, checks, services, wake
 from capypanel.core.remote.access import Account, Reason, RemoteError
 from capypanel.core.remote.checks import Checks, Found
 from capypanel.core.remote.sessions import Session
@@ -50,7 +50,7 @@ from capypanel.ui.export_hosts import ExportDialog
 from capypanel.ui.groups import ROLE_ID
 from capypanel.ui.guides import Guide, Step
 from capypanel.ui.hosts import HostDialog, ProfilePicker, confirm, group_path, host_list_texts
-from capypanel.ui.hosts_tool import history_part
+from capypanel.ui.hosts_tool import history_part, quick
 from capypanel.ui.hosts_tool.accounts import Accounts, used_for, windows_account
 from capypanel.ui.hosts_tool.actions import create_actions, retranslate_actions
 from capypanel.ui.hosts_tool.details import NOBODY_FOR, HostDetails, HostDetailsPanel
@@ -94,6 +94,7 @@ COMMAND_SHORTCUTS = {
 }
 RECENT_PATHS = 10
 QUICK_KEY = "quick_commands"
+PINS_KEY = "pinned_services"
 HISTORY_DAYS_KEY = "history_days"
 NOTES_KEY = "notes_seen"
 FACTS_AFTER = 1_500  # ms
@@ -173,6 +174,7 @@ class HostsTool(ListWorkspace):
         column = self.items_pane.layout()
         assert isinstance(column, QVBoxLayout)
         column.insertWidget(1, self.result_strip)
+        host_commands.set_pins(host_commands.pins_from(self.prefs.get(PINS_KEY)))
         self.host_actions = self._make_host_actions()
         self._commands_window: QDialog | None = None
         self._typed_host = ""
@@ -1177,10 +1179,10 @@ class HostsTool(ListWorkspace):
             refresh = menu.addAction(_("Re&fresh host"))
             refresh.setEnabled(target is not None)
             refresh.triggered.connect(lambda: self.run_on_selected("all-checks"))
-            quick = self.quick_commands()[: host_commands.MENU_QUICK]
-            if quick:
+            first = self.quick_commands()[: host_commands.MENU_QUICK]
+            if first:
                 menu.addSeparator()
-                menu.addActions([self.host_actions[command_id] for command_id in quick])
+                menu.addActions([self.host_actions[command_id] for command_id in first])
             menu.addSeparator()
             every = menu.addAction(_("&All commands…"))
             every.setEnabled(target is not None)
@@ -1288,6 +1290,34 @@ class HostsTool(ListWorkspace):
         self.prefs[QUICK_KEY] = list(host_commands.quick_from(list(picked)))
         self._save_prefs()
         self._selection_changed()
+
+    def pinned_service(self, name: str) -> bool:
+        return _pin_id(name) in self.quick_commands()
+
+    def quick_word_taken(self, word: str) -> bool:
+        wanted = word.strip().casefold()
+        return any(quick.short_label(c).casefold() == wanted for c in self.quick_commands())
+
+    def pin_service(self, name: str, display: str, word: str) -> None:
+        if _pin_id(name) != "spooler":
+            pin = host_commands.Pin(name, display, word)
+            kept = [p for p in host_commands.pins() if p.id != pin.id]
+            self._set_pins([*kept, pin])
+        self.set_quick_commands([*self.quick_commands(), _pin_id(name)])
+
+    def unpin_service(self, name: str) -> None:
+        gone = _pin_id(name)
+        self._set_pins([p for p in host_commands.pins() if p.id != gone])
+        self.set_quick_commands([c for c in self.quick_commands() if c != gone])
+
+    def _set_pins(self, pins: Sequence[host_commands.Pin]) -> None:
+        host_commands.set_pins(pins)
+        self.prefs[PINS_KEY] = host_commands.pins_data(pins)
+        for command_id in [c for c in self.host_actions if c.startswith(host_commands.PINNED)]:
+            self.removeAction(self.host_actions.pop(command_id))
+        made = {pin.id: self._host_action(pin.id) for pin in pins}
+        self.host_actions.update(made)
+        self._retranslate_host_actions(made)
 
     def details_parts(self) -> list[Part]:
         return [
@@ -1744,23 +1774,26 @@ class HostsTool(ListWorkspace):
     def _make_host_actions(self) -> dict[str, QAction]:
         made = {}
         for command in host_commands.COMMANDS:
-            if command.per_person:
-                continue
-            action = QAction(self)
-            if command.id in COMMAND_SHORTCUTS:
-                action.setShortcut(QKeySequence(COMMAND_SHORTCUTS[command.id]))
-            action.triggered.connect(lambda _c=False, c=command.id: self.run_on_selected(c))
-            made[command.id] = action
-        self.addActions(list(made.values()))
+            if not command.per_person:
+                made[command.id] = self._host_action(command.id)
+        made.update({pin.id: self._host_action(pin.id) for pin in host_commands.pins()})
         self._retranslate_host_actions(made)
         return made
+
+    def _host_action(self, command_id: str) -> QAction:
+        action = QAction(self)
+        if command_id in COMMAND_SHORTCUTS:
+            action.setShortcut(QKeySequence(COMMAND_SHORTCUTS[command_id]))
+        action.triggered.connect(lambda _c=False, c=command_id: self.run_on_selected(c))
+        self.addAction(action)
+        return action
 
     def _retranslate_host_actions(self, actions: dict[str, QAction] | None = None) -> None:
         for command_id, action in (actions or self.host_actions).items():
             command = host_commands.command(command_id)
-            action.setText(_(command.name).replace("&", "&&"))
-            action.setToolTip(_(command.description))
-            action.setStatusTip(_(command.description))
+            action.setText(quick.command_name(command).replace("&", "&&"))
+            action.setToolTip(quick.command_description(command))
+            action.setStatusTip(quick.command_description(command))
 
     def _update_host_actions(self) -> None:
         target = self.selected_target()
@@ -2343,3 +2376,8 @@ class HostsTool(ListWorkspace):
     def show_attention(self) -> None:
         if self._back_online is not None:
             self.table.select_ids([self._back_online])
+
+
+def _pin_id(name: str) -> str:
+    pin_id = host_commands.PINNED + name.casefold()
+    return "spooler" if name.casefold() == services.SPOOLER.casefold() else pin_id

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 19:57-0300\n"
+"POT-Creation-Date: 2026-12-01 20:06-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -342,6 +342,12 @@ msgstr ""
 msgid "&Paste"
 msgstr ""
 
+msgid "&Pin"
+msgstr ""
+
+msgid "&Pin…"
+msgstr ""
+
 msgid "&Port:"
 msgstr ""
 
@@ -535,6 +541,9 @@ msgstr ""
 msgid "&Type {n} to confirm. Once sent, it can't be stopped."
 msgstr ""
 
+msgid "&Unpin"
+msgstr ""
+
 msgid "&User name"
 msgstr ""
 
@@ -545,6 +554,9 @@ msgid "&View"
 msgstr ""
 
 msgid "&When:"
+msgstr ""
+
+msgid "&Word on the button:"
 msgstr ""
 
 msgid "(in the list)"
@@ -845,6 +857,10 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid "Another program…"
+msgstr ""
+
+#, python-brace-format
+msgid "Another quick command already uses “{word}”."
 msgstr ""
 
 msgid "Another terminal program"
@@ -2836,7 +2852,7 @@ msgid "No MAC address is known for {host}: read its PC facts once while it's on.
 msgstr ""
 
 #, python-brace-format
-msgid "No VNC server is installed as a service on {host}."
+msgid "No UltraVNC, TightVNC, TigerVNC or RealVNC service on {host}."
 msgstr ""
 
 msgid "No access: needs an admin account on this PC"
@@ -3185,6 +3201,9 @@ msgid "One host at a time: select just one to use it."
 msgstr ""
 
 msgid "One per user, named after the account."
+msgstr ""
+
+msgid "One word, nine letters at most, like the other buttons."
 msgstr ""
 
 msgid "Online"
@@ -3605,6 +3624,13 @@ msgstr ""
 
 #, python-brace-format
 msgid "Picked tags: {tags}"
+msgstr ""
+
+#, python-brace-format
+msgid "Pin {service}"
+msgstr ""
+
+msgid "Pinned to your quick commands"
 msgstr ""
 
 msgid "Port"
@@ -4093,8 +4119,8 @@ msgid "Restart a service…"
 msgstr ""
 
 msgid ""
-"Restart and Start ask first. CapyPanel never just stops a service: "
-"stopping the wrong one is how a PC breaks."
+"Restart and Start ask first. There's no Stop here: stopping the wrong "
+"service can break a PC."
 msgstr ""
 
 #, python-brace-format
@@ -4143,6 +4169,10 @@ msgstr ""
 msgid "Restart {service} on {host}?"
 msgstr ""
 
+#, python-brace-format
+msgid "Restart {service}…"
+msgstr ""
+
 msgid ""
 "Restart, Shut down, Log off and Disconnect can't be quick commands: they "
 "cut someone off."
@@ -4164,6 +4194,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "Restarts at {when}"
+msgstr ""
+
+#, python-brace-format
+msgid "Restarts the {service} service."
 msgstr ""
 
 msgid "Restart…"

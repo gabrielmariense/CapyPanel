@@ -198,7 +198,7 @@ class HostDetailsPanel(DetailsPanel):
         self.buttons = {}
         text = self.palette().color(QPalette.ColorRole.Text)
         amber = QColor(themes.status_color("attention"))
-        fixed, short = quick.fixed_labels(), quick.short_labels()
+        fixed = quick.fixed_labels()
         width, n = self._button_width(), len(shown.rows)
 
         every = _("Re&fresh {n} hosts").format(n=n).replace("&", "")
@@ -221,9 +221,9 @@ class HostDetailsPanel(DetailsPanel):
         picked: list[QToolButton] = []
         for command_id in shown.quick:
             command = host_commands.command(command_id)
-            name = _(command.name).rstrip("…")
+            name = quick.command_name(command).rstrip("…")
             color = amber if command.risky else text
-            button = self.word_button(command.icon, color, short[command_id], name,
+            button = self.word_button(command.icon, color, quick.short_label(command_id), name,
                                       risky=command.risky)  # fmt: skip
             if command_id in ON_SEVERAL:
                 button.setEnabled(shown.reachable)
@@ -273,7 +273,7 @@ class HostDetailsPanel(DetailsPanel):
         text = self.palette().color(QPalette.ColorRole.Text)
         amber = QColor(themes.status_color("attention"))
         reachable = bool(details.host.connect_address)
-        fixed, short = quick.fixed_labels(), quick.short_labels()
+        fixed = quick.fixed_labels()
         width = self._button_width()
 
         refresh = self.word_button("refresh", text, fixed["refresh"],
@@ -300,7 +300,7 @@ class HostDetailsPanel(DetailsPanel):
         picked: list[QToolButton] = []
         for command_id in details.quick:
             command = host_commands.command(command_id)
-            name = _(command.name)
+            name = quick.command_name(command)
             enabled = reachable
             if command.needs_user and nobody:
                 name = _("{command} (nobody signed in)").format(command=name.rstrip("…"))
@@ -308,7 +308,7 @@ class HostDetailsPanel(DetailsPanel):
             elif command_id == "user-folder" and who:
                 name = _("{command} ({user})").format(command=name, user=who)
             color = amber if command.risky else text
-            button = self.word_button(command.icon, color, short[command_id],
+            button = self.word_button(command.icon, color, quick.short_label(command_id),
                                       name.rstrip("…"), risky=command.risky)  # fmt: skip
             button.setEnabled(enabled)
             button.clicked.connect(lambda _c=False, c=command_id: self.command_clicked.emit(c))
@@ -324,7 +324,7 @@ class HostDetailsPanel(DetailsPanel):
         words = [word for key, word in fixed.items() if key not in menus]
         advance = self.fontMetrics().horizontalAdvance
         menu = max(advance(fixed[key]) for key in menus) + MENU_GAP + MENU_ICON + MENU_ROOM
-        return max(self.grid_width([*words, *quick.short_labels().values()]), menu)
+        return max(self.grid_width([*words, *quick.words()]), menu)
 
     def minimum_width(self) -> int:
         return self.grid_minimum(self._button_width())

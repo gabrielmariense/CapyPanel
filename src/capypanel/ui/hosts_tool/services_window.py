@@ -1,26 +1,33 @@
-from typing import TYPE_CHECKING, Any
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any, Protocol
 
-from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QColor, QPalette
+from PySide6.QtCore import QModelIndex, QPersistentModelIndex, QPoint, QRegularExpression, Qt
+from PySide6.QtGui import QColor, QPainter, QPalette, QRegularExpressionValidator
 from PySide6.QtWidgets import (
     QDialog,
+    QDialogButtonBox,
+    QFormLayout,
     QHBoxLayout,
     QHeaderView,
     QLineEdit,
     QMenu,
     QPushButton,
+    QStyle,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
     QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
 
+from capypanel.core.hosts.commands import WORD_MOST
 from capypanel.core.i18n import _, ngettext, pgettext
 from capypanel.core.remote import services
 from capypanel.core.remote.services import Service, StartType
 from capypanel.ui import checks as check_texts
-from capypanel.ui.dialogs import run_modal
+from capypanel.ui.dialogs import ok_cancel, run_modal
 from capypanel.ui.hosts_tool.command_windows import Question, ReadList, risky_button
-from capypanel.ui.icons import dot_icon
+from capypanel.ui.icons import dot_icon, tabler_icon
 from capypanel.ui.notes import escape, hint
 from capypanel.ui.themes import engine as themes
 
@@ -29,11 +36,79 @@ if TYPE_CHECKING:
 
 NAME, STATE, START, SHORT = range(4)
 SERVICE = Qt.ItemDataRole.UserRole
+PINNED = Qt.ItemDataRole.UserRole + 1
+PIN = 14
 MOST_NAMED = 8
 DOTS = {
     "running": "online", "stopped": "offline", "starting": "working", "stopping": "working",
     "continuing": "working", "pausing": "working", "paused": "attention",
 }  # fmt: skip
+
+
+class Pinning(Protocol):
+    def pinned_service(self, name: str) -> bool: ...
+
+    def quick_word_taken(self, word: str) -> bool: ...
+
+    def pin_service(self, name: str, display: str, word: str) -> None: ...
+
+    def unpin_service(self, name: str) -> None: ...
+
+
+class _PinAfter(QStyledItemDelegate):
+    def paint(
+        self,
+        painter: QPainter,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> None:
+        super().paint(painter, option, index)
+        if not index.data(PINNED):
+            return
+        shown = QStyleOptionViewItem(option)
+        self.initStyleOption(shown, index)
+        widget = shown.widget  # type: ignore[attr-defined]
+        style = widget.style() if widget is not None else None
+        if style is None:
+            return
+        text = style.subElementRect(QStyle.SubElement.SE_ItemViewItemText, shown, widget)
+        written = shown.fontMetrics.horizontalAdvance(shown.text)  # type: ignore[attr-defined]
+        left = text.left() + min(written, text.width() - PIN - 4) + 6
+        muted = shown.palette.color(QPalette.ColorRole.PlaceholderText)  # type: ignore[attr-defined]
+        top = text.top() + (text.height() - PIN) // 2
+        tabler_icon("pin", muted, PIN).paint(painter, left, top, PIN, PIN)
+
+
+class PinDialog(QDialog):
+    def __init__(self, parent: QWidget | None, service: Service,
+                 taken: Callable[[str], bool]) -> None:  # fmt: skip
+        super().__init__(parent)
+        self._taken = taken
+        self.setWindowTitle(_("Pin {service}").format(service=service.display))
+        self.word = QLineEdit(service.name if len(service.name) <= WORD_MOST else "")
+        self.word.setMaxLength(WORD_MOST)
+        self.word.setValidator(QRegularExpressionValidator(QRegularExpression(r"\S*"), self.word))
+        self.word.textChanged.connect(self._update)
+        self.clash = hint()
+        self.clash.setObjectName("warning")
+        self.buttons = ok_cancel(self, _("&Pin"))
+        form = QFormLayout()
+        form.addRow(_("&Word on the button:"), self.word)
+        layout = QVBoxLayout(self)
+        layout.addLayout(form)
+        layout.addWidget(hint(_("One word, nine letters at most, like the other buttons.")))
+        layout.addWidget(self.clash)
+        layout.addWidget(self.buttons)
+        self.setMinimumWidth(380)
+        self._update()
+
+    def _update(self) -> None:
+        word = self.word.text().strip()
+        taken = bool(word) and self._taken(word)
+        self.clash.setText(_("Another quick command already uses “{word}”.").format(word=word))
+        self.clash.setVisible(taken)
+        ok = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
+        ok.setEnabled(bool(word) and not taken)
 
 
 def state_text(state: str) -> str:
@@ -111,9 +186,10 @@ class ServicesDialog(ReadList):
     HELP_PLACE = "commands-open-a-pcs-folders-and-admin-tools"
 
     def __init__(self, parent: QWidget | None, runner: "Runner", target: "HostTarget",
-                 report: "Report", *, vnc: bool) -> None:  # fmt: skip
+                 report: "Report", *, vnc: bool,
+                 pinning: Pinning | None = None) -> None:  # fmt: skip
         super().__init__(parent, runner, target)
-        self._report, self._vnc = report, vnc
+        self._report, self._vnc, self._pinning = report, vnc, pinning
         self._services: list[Service] = []
         self._busy = ""
         self._reading = False
@@ -122,6 +198,7 @@ class ServicesDialog(ReadList):
         self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self._menu)
         self.table.itemSelectionChanged.connect(self._update)
+        self.table.setItemDelegateForColumn(NAME, _PinAfter(self.table))
         header = self.table.header()
         header.setStretchLastSection(False)
         header.setSectionResizeMode(NAME, QHeaderView.ResizeMode.Stretch)
@@ -133,19 +210,23 @@ class ServicesDialog(ReadList):
         self.restart_button = risky_button(_("R&estart…"))
         self.start_button = QPushButton(_("&Start…"))
         self.start_button.setAutoDefault(False)
+        self.pin_button = QPushButton(_("&Pin…"))
+        self.pin_button.setAutoDefault(False)
+        self.pin_button.setVisible(pinning is not None)
         self.restart_button.clicked.connect(self._restart)
         self.start_button.clicked.connect(self._start)
+        self.pin_button.clicked.connect(self._pin)
         top = QHBoxLayout()
         top.addWidget(self.search)
         top.addStretch(1)
         top.addWidget(self.summary)
         self.summary.setWordWrap(False)
         actions = QHBoxLayout()
-        for button in (self.restart_button, self.start_button, self.read_button):
+        for button in (self.restart_button, self.start_button, self.pin_button, self.read_button):
             actions.addWidget(button)
         actions.addStretch(1)
-        note = hint(_("Restart and Start ask first. CapyPanel never just stops a service: "
-                      "stopping the wrong one is how a PC breaks."))  # fmt: skip
+        note = hint(_("Restart and Start ask first. There's no Stop here: stopping the wrong "
+                      "service can break a PC."))  # fmt: skip
         bottom = QHBoxLayout()
         bottom.addWidget(self.help_button)
         bottom.addStretch(1)
@@ -192,8 +273,8 @@ class ServicesDialog(ReadList):
             for service in vnc:
                 self._row(service)
             if not vnc:
-                self._note(_("No VNC server is installed as a service on {host}.").format(
-                    host=self.target.name))  # fmt: skip
+                none = _("No UltraVNC, TightVNC, TigerVNC or RealVNC service on {host}.")
+                self._note(none.format(host=self.target.name))
             self._heading(_("All services"))
         for service in self._services:
             if not (self._vnc and service.vnc):
@@ -241,7 +322,10 @@ class ServicesDialog(ReadList):
             [service.display, state_text(service.state), start_text(service.start), service.name]
         )
         item.setData(NAME, SERVICE, self._services.index(service))
-        item.setToolTip(NAME, service.display)
+        pinned = self._pinned(service)
+        item.setData(NAME, PINNED, pinned)
+        mark = "\n" + _("Pinned to your quick commands") if pinned else ""
+        item.setToolTip(NAME, service.display + mark)
         dot = DOTS.get(service.state)
         if dot:
             item.setIcon(STATE, dot_icon(themes.status_color(dot)))
@@ -308,12 +392,17 @@ class ServicesDialog(ReadList):
         else:
             self.start_button.setToolTip("" if can_start else why)
         self.restart_button.setToolTip("" if can_restart else why)
+        pinned = picked is not None and self._pinned(picked)
+        self.pin_button.setText(_("&Unpin") if pinned else _("&Pin…"))
+        off = picked is not None and picked.start is StartType.DISABLED and not pinned
+        self.pin_button.setEnabled(picked is not None and not off)
+        self.pin_button.setToolTip(self.start_button.toolTip() if off else "")
 
     def _menu(self, where: QPoint) -> None:
         if self.picked() is None:
             return
         menu = QMenu(self)
-        for button in (self.restart_button, self.start_button):
+        for button in (self.restart_button, self.start_button, self.pin_button):
             action = menu.addAction(button.text())
             action.setEnabled(button.isEnabled())
             action.triggered.connect(button.click)
@@ -348,3 +437,21 @@ class ServicesDialog(ReadList):
         self._working(_("Starting {service}…").format(service=service.display))
         self.runner.start_service(self.target, self._report, service.name, service.display,
                                   then=self._after, parent=self)  # fmt: skip
+
+    def _pinned(self, service: Service) -> bool:
+        return self._pinning is not None and self._pinning.pinned_service(service.name)
+
+    def _pin(self) -> None:
+        service, pinning = self.picked(), self._pinning
+        if service is None or pinning is None:
+            return
+        if self._pinned(service):
+            pinning.unpin_service(service.name)
+        elif service.name.casefold() == services.SPOOLER.casefold():
+            pinning.pin_service(service.name, service.display, "")
+        else:
+            box = PinDialog(self, service, pinning.quick_word_taken)
+            if run_modal(box) != QDialog.DialogCode.Accepted:
+                return
+            pinning.pin_service(service.name, service.display, box.word.text().strip())
+        self.show_rows(self._services)

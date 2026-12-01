@@ -343,6 +343,12 @@ msgstr "&Senha:"
 msgid "&Paste"
 msgstr "C&olar"
 
+msgid "&Pin"
+msgstr "&Fixar"
+
+msgid "&Pin…"
+msgstr "Fi&xar…"
+
 msgid "&Port:"
 msgstr "&Porta:"
 
@@ -536,6 +542,9 @@ msgstr "&Tentar de novo"
 msgid "&Type {n} to confirm. Once sent, it can't be stopped."
 msgstr "Di&gite {n} para confirmar. Depois de enviado, não pode ser interrompido."
 
+msgid "&Unpin"
+msgstr "&Desafixar"
+
 msgid "&User name"
 msgstr "&Usuário"
 
@@ -547,6 +556,9 @@ msgstr "E&xibir"
 
 msgid "&When:"
 msgstr "&Quando:"
+
+msgid "&Word on the button:"
+msgstr "&Palavra no botão:"
 
 msgid "(in the list)"
 msgstr "(na lista)"
@@ -828,6 +840,10 @@ msgstr[1] "{n} outros CapyPanel desta pasta ainda estão abertos. Eles podem est
 
 msgid "Another program…"
 msgstr "Outro programa…"
+
+#, python-brace-format
+msgid "Another quick command already uses “{word}”."
+msgstr "Outro comando rápido já usa “{word}”."
 
 msgid "Another terminal program"
 msgstr "Outro programa de terminal"
@@ -2699,8 +2715,8 @@ msgid "No MAC address is known for {host}: read its PC facts once while it's on.
 msgstr "Nenhum endereço MAC conhecido para {host}: leia os dados do PC uma vez com ele ligado."
 
 #, python-brace-format
-msgid "No VNC server is installed as a service on {host}."
-msgstr "Nenhum servidor VNC está instalado como serviço em {host}."
+msgid "No UltraVNC, TightVNC, TigerVNC or RealVNC service on {host}."
+msgstr "Nenhum serviço do UltraVNC, TightVNC, TigerVNC ou RealVNC em {host}."
 
 msgid "No access: needs an admin account on this PC"
 msgstr "Sem acesso: precisa de uma conta de administrador neste PC"
@@ -3023,6 +3039,9 @@ msgstr "Um host por vez: selecione só um para usar."
 
 msgid "One per user, named after the account."
 msgstr "Um por usuário, com o nome da conta."
+
+msgid "One word, nine letters at most, like the other buttons."
+msgstr "Uma palavra, de no máximo nove letras, como nos outros botões."
 
 msgid "Online"
 msgstr "Online"
@@ -3411,6 +3430,13 @@ msgstr "Selecione hosts na lista primeiro"
 #, python-brace-format
 msgid "Picked tags: {tags}"
 msgstr "Tags escolhidas: {tags}"
+
+#, python-brace-format
+msgid "Pin {service}"
+msgstr "Fixar {service}"
+
+msgid "Pinned to your quick commands"
+msgstr "Fixado nos seus comandos rápidos"
 
 msgid "Port"
 msgstr "Porta"
@@ -3885,8 +3911,8 @@ msgstr "Reiniciar um serviço em {host}"
 msgid "Restart a service…"
 msgstr "Reiniciar um serviço…"
 
-msgid "Restart and Start ask first. CapyPanel never just stops a service: stopping the wrong one is how a PC breaks."
-msgstr "Reiniciar e Iniciar perguntam antes. O CapyPanel nunca só para um serviço: parar o serviço errado é como um PC quebra."
+msgid "Restart and Start ask first. There's no Stop here: stopping the wrong service can break a PC."
+msgstr "Reiniciar e Iniciar perguntam antes. Não há Parar aqui: parar o serviço errado pode quebrar um PC."
 
 #, python-brace-format
 msgid "Restart at {when}"
@@ -3934,6 +3960,10 @@ msgstr "Reiniciar {n} hosts…"
 msgid "Restart {service} on {host}?"
 msgstr "Reiniciar {service} em {host}?"
 
+#, python-brace-format
+msgid "Restart {service}…"
+msgstr "Reiniciar {service}…"
+
 msgid "Restart, Shut down, Log off and Disconnect can't be quick commands: they cut someone off."
 msgstr "Reiniciar, Desligar, Fazer logoff e Desconectar não podem ser comandos rápidos: eles interrompem alguém."
 
@@ -3954,6 +3984,10 @@ msgstr "Reinicia o Windows, agora ou depois de um tempo, com uma mensagem."
 #, python-brace-format
 msgid "Restarts at {when}"
 msgstr "Reinicia às {when}"
+
+#, python-brace-format
+msgid "Restarts the {service} service."
+msgstr "Reinicia o serviço {service}."
 
 msgid "Restart…"
 msgstr "Reiniciar…"

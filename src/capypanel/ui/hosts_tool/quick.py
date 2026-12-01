@@ -1,6 +1,8 @@
 """One short word, nine letters at most in any language."""
 
-from capypanel.core.i18n import pgettext
+from capypanel.core.hosts import commands as host_commands
+from capypanel.core.hosts.commands import HostCommand
+from capypanel.core.i18n import _, pgettext
 
 
 def fixed_labels() -> dict[str, str]:
@@ -30,3 +32,24 @@ def short_labels() -> dict[str, str]:
         "printers": pgettext("button", "Queues"),
         "spooler": pgettext("button", "Spooler"),
     }
+
+
+def short_label(command_id: str) -> str:
+    pin = host_commands.pin_of(command_id)
+    return pin.word if pin is not None else short_labels()[command_id]
+
+
+def words() -> list[str]:
+    return [*short_labels().values(), *(pin.word for pin in host_commands.pins())]
+
+
+def command_name(command: HostCommand) -> str:
+    if command.service:
+        return _(command.name).format(service=command.service)
+    return _(command.name)
+
+
+def command_description(command: HostCommand) -> str:
+    if command.service:
+        return _(command.description).format(service=command.service)
+    return _(command.description)

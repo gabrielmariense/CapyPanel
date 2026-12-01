@@ -53,7 +53,7 @@ from capypanel.ui import help_links, spacing
 from capypanel.ui.connect import Request
 from capypanel.ui.dialogs import kept_size, run_modal
 from capypanel.ui.hosts_tool import command_windows as windows
-from capypanel.ui.hosts_tool import drive_windows
+from capypanel.ui.hosts_tool import drive_windows, quick
 from capypanel.ui.hosts_tool.details import HostDetailsPanel
 from capypanel.ui.hosts_tool.host_state import Facts
 from capypanel.ui.hosts_tool.runner import (
@@ -171,9 +171,9 @@ class Results(HostDetailsPanel):
         elif command.id in LISTS:
             self._listed(layout, shown)
         else:
-            self.section(layout, _(command.name).rstrip("…"))
+            self.section(layout, quick.command_name(command).rstrip("…"))
             if shown.outcome is None:
-                layout.addWidget(self.muted(_(command.description)))
+                layout.addWidget(self.muted(quick.command_description(command)))
             self._outcome(layout, shown.outcome)
 
     def _listed(self, layout: QVBoxLayout, shown: Shown) -> None:
@@ -321,7 +321,7 @@ class CommandRow(QFrame):
         self.run = QPushButton(_("&Run"))
         self.run.setObjectName("risky" if command.risky else "")
         self.run.clicked.connect(lambda: window.run(command))
-        self.about = QLabel(_(command.description))
+        self.about = QLabel(quick.command_description(command))
         self.about.setObjectName("hint")
         self.about.setWordWrap(True)
         grid = QGridLayout(self)
@@ -334,7 +334,7 @@ class CommandRow(QFrame):
         grid.addWidget(self.about, 1, 1, 1, 3)
         grid.setColumnStretch(1, 1)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
-        self.set_name(_(command.name))
+        self.set_name(quick.command_name(command))
         self.set_picked(False)
 
     def restyle(self) -> None:

@@ -348,6 +348,10 @@ class Runner(QObject):
             if session is not None:
                 self._session_action(command_id, target, report, session)
             return
+        pin = host_commands.pin_of(command_id)
+        if pin is not None:
+            self.restart_service(target, report, pin.name, pin.display, then=lambda _ran: None)
+            return
         handler[command_id](target, report)
 
     def _window(self) -> QWidget:
@@ -657,7 +661,8 @@ class Runner(QObject):
         from capypanel.ui.hosts_tool.services_window import ServicesDialog
 
         vnc = self._tool.connects_by_vnc(target)
-        run_modal(ServicesDialog(self._window(), self, target, report, vnc=vnc))
+        dialog = ServicesDialog(self._window(), self, target, report, vnc=vnc, pinning=self._tool)
+        run_modal(dialog)
 
     def restart_service(
         self,

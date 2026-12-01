@@ -6,7 +6,8 @@ from typing import Any
 import pytest
 from capywindow import CapyWindow
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QDialog
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QMenu
 
 from capypanel.core import settings
 from capypanel.core.hosts import commands as host_commands
@@ -20,7 +21,7 @@ from capypanel.ui.hosts_tool import tool as tool_ui
 from capypanel.ui.hosts_tool.command_windows import Question
 from capypanel.ui.hosts_tool.history_part import what_text
 from capypanel.ui.hosts_tool.runner import HostTarget
-from capypanel.ui.hosts_tool.services_window import ServicesDialog
+from capypanel.ui.hosts_tool.services_window import PinDialog, ServicesDialog
 
 ACCEPT = QDialog.DialogCode.Accepted
 SPOOLER = Service("Spooler", "Print Spooler", "running", StartType.AUTOMATIC)
@@ -148,7 +149,8 @@ def test_another_host_has_no_parts_and_a_missing_vnc_server_is_said(
     assert _rows(_open(window, vnc=False))[0] == "Background Intelligent Transfer Service"
     monkeypatch.setattr(services, "read_services", lambda *_a: [SPOOLER])
     assert _rows(_open(window, vnc=True)) == [
-        "VNC SERVER, FOR CONNECTING TO PC-1", "No VNC server is installed as a service on PC-1.",
+        "VNC SERVER, FOR CONNECTING TO PC-1",
+        "No UltraVNC, TightVNC, TigerVNC or RealVNC service on PC-1.",
         "ALL SERVICES", "Print Spooler",
     ]  # fmt: skip
 
@@ -276,3 +278,137 @@ def test_the_window_opens_from_the_command_on_the_hosts_own_connection_kind(
     window.hosts.runner.run("restart-service", _target(window), window.hosts.show_outcome)
     _settle(window)
     assert opened == [True]
+
+
+def _pinning(win: CapyWindow) -> ServicesDialog:
+    return ServicesDialog(None, win.hosts.runner, _target(win), win.hosts.show_outcome,
+                          vnc=False, pinning=win.hosts)  # fmt: skip
+
+
+def _host_menu(win: CapyWindow) -> list[str]:
+    menu = QMenu()
+    win.hosts.fill_item_menu(menu, win.hosts.selected_items())
+    return [a.text() for a in menu.actions() if a.text()]
+
+
+def test_a_pin_asks_for_its_word_and_becomes_a_quick_command(
+    window: CapyWindow, pc: list[Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    words: list[str] = []
+
+    def answer(dialog: QDialog) -> int:
+        if isinstance(dialog, PinDialog):
+            words.append(dialog.word.text())
+            ok = dialog.buttons.button(QDialogButtonBox.StandardButton.Ok)
+            dialog.word.setText("Folder")
+            assert not ok.isEnabled() and not dialog.clash.isHidden()
+            dialog.word.setText("Updates")
+            assert ok.isEnabled() and dialog.clash.isHidden()
+        return ACCEPT
+
+    monkeypatch.setattr(services_window, "run_modal", answer)
+    window.hosts.set_quick_commands(["user-folder"])
+    dialog = _pinning(window)
+    _settle(window)
+    _pick(dialog, "wuauserv")
+    assert dialog.pin_button.text() == "&Pin…"
+    dialog.pin_button.click()
+    assert words == ["wuauserv"]
+    pin_id = "service:wuauserv"
+    assert window.hosts.prefs["pinned_services"] == [
+        {"name": "wuauserv", "display": "Windows Update", "word": "Updates"}
+    ]
+    assert window.hosts.quick_commands() == ("user-folder", pin_id)
+    assert dialog.pin_button.text() == "&Unpin" and dialog.picked() == FOUND[4]
+    row = next(i for i in dialog._items() if i.text(3) == "wuauserv")  # noqa: SLF001
+    assert row.data(0, services_window.PINNED) is True
+    assert row.toolTip(0) == "Windows Update\nPinned to your quick commands"
+    button = window.hosts.details.buttons[f"quick:{pin_id}"]
+    assert button.text() == "Updates" and button.toolTip() == "Restart Windows Update"
+    assert "Restart Windows Update…" in _host_menu(window)
+    admin = [c.id for c in host_commands.in_group(host_commands.Group.ADMIN)]
+    assert admin[-2:] == ["restart-service", pin_id]
+    dialog.pin_button.click()
+    assert window.hosts.prefs["pinned_services"] == []
+    assert window.hosts.quick_commands() == ("user-folder",)
+    assert pin_id not in window.hosts.host_actions
+
+
+def test_a_long_short_name_leaves_the_word_empty_and_pin_off(
+    window: CapyWindow, qapp: QApplication
+) -> None:
+    box = PinDialog(None, FOUND[0], lambda _word: False)
+    assert box.word.text() == "BITS"
+    box = PinDialog(None, FOUND[3], lambda _word: False)
+    ok = box.buttons.button(QDialogButtonBox.StandardButton.Ok)
+    assert box.word.text() == "" and not ok.isEnabled()
+    QTest.keyClicks(box.word, "two words")
+    assert box.word.text() == "twowords"
+
+
+def test_the_print_spooler_pins_as_the_built_in_command(
+    window: CapyWindow, pc: list[Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(services_window, "run_modal", lambda _d: pytest.fail("no word window"))
+    window.hosts.set_quick_commands([])
+    dialog = _pinning(window)
+    _settle(window)
+    _pick(dialog, "Spooler")
+    dialog.pin_button.click()
+    assert window.hosts.quick_commands() == ("spooler",)
+    assert window.hosts.prefs.get("pinned_services", []) == []
+    dialog.pin_button.click()
+    assert window.hosts.quick_commands() == ()
+
+
+def test_a_pinned_service_asks_then_restarts_and_its_pins_load_at_start(
+    window: CapyWindow, pc: list[Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    window.hosts.pin_service("tvnserver", "TightVNC Server", "TightVNC")
+    asked = _asked(monkeypatch)
+    window.hosts.runner.run("service:tvnserver", _target(window), window.hosts.show_outcome)
+    _settle(window)
+    assert asked[0].heading.text() == "<b>Restart TightVNC Server on PC-1?</b>"
+    assert "loses the connection" in asked[0].text.text()
+    assert pc == [("restart", "192.0.2.1", "tvnserver", {"dependents": True})]
+    assert window.hosts._history[-1].service == "TightVNC Server"  # noqa: SLF001
+    kept = window.hosts.prefs["pinned_services"]
+    host_commands.set_pins(())
+    assert host_commands.pins_from(kept) == (
+        host_commands.Pin("tvnserver", "TightVNC Server", "TightVNC"),
+    )
+
+
+def test_the_chooser_lists_pins_under_admin_tools_and_an_untick_keeps_them_listed(
+    window: CapyWindow,
+) -> None:
+    from capypanel.ui.hosts_tool.quick_chooser import ID, QuickChooser
+
+    window.hosts.pin_service("wuauserv", "Windows Update", "Updates")
+    chooser = QuickChooser(window.hosts.quick_commands(), {})
+    chooser.changed.connect(window.hosts.set_quick_commands)
+    rows = [chooser.table.topLevelItem(i) for i in range(chooser.table.topLevelItemCount())]
+    pinned = next(r for r in rows if r is not None and r.data(0, ID) == "service:wuauserv")
+    assert (pinned.text(0), pinned.text(1)) == ("Restart Windows Update…", "Updates")
+    assert chooser.count.text().startswith("5 of 16 ticked")
+    pinned.setCheckState(0, Qt.CheckState.Unchecked)
+    assert "service:wuauserv" not in window.hosts.quick_commands()
+    pinned.setCheckState(0, Qt.CheckState.Checked)
+    assert "service:wuauserv" in window.hosts.quick_commands()
+
+
+def test_kept_pins_skip_damaged_entries_and_sit_after_services() -> None:
+    kept = [
+        {"name": "wuauserv", "display": "Windows Update", "word": "Updates and more"},
+        {"name": "WUAUSERV", "display": "Twice", "word": "Again"},
+        {"name": "", "display": "No name", "word": "Empty"}, "junk", {"name": 3},
+    ]  # fmt: skip
+    pins = host_commands.pins_from(kept)
+    assert pins == (host_commands.Pin("wuauserv", "Windows Update", "Updates a"),)
+    host_commands.set_pins(pins)
+    assert host_commands.quick_from(["printers", "service:wuauserv", "services", "status"]) == (
+        "status", "services", "service:wuauserv", "printers",
+    )  # fmt: skip
+    assert host_commands.command("service:wuauserv").service == "Windows Update"
+    with pytest.raises(KeyError):
+        host_commands.command("service:gone")

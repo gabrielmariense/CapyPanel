@@ -5,6 +5,7 @@ import pytest
 from fake_credman import FakeCredentialManager
 
 from capypanel.core import credstore
+from capypanel.core.hosts import commands as host_commands
 
 # Set here, not with monkeypatch: a test undoing its patches can't bring back the real prefix.
 credstore.PREFIX = "CapyPanelTest/"
@@ -21,3 +22,9 @@ def own_app_data(monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempP
 def own_credentials() -> None:
     """An in-memory Credential Manager per test: the suite never touches anyone's real passwords."""
     credstore._advapi32 = cast(ctypes.WinDLL, FakeCredentialManager())
+
+
+@pytest.fixture(autouse=True)
+def no_pins_left(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pinned services live in the module, as one admin's: none carry over to the next test."""
+    monkeypatch.setattr(host_commands, "_pins", ())

@@ -15,7 +15,13 @@ from PySide6.QtWidgets import (
 )
 
 from capypanel.core.hosts import commands as host_commands
-from capypanel.core.hosts.commands import CAN_BE_QUICK, GROUP_NAMES, QUICK, quick_from
+from capypanel.core.hosts.commands import (
+    CAN_BE_QUICK,
+    GROUP_NAMES,
+    QUICK,
+    can_be_quick,
+    quick_from,
+)
 from capypanel.core.i18n import _, ngettext
 from capypanel.ui.hosts import confirm
 from capypanel.ui.hosts_tool import quick
@@ -111,7 +117,7 @@ class QuickChooser(QWidget):
         self._filling = True
         self.table.clear()
         for group in host_commands.Group:
-            ids = [c.id for c in host_commands.in_group(group) if c.id in CAN_BE_QUICK]
+            ids = [c.id for c in host_commands.in_group(group) if can_be_quick(c.id)]
             if ids:
                 self._heading(_(GROUP_NAMES[group]))
                 for command_id in ids:
@@ -131,7 +137,7 @@ class QuickChooser(QWidget):
 
     def _row(self, command_id: str, *, ticked: bool) -> None:
         command = host_commands.command(command_id)
-        row = QTreeWidgetItem([_(command.name), quick.short_labels()[command_id]])
+        row = QTreeWidgetItem([quick.command_name(command), quick.short_label(command_id)])
         row.setData(0, ID, command_id)
         row.setData(0, SHORTCUT, self._shortcuts.get(command_id, ""))
         row.setFlags(row.flags() | Qt.ItemFlag.ItemIsUserCheckable)
@@ -141,7 +147,7 @@ class QuickChooser(QWidget):
         row.setIcon(0, tabler_icon(command.icon, color, ICON))
         if command.risky:
             row.setForeground(0, color)
-        row.setToolTip(0, _(command.description))
+        row.setToolTip(0, quick.command_description(command))
         self.table.addTopLevelItem(row)
 
     def _ticked(self, row: QTreeWidgetItem, _column: int) -> None:
@@ -172,7 +178,7 @@ class QuickChooser(QWidget):
 
     def _update(self) -> None:
         self.restore.setEnabled(self._picked != list(QUICK))
-        ticked, total = len(self._picked), len(CAN_BE_QUICK)
+        ticked, total = len(self._picked), len(CAN_BE_QUICK) + len(host_commands.pins())
         rows = -(-ticked // COLUMNS)
         text = _("{n} of {total} ticked").format(n=ticked, total=total)
         if rows:
