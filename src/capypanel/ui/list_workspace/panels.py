@@ -640,6 +640,7 @@ class ItemTable(QTreeWidget):
     FIXED: frozenset[str] = frozenset()
     GIVES_WAY: tuple[int, int] | None = None
     columns_changed = Signal()
+    room_changed = Signal()
 
     def __init__(self) -> None:
         super().__init__()
@@ -880,7 +881,30 @@ class ItemTable(QTreeWidget):
             width = header.sectionSizeHint(index)
             header.setSortIndicatorShown(True)
         # Windows' header draws a little wider than Qt measures: 6 px keep the last letter.
-        return width + 6
+        width += 6
+        if self.GIVES_WAY is not None and index == self.GIVES_WAY[1]:
+            width = max([width, *(self._cell_width(index, t) for t in self.longest_texts(index))])
+        return width
+
+    def least_room(self) -> int:
+        if self.GIVES_WAY is None or self.isColumnHidden(self.GIVES_WAY[1]):
+            return 0
+        gives, keeps = self.GIVES_WAY
+        header = self.header()
+        width = 0
+        for visual in range(header.visualIndex(keeps) + 1):
+            column = header.logicalIndex(visual)
+            if header.isSectionHidden(column):
+                continue
+            least = self.minimum_width(column)
+            own = max(self._widths.get(self.COLUMNS[column], header.sectionSize(column)), least)
+            width += least if column == gives else own
+        bar = self.verticalScrollBar()
+        if self.isVisible() and self.viewport().width() > 0:
+            frame = self.width() - self.viewport().width() - (bar.width() if bar.isVisible() else 0)
+        else:
+            frame = 2 * self.frameWidth() + 8
+        return width + frame + bar.sizeHint().width()
 
     def widths(self) -> dict[str, int]:
         return dict(self._widths)
@@ -906,9 +930,10 @@ class ItemTable(QTreeWidget):
             known = column in self.EMPTY or bool(self.longest_texts(column))
             if key not in self._widths and (self.topLevelItemCount() or known):
                 self._widths[key] = self._first_width(column)
-            header.resizeSection(column, self._widths.get(key, self.minimum_width(column)))
+            header.resizeSection(column, max(self._widths.get(key, 0), self.minimum_width(column)))
         self._sizing = False
         self._fill_last_column()
+        self.room_changed.emit()
 
     def _first_width(self, column: int) -> int:
         width = self._content_width(column)
@@ -978,6 +1003,7 @@ class ItemTable(QTreeWidget):
             self.header().resizeSection(index, wanted)
             self._sizing = False
         self._fill_last_column()
+        self.room_changed.emit()
 
     def natural_width(self) -> int:
         shown, header = self._shown(), self.header()

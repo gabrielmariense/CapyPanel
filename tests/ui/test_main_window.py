@@ -262,12 +262,17 @@ def test_a_narrow_window_narrows_address_cut_in_the_middle_and_keeps_status_whol
     qapp: QApplication,
 ) -> None:
     table = _table(qapp, _hosts(("Reception 01", "reception-01.ward.example.com")))
-    table.set_widths({"computer": 120, "address": 260, "status": 150})
-    _fit_view(qapp, table, 120 + 120 + 150)
-    assert table.columnWidth(table.STATUS) == 150
+    status = table.minimum_width(table.STATUS)
+    words = table.longest_texts(table.STATUS)
+    assert status >= max(table._cell_width(table.STATUS, t) for t in words)  # noqa: SLF001
+    table.set_widths({"computer": 120, "address": 260, "status": 40})
+    assert table.columnWidth(table.STATUS) == status
+    _fit_view(qapp, table, 120 + 120 + status)
+    assert table.columnWidth(table.STATUS) == status
     assert table.columnWidth(table.ADDRESS) == 120
-    _fit_view(qapp, table, 120 + 20 + 150)
+    _fit_view(qapp, table, 120 + 20 + status)
     assert table.columnWidth(table.ADDRESS) == table.minimum_width(table.ADDRESS)
+    assert table.least_room() >= 120 + table.minimum_width(table.ADDRESS) + status
     _fit_view(qapp, table, 900)
     assert table.columnWidth(table.ADDRESS) == 260 and table.widths()["address"] == 260
     option, delegate = QStyleOptionViewItem(), table.itemDelegate()
@@ -288,6 +293,18 @@ def test_column_widths_belong_to_the_user(
     window.hosts.open_list(other)
     window.hosts.nav.select_group(next(g.id for g in window.hosts.document.hosts.groups))  # type: ignore[union-attr]
     assert table.columnWidth(0) == 300
+    window.close()
+
+
+def test_the_table_pane_never_gets_narrower_than_name_least_address_and_status(
+    window: CapyWindow, office: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    window.hosts.open_list(office)
+    table, pane = window.hosts.table, window.hosts.items_pane
+    least = table.least_room()
+    assert least > 0 and pane.minimumWidth() >= least
+    _drag(monkeypatch, table, 0, 300)
+    assert table.least_room() > least and pane.minimumWidth() == table.least_room()
     window.close()
     reopened = CapyWindow(window.paths, dict(window.prefs))
     assert reopened.hosts.table.widths()["computer"] == 300
@@ -408,9 +425,9 @@ def test_right_click_menus_dont_pile_up(
 
 def test_only_the_sorted_column_keeps_room_for_the_sort_arrow(qapp: QApplication) -> None:
     table = _table(qapp, _hosts(("PC 1", "10.0.0.1")))
-    unsorted = table.minimum_width(table.STATUS)
-    table.sortByColumn(table.STATUS, Qt.SortOrder.AscendingOrder)
-    assert table.minimum_width(table.STATUS) > unsorted
+    unsorted = table.minimum_width(table.USER)
+    table.sortByColumn(table.USER, Qt.SortOrder.AscendingOrder)
+    assert table.minimum_width(table.USER) > unsorted
     table.close()
 
 

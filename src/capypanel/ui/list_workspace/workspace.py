@@ -172,6 +172,7 @@ class ListWorkspace(Tool):
         self.table.itemSelectionChanged.connect(self._selection_changed)
         self.table.customContextMenuRequested.connect(self._item_menu)
         self.table.columns_changed.connect(self._save_columns)
+        self.table.room_changed.connect(self._items_least)
         self.table.columns_changed.connect(self._columns_shown)
         self.table.itemDoubleClicked.connect(lambda *_args: self.activate_selected())
 
@@ -355,6 +356,12 @@ class ListWorkspace(Tool):
         ):
             pane.setMinimumWidth(round(width * self._scale()))
         self.details.setMinimumWidth(max(self.details.minimumWidth(), self.details.minimum_width()))
+        self._items_least()
+
+    def _items_least(self) -> None:
+        least = max(round(self.PANES_MINIMUM[1] * self._scale()), self.table.least_room())
+        if self.items_pane.minimumWidth() != least:
+            self.items_pane.setMinimumWidth(least)
 
     def _default_pane_sizes(self, total: int) -> None:
         groups, details = (round(w * self._scale()) for w in self.PANES_DEFAULT)
