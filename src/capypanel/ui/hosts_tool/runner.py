@@ -472,7 +472,7 @@ class Runner(QObject):
 
     def _send(self, target: HostTarget, report: Report, to: Sequence[Session], text: str) -> None:
         names = ", ".join(bold(person(s)) for s in to)
-        title = _("Message from {user}").format(user=_sender())
+        title = _("Message from {user}").format(user=sender())
 
         def send(account: Account | None) -> None:
             for session in to:
@@ -852,7 +852,7 @@ class Runner(QObject):
         run_modal(dialog)
 
 
-def _sender() -> str:
+def sender() -> str:
     try:
         return getpass.getuser()
     except (OSError, KeyError):

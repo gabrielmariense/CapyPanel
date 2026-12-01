@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 20:12-0300\n"
+"POT-Creation-Date: 2026-12-01 20:17-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -455,6 +455,12 @@ msgstr ""
 
 msgid "&Send"
 msgstr ""
+
+#, python-brace-format
+msgid "&Send to {n} host"
+msgid_plural "&Send to {n} hosts"
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "&Serial number:"
 msgstr ""
@@ -2523,6 +2529,11 @@ msgstr ""
 msgid "It pops up on their screen on {host} until they click OK."
 msgstr ""
 
+msgid ""
+"It reaches only the people signed in now. A PC with nobody signed in gets"
+" nothing, and the message isn't kept for later."
+msgstr ""
+
 #, python-brace-format
 msgid "It restarted at {at} and answered again at {now}. Click to show it."
 msgstr ""
@@ -2755,6 +2766,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "Message sent to {names} on {host}."
+msgstr ""
+
+#, python-brace-format
+msgid "Message sent to {n} of {total}."
 msgstr ""
 
 #, python-brace-format
@@ -3001,6 +3016,9 @@ msgid "No: MAC not read"
 msgstr ""
 
 msgid "No: another subnet"
+msgstr ""
+
+msgid "Nobody signed in"
 msgstr ""
 
 msgid "None"
@@ -4445,8 +4463,15 @@ msgstr ""
 msgid "Selected printers"
 msgstr ""
 
+msgid "Send a message"
+msgstr ""
+
 #, python-brace-format
 msgid "Send a message to {host}"
+msgstr ""
+
+#, python-brace-format
+msgid "Send a message to {n} hosts…"
 msgstr ""
 
 #, python-brace-format
@@ -4462,6 +4487,10 @@ msgid ""
 msgstr ""
 
 msgid "Sent doesn't mean it's on: CapyPanel says when the PC answers."
+msgstr ""
+
+#, python-brace-format
+msgid "Sent to {people}"
 msgstr ""
 
 msgid "Separate windows"
@@ -6749,6 +6778,12 @@ msgstr[1] ""
 #, python-brace-format
 msgid "{n} group"
 msgid_plural "{n} groups"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{n} had nobody signed in"
+msgid_plural "{n} had nobody signed in"
 msgstr[0] ""
 msgstr[1] ""
 

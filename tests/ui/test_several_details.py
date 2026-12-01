@@ -150,13 +150,17 @@ def test_the_grid_runs_the_menu_s_commands_on_the_selected_hosts(
     assert share.toolTip().endswith("Opens a window on each host, the first 10.")
     assert not folder.isEnabled()
     assert folder.toolTip().endswith("One host at a time: select just one to use it.")
-    assert not buttons["quick:message"].isEnabled()
+    assert buttons["quick:message"].isEnabled()
     share.click()
     assert ran[-1][0] == "c-share" and len(ran[-1][1]) == 4
+    buttons["quick:message"].click()
+    assert ran[-1][0] == "message" and len(ran[-1][1]) == 4
 
     details.users_menu.aboutToShow.emit()
-    assert [a.text() for a in details.users_menu.actions()] == ["Log off everyone on 4 hosts…"]
-    details.users_menu.actions()[0].trigger()
+    assert [a.text() for a in details.users_menu.actions()] == [
+        "Send a message to 4 hosts…", "Log off everyone on 4 hosts…",
+    ]  # fmt: skip
+    details.users_menu.actions()[1].trigger()
     assert ran[-1][0] == "log-off"
     details.power_menu.aboutToShow.emit()
     assert [a.text() for a in details.power_menu.actions()] == [

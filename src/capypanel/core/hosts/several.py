@@ -13,7 +13,15 @@ log = logging.getLogger(__name__)
 TYPED_FROM = 10
 SEVERAL_DELAY = 5 * 60
 OPEN_TOOLS = ("c-share", "startup", "path", "computer-management", "event-viewer", "services")
-ON_SEVERAL = (*OPEN_TOOLS, "log-off", "spooler", "restart", "shut-down", "cancel-restart")
+ON_SEVERAL = (
+    *OPEN_TOOLS,
+    "message",
+    "log-off",
+    "spooler",
+    "restart",
+    "shut-down",
+    "cancel-restart",
+)
 
 
 class Place(IntEnum):

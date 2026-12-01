@@ -457,6 +457,12 @@ msgstr "&Histórico de rolagem"
 msgid "&Send"
 msgstr "&Enviar"
 
+#, python-brace-format
+msgid "&Send to {n} host"
+msgid_plural "&Send to {n} hosts"
+msgstr[0] "&Enviar para {n} host"
+msgstr[1] "&Enviar para {n} hosts"
+
 msgid "&Serial number:"
 msgstr "Nº de &série:"
 
@@ -2401,6 +2407,9 @@ msgstr "Ela pode ser executada como um comando."
 msgid "It pops up on their screen on {host} until they click OK."
 msgstr "Ela aparece na tela deles em {host} até clicarem em OK."
 
+msgid "It reaches only the people signed in now. A PC with nobody signed in gets nothing, and the message isn't kept for later."
+msgstr "Chega só a quem está conectado agora. Um PC sem ninguém conectado não recebe nada, e a mensagem não fica guardada para depois."
+
 #, python-brace-format
 msgid "It restarted at {at} and answered again at {now}. Click to show it."
 msgstr "Ele reiniciou às {at} e respondeu de novo às {now}. Clique para mostrá-lo."
@@ -2619,6 +2628,10 @@ msgstr "Mensagem de {user}"
 #, python-brace-format
 msgid "Message sent to {names} on {host}."
 msgstr "Mensagem enviada para {names} em {host}."
+
+#, python-brace-format
+msgid "Message sent to {n} of {total}."
+msgstr "Mensagem enviada para {n} de {total}."
 
 #, python-brace-format
 msgctxt "history"
@@ -2861,6 +2874,9 @@ msgstr "Não: MAC não lido"
 
 msgid "No: another subnet"
 msgstr "Não: outra sub-rede"
+
+msgid "Nobody signed in"
+msgstr "Ninguém conectado"
 
 msgid "None"
 msgstr "Nenhuma"
@@ -4232,9 +4248,16 @@ msgstr "Hosts selecionados"
 msgid "Selected printers"
 msgstr "Impressoras selecionadas"
 
+msgid "Send a message"
+msgstr "Enviar uma mensagem"
+
 #, python-brace-format
 msgid "Send a message to {host}"
 msgstr "Enviar uma mensagem para {host}"
+
+#, python-brace-format
+msgid "Send a message to {n} hosts…"
+msgstr "Enviar uma mensagem para {n} hosts…"
 
 #, python-brace-format
 msgid "Send a message to {user}…"
@@ -4248,6 +4271,10 @@ msgstr "Envia o sinal que liga um PC desligado. Nada é instalado ou executado n
 
 msgid "Sent doesn't mean it's on: CapyPanel says when the PC answers."
 msgstr "Enviado não quer dizer que ligou: o CapyPanel avisa quando o PC responder."
+
+#, python-brace-format
+msgid "Sent to {people}"
+msgstr "Enviada para {people}"
 
 msgid "Separate windows"
 msgstr "Janelas separadas"
@@ -6365,6 +6392,12 @@ msgid "{n} group"
 msgid_plural "{n} groups"
 msgstr[0] "{n} grupo"
 msgstr[1] "{n} grupos"
+
+#, python-brace-format
+msgid "{n} had nobody signed in"
+msgid_plural "{n} had nobody signed in"
+msgstr[0] "{n} sem ninguém conectado"
+msgstr[1] "{n} sem ninguém conectado"
 
 #, python-brace-format
 msgid "{n} had nothing waiting"

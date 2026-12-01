@@ -44,7 +44,15 @@ from capypanel.ui.hosts_tool.command_windows import (
     risky_button,
     where_text,
 )
-from capypanel.ui.hosts_tool.runner import RETRY_REASONS, HostTarget, Recorded, reason_text
+from capypanel.ui.hosts_tool.runner import (
+    RETRY_REASONS,
+    HostTarget,
+    Recorded,
+    person,
+    reason_text,
+    recipients,
+    sender,
+)
 from capypanel.ui.notes import escape, hint
 from capypanel.ui.tables import fit_menu
 
@@ -244,6 +252,7 @@ class SeveralDialog(QDialog):
         self._running: Work | None = None
         self._asked = datetime.now(UTC)
         self._sent_delay = 0
+        self._text = ""
 
         self.setWindowTitle(self._title())
         self.where = QLabel()
@@ -291,6 +300,12 @@ class SeveralDialog(QDialog):
             options.addRow(message_label, self.box)
             self.when.currentIndexChanged.connect(self._delay_changed)
             self.box.textChanged.connect(self._message_edited)
+        elif command_id == "message":
+            message_label = QLabel(_("&Message:"))
+            message_label.setBuddy(self.box)
+            self.box.setFixedHeight(72)
+            options.addRow(message_label, self.box)
+            self.box.textChanged.connect(self._update)
         self.note = hint()
         self.wake_line = hint()
         self.typed_label = QLabel()
@@ -335,7 +350,7 @@ class SeveralDialog(QDialog):
         self._delay_changed()
         self.resize(820, 520)
         self._fill()
-        self.cancel.setFocus()
+        (self.box if command_id == "message" else self.cancel).setFocus()
         self._read()
 
     def _button(self, text: str, slot: Callable[[], None]) -> QPushButton:
@@ -352,6 +367,7 @@ class SeveralDialog(QDialog):
             "cancel-restart": _("Cancel pending restarts"),
             "log-off": _("Log off"),
             "spooler": _("Restart Print Spooler"),
+            "message": _("Send a message"),
         }[self.command_id]
 
     def delay(self) -> int:
@@ -359,7 +375,9 @@ class SeveralDialog(QDialog):
         return int(data) if data is not None else 0
 
     def message(self) -> str:
-        return self.box.toPlainText().strip()[:MAX_MESSAGE] if self.delay() else ""
+        if self.delay() or self.command_id == "message":
+            return self.box.toPlainText().strip()[:MAX_MESSAGE]
+        return ""
 
     def _restarts(self) -> bool:
         return self.command_id == "restart"
@@ -614,11 +632,13 @@ class SeveralDialog(QDialog):
         typed_text = _("&Type {n} to confirm. Once sent, it can't be stopped.")
         self.typed_label.setText(typed_text.format(n=n))
         matches = not typed or self.typed.text().strip() == str(n)
+        written = self.command_id != "message" or bool(self.message())
         self.action.setText(self._action_text(n))
-        self.action.setEnabled(n > 0 and matches and not running)
+        self.action.setEnabled(n > 0 and matches and written and not running)
         self.action.setVisible(not self._ran)
         self.when.setEnabled(not self._ran)
-        self.box.setEnabled(not self._ran and self.delay() > 0)
+        open_box = self.delay() > 0 or self.command_id == "message"
+        self.box.setEnabled(not self._ran and open_box)
 
         row = self._current_row()
         read = self.reads.get(row.target.key) if row is not None else None
@@ -641,7 +661,7 @@ class SeveralDialog(QDialog):
             if sent := self._sent_line():
                 lines.append(f'{escape(sent)} · <a href="cancel">{escape(_("Cancel"))}</a>')
         lines.append(escape(where_line(len(self._order), self._groups)))
-        if self.command_id == "log-off":
+        if self.command_id in ("log-off", "message"):
             hosts = [r for r in self.reads.values() if r.found]
             people = [s for r in hosts for s in r.found or []]
             if people:
@@ -687,6 +707,9 @@ class SeveralDialog(QDialog):
                      "delay to send them a message first.")  # fmt: skip
         if self.command_id == "log-off":
             return _("No delay and no message: work they haven't saved is lost.")
+        if self.command_id == "message":
+            return _("It reaches only the people signed in now. A PC with nobody signed in gets "
+                     "nothing, and the message isn't kept for later.")  # fmt: skip
         if self.command_id == "spooler":
             return _("Every printer on these PCs stops for a few seconds, and on a print server "
                      "everyone printing through it waits too. Documents waiting in the queues "
@@ -706,6 +729,8 @@ class SeveralDialog(QDialog):
                             "Cancel the pending &restart on {n} hosts", n)  # fmt: skip
         elif self.command_id == "log-off":
             text = ngettext("&Log off {n} person", "&Log off {n} people", n)
+        elif self.command_id == "message":
+            text = ngettext("&Send to {n} host", "&Send to {n} hosts", n)
         else:
             text = ngettext("&Restart Print Spooler on {n} host",
                             "&Restart Print Spooler on {n} hosts", n)  # fmt: skip
@@ -746,6 +771,7 @@ class SeveralDialog(QDialog):
         self.run_keys = kept + keys
         self._asked = datetime.now(UTC)
         self._sent_delay = self.delay() if self.doing in POWER else 0
+        self._text = self.message()
         self.table.setColumnHidden(RESULT, False)
         self._fit_check()
         self.cancel.setText(_("Close"))
@@ -774,6 +800,13 @@ class SeveralDialog(QDialog):
         elif self.doing == "log-off":
             assert row.person is not None
             sessions.log_off(address, row.person.session_id, account)
+        elif self.doing == "message":
+            read = self.reads.get(row.target.key)
+            to = recipients(read.found or []) if read is not None else []
+            title = _("Message from {user}").format(user=sender())
+            for session in to:
+                sessions.send_message(address, session.session_id, title, self._text, account)
+            return tuple(person(s) for s in to)
         else:
             services.restart_service(address, services.SPOOLER, account)
         return None
@@ -788,8 +821,10 @@ class SeveralDialog(QDialog):
         else:
             self.results[key] = Result(self._done_text(row, value), value=value)
             self._tell_tool(row, value)
-        if failed is not None or self.doing != "cancel-restart" or value:
+        if failed is not None or self.doing not in ("cancel-restart", "message") or value:
             people = (row.person.user,) if row.person is not None else ()
+            if self.doing == "message" and isinstance(value, tuple):
+                people = tuple(str(name) for name in value)
             minutes = -(-self._sent_delay // 60) if self.doing in POWER else 0
             record = Recorded(self.doing, people, minutes)
             account = self._accounts.get(row.target.key)
@@ -813,6 +848,9 @@ class SeveralDialog(QDialog):
         if self.doing == "log-off":
             assert row.person is not None
             return _("Logged off {user} on {host}.").format(user=row.person.user, host=host)
+        if self.doing == "message":
+            names = ", ".join(str(name) for name in value) if isinstance(value, tuple) else ""
+            return _("Sent to {people}").format(people=names) if names else _("Nobody signed in")
         return _("Print Spooler restarted on {host}.").format(host=host)
 
     def _failed_text(self, row: Row, error: BaseException) -> str:
@@ -884,6 +922,9 @@ class SeveralDialog(QDialog):
                             "{n} of {total} people logged off.", total)  # fmt: skip
         elif self.doing == "spooler":
             head = _("Print Spooler restarted on {n} of {total}.")
+        elif self.doing == "message":
+            n = sum(1 for r in results if r.done and r.value)
+            head = _("Message sent to {n} of {total}.")
         elif self.doing == "restart":
             head = (ngettext("{n} of {total} restarts at {when}.",
                              "{n} of {total} restart at {when}.", n) if self._sent_delay
@@ -917,6 +958,9 @@ class SeveralDialog(QDialog):
         if self.doing == "cancel-restart":
             tails.insert(0, (nothing, ngettext("{n} had nothing waiting",
                                                "{n} had nothing waiting", nothing)))  # fmt: skip
+        if self.doing == "message":
+            tails.insert(0, (nothing, ngettext("{n} had nobody signed in",
+                                               "{n} had nobody signed in", nothing)))  # fmt: skip
         return tails
 
     def _sent_line(self) -> str:

@@ -1256,6 +1256,7 @@ class HostsTool(ListWorkspace):
                 ("services", _("Open Services on {n} hosts")),
             )),
             (CommandGroup.USERS, (
+                ("message", _("Send a message to {n} hosts…")),
                 ("log-off", _("Log off everyone on {n} hosts…")),
             )),
             (CommandGroup.PRINTERS, (

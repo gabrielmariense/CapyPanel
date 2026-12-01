@@ -558,7 +558,7 @@ def test_the_commands_for_several_hosts_sit_in_their_groups_and_open_the_window(
     assert list(groups)[:5] == ["Folders", "Admin tools", "Users", "Printers", "Power"]
     texts = {name: [a.text() for a in m.actions()] for name, m in groups.items()
              if isinstance(m, QMenu)}  # fmt: skip
-    assert texts["Users"] == ["Log off everyone on 4 hosts…"]
+    assert texts["Users"] == ["Send a message to 4 hosts…", "Log off everyone on 4 hosts…"]
     assert texts["Printers"] == ["Restart Print Spooler on 4 hosts…"]
     assert texts["Power"] == [
         "Wake 4 hosts", "Restart 4 hosts…", "Shut down 4 hosts…", "",
@@ -574,3 +574,51 @@ def test_the_commands_for_several_hosts_sit_in_their_groups_and_open_the_window(
     assert isinstance(dialog, SeveralDialog) and dialog.windowTitle() == "Restart hosts"
     _wait(lambda: dialog._reading is None)  # noqa: SLF001
     dialog.reject()
+
+
+def test_one_message_reaches_everyone_at_their_screen_with_each_pcs_result(
+    window: CapyWindow, calls: list[tuple[Any, ...]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sent: list[tuple[Any, ...]] = []
+    monkeypatch.setattr(sessions, "send_message", lambda *a: sent.append(a))
+    monkeypatch.setattr(runner.getpass, "getuser", lambda: "zed")
+    dialog = _open(window, monkeypatch, "message")
+    assert dialog.windowTitle() == "Send a message"
+    assert dialog.where.text().endswith("<br>2 people on 1 host: 1 active, 1 disconnected.")
+    assert dialog.note.text().startswith("It reaches only the people signed in now.")
+    assert dialog.action.text() == "&Send to 2 hosts" and not dialog.action.isEnabled()
+    dialog.box.setPlainText("  This PC restarts at 22:00.  ")
+    assert dialog.action.isEnabled()
+    dialog.go()
+    _ran(dialog)
+    assert sent == [("192.0.2.1", 1, "Message from zed", "This PC restarts at 22:00.", None)]
+    assert _results(dialog) == {
+        "Desk 1": "Sent to ana", "Desk 2": "", "Desk 3": "", "Mine": "Nobody signed in",
+    }  # fmt: skip
+    assert dialog.where.text().startswith(
+        "Message sent to 1 of 4. 1 had nobody signed in; 1 didn't answer; 1 answered as another "
+        "PC.<br>"
+    )
+    lines = [line for line in window.hosts._history if line.command == "message"]  # noqa: SLF001
+    assert [(line.host, line.people) for line in lines] == [("Desk 1", ("ana",))]
+    raw = b"".join(
+        p.read_bytes()
+        for p in window.hosts.document.path.with_suffix(  # type: ignore[union-attr]
+            ".history"
+        ).glob("*.history")
+    )
+    assert b"22:00" not in raw
+    dialog.reject()
+
+
+def test_message_sits_first_in_users_for_several_hosts(
+    window: CapyWindow, calls: list[tuple[Any, ...]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert window.hosts.document is not None
+    menu = QMenu()
+    window.hosts.fill_item_menu(menu, window.hosts.document.hosts.hosts)
+    users = next(a.menu() for a in menu.actions() if a.text() == "Users")
+    assert isinstance(users, QMenu)
+    assert [a.text() for a in users.actions()] == [
+        "Send a message to 4 hosts…", "Log off everyone on 4 hosts…",
+    ]  # fmt: skip
