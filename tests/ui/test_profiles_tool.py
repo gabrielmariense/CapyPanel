@@ -1358,8 +1358,7 @@ def test_last_cleaned_fills_only_when_a_profile_was_deleted_and_comes_back_with_
     window: CapyWindow, monkeypatch: pytest.MonkeyPatch, deletes: Deletes
 ) -> None:
     tool = _tool(window)
-    tree = tool.hosts_page.table.tree
-    assert tree.headerItem().text(hosts_page.CLEANED) == "Last cleaned"
+    assert hosts_page._day_text(_day(2026, 11, 3)) == "Nov 3, 2026"
     page = _open(window)
     page.table.tick(BIA.ident)
     deletes.answers = {BIA.user: (Outcome.SKIPPED, Why.IN_USE, "")}
@@ -1497,10 +1496,12 @@ def test_at_a_narrow_width_the_tables_fit_their_box_and_the_last_column_stays(
     table.squeeze.apply(1200)
     full = tree.columnWidth(hosts_page.NAME)
     assert tree.headerItem().text(hosts_page.DELETABLE) == "Can be deleted"
+    assert tree.headerItem().text(hosts_page.CLEANED) == "Last cleaned"
     least = table._scan_least()
     room = least + sum(tree.columnWidth(c) for c in range(hosts_page.SCAN)) - 40
     table.squeeze.apply(room)
     assert tree.headerItem().text(hosts_page.DELETABLE) == "Deletable"
+    assert tree.headerItem().text(hosts_page.CLEANED) == "Cleaned"
     assert tree.headerItem().toolTip(hosts_page.DELETABLE).endswith("can be deleted")
     assert tree.columnWidth(hosts_page.NAME) <= full
     assert tree.columnWidth(hosts_page.SCAN) >= least

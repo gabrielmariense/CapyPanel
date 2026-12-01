@@ -50,6 +50,13 @@ class RowFacts:
     cleaned: datetime | None = None
 
 
+def _day_text(when: datetime) -> str:
+    day = check_texts.local(when).date()
+    if day == datetime.now().astimezone().date():
+        return check_texts.clock_text(when)
+    return check_texts.date_text(day)
+
+
 class _Row(QTreeWidgetItem):
     def __lt__(self, other: QTreeWidgetItem) -> bool:
         tree = self.treeWidget()
@@ -141,6 +148,7 @@ class HostsTable(QWidget):
     def _title_deletable(self) -> None:
         narrow = self.squeeze.is_narrow()
         self.tree.headerItem().setText(DELETABLE, _("Deletable") if narrow else _("Can be deleted"))
+        self.tree.headerItem().setText(CLEANED, _("Cleaned") if narrow else _("Last cleaned"))
 
     def _scan_least(self) -> int:
         words = [
@@ -263,7 +271,7 @@ class HostsTable(QWidget):
             item.setData(column, SORT_ROLE, -1 if value is None else value)
             item.setTextAlignment(column, RIGHT_ALIGNED)
         cleaned = facts.cleaned
-        item.setText(CLEANED, check_texts.clock_text(cleaned) if cleaned is not None else "")
+        item.setText(CLEANED, _day_text(cleaned) if cleaned is not None else "")
         item.setToolTip(CLEANED, check_texts.when_text(cleaned) if cleaned is not None else "")
         item.setData(CLEANED, SORT_ROLE, cleaned.timestamp() if cleaned is not None else None)
         item.setText(SCAN, facts.scan)
@@ -281,6 +289,11 @@ class HostsTable(QWidget):
         self.squeeze.set_full()
         metrics = self.tree.header().fontMetrics()
         self.squeeze.set_narrow_width(DELETABLE, metrics.horizontalAdvance(_("Deletable")) + 30)
+        items = (self.tree.topLevelItem(i) for i in range(self.tree.topLevelItemCount()))
+        cells = self.tree.fontMetrics()
+        dates = max((cells.horizontalAdvance(i.text(CLEANED)) for i in items if i), default=0)
+        cleaned = max(metrics.horizontalAdvance(_("Cleaned")) + 30, dates + 14)
+        self.squeeze.set_narrow_width(CLEANED, cleaned)
 
     def _place_empty(self) -> None:
         if not self._empty.isVisible():
