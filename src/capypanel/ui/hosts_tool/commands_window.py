@@ -100,6 +100,7 @@ COMMAND_PLACES = {
     "log-off": "commands-message-log-off-or-disconnect-someone",
     "printers": "commands-fix-a-pcs-printing",
     "spooler": "commands-fix-a-pcs-printing",
+    "wake": "commands-restart-or-shut-down-a-pc",
     "restart": "commands-restart-or-shut-down-a-pc",
     "shut-down": "commands-restart-or-shut-down-a-pc",
     "cancel-restart": "commands-restart-or-shut-down-a-pc",

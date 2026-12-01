@@ -10,6 +10,7 @@ class Need(StrEnum):
     READ = "read"
     OPEN_HERE = "open-here"
     ASK_WINDOWS = "ask-windows"
+    WAKE = "wake"
 
 
 class Group(StrEnum):
@@ -128,6 +129,11 @@ COMMANDS: tuple[HostCommand, ...] = (
         "spooler", Group.PRINTERS, N_("Restart Print Spooler…"),
         N_("Restarts Windows' printing service, which unsticks most queues."), "spooler-restart",
         Need.ASK_WINDOWS, risky=True,
+    ),
+    HostCommand(
+        "wake", Group.POWER, N_("Wake"),
+        N_("Sends the signal that turns on a PC that's off. Nothing is installed or run on it."),
+        "bell", Need.WAKE,
     ),
     HostCommand(
         "restart", Group.POWER, N_("Restart…"),

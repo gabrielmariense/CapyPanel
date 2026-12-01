@@ -31,7 +31,7 @@ from capypanel.core.hosts.document import OpenList, starter_list
 from capypanel.core.hosts.model import NO_GROUP, Group, Host, HostList, HostListRuleError
 from capypanel.core.hosts.several import OPEN_TOOLS
 from capypanel.core.i18n import _, ngettext, pgettext
-from capypanel.core.remote import access, checks
+from capypanel.core.remote import access, checks, wake
 from capypanel.core.remote.access import Account, Reason, RemoteError
 from capypanel.core.remote.checks import Checks, Found
 from capypanel.core.remote.sessions import Session
@@ -52,7 +52,7 @@ from capypanel.ui.hosts import HostDialog, ProfilePicker, confirm, group_path, h
 from capypanel.ui.hosts_tool.accounts import Accounts, used_for, windows_account
 from capypanel.ui.hosts_tool.actions import create_actions, retranslate_actions
 from capypanel.ui.hosts_tool.details import NOBODY_FOR, HostDetails, HostDetailsPanel
-from capypanel.ui.hosts_tool.host_state import Facts, PendingPower
+from capypanel.ui.hosts_tool.host_state import Facts, PendingPower, Woken
 from capypanel.ui.hosts_tool.result_strip import ResultStrip
 from capypanel.ui.hosts_tool.runner import HostTarget, Outcome, Report, Runner, folder_user
 from capypanel.ui.hosts_tool.settings import HostsSettings, SettingsPrefs
@@ -89,6 +89,7 @@ FACTS_AFTER = 1_500  # ms
 SEVERAL_EVERY = 1_000  # ms
 WATCH_EVERY = 15_000  # ms
 WATCH_FOR = timedelta(minutes=20)
+WAKE_FOR = timedelta(minutes=5)
 PROFILE_CLEANUP = "profiles"  # its id, not its module: Profile cleanup imports this one
 SSH = "ssh"
 
@@ -148,6 +149,7 @@ class HostsTool(ListWorkspace):
         self._facts_read = 0
         self._user_dir = shell.paths.user_dir
         self._pending: dict[str, PendingPower] = {}
+        self._woken: dict[str, Woken] = {}
         self._probing: set[str] = set()
         self._back_online: str | None = None
         self.runner = Runner(self)
@@ -1192,6 +1194,8 @@ class HostsTool(ListWorkspace):
     def run_on_several(self, command_id: str) -> None:
         if command_id == "refresh":
             self.check_hosts(self.selected_items(), status=True, users=True)
+        elif command_id == "wake":
+            self.wake_hosts(self.selected_items())
         elif command_id in OPEN_TOOLS:
             self.open_tools(command_id, self.selected_items())
         else:
@@ -1221,6 +1225,7 @@ class HostsTool(ListWorkspace):
                 ("spooler", _("Restart Print Spooler on {n} hosts…")),
             )),
             (CommandGroup.POWER, (
+                ("wake", _("Wake {n} hosts")),
                 ("restart", _("Restart {n} hosts…")),
                 ("shut-down", _("Shut down {n} hosts…")),
                 ("cancel-restart", _("Cancel the pending restart on {n} hosts")),
@@ -1660,6 +1665,16 @@ class HostsTool(ListWorkspace):
                 tabler_icon("clock", QColor(themes.status_color("attention")), 14),
                 False,
             )
+        woken = self._woken.get(host_id)
+        if woken is not None and not (pending is not None and pending.at > datetime.now(UTC)):
+            said = True
+            when = check_texts.clock_text(woken.at)
+            status_cell = (
+                _("Wake sent {when}").format(when=when),
+                _("Sent doesn't mean woken: CapyPanel says when the PC answers."),
+                tabler_icon("bell", QColor(themes.status_color("attention")), 14),
+                False,
+            )
         user_cell: tuple[str, str, Any, bool] = blank.user
         if users is not None:
             found, error, when = users
@@ -1820,7 +1835,7 @@ class HostsTool(ListWorkspace):
         self._update_host_actions()
         amber = QColor(themes.status_color("attention"))
         text = self.palette().color(self.foregroundRole())
-        for command_id, color in (("restart", amber), ("shut-down", amber),
+        for command_id, color in (("wake", text), ("restart", amber), ("shut-down", amber),
                                   ("cancel-restart", text)):  # fmt: skip
             if command_id == "cancel-restart":
                 menu.addSeparator()
@@ -2066,6 +2081,49 @@ class HostsTool(ListWorkspace):
     def pending_power(self, key: str) -> PendingPower | None:
         return self._pending.get(key)
 
+    def wake_card(self, key: str) -> tuple[str, str] | None:
+        facts = self.facts_of(key)
+        pc = facts.pc if facts is not None else None
+        return (pc.mac, pc.net) if pc is not None and pc.mac else None
+
+    def wake_sent(self, target: HostTarget) -> None:
+        self._woken[target.key] = Woken(datetime.now(UTC), target.name, target.address)
+        self._watch.start()
+        self._result_changed(target.key)
+
+    def wake_hosts(self, hosts: Sequence[Host]) -> None:
+        targets = self._host_targets([h for h in hosts if not is_sample(h.id)])
+        sent: list[str] = []
+        unknown: list[str] = []
+        failed: list[str] = []
+        for target in targets:
+            card = self.wake_card(target.key)
+            if card is None:
+                unknown.append(target.key)
+                continue
+            try:
+                wake.send(*card)
+            except OSError as e:
+                log.info("Wake for %s couldn't be sent: %s", target.name, e)
+                failed.append(target.key)
+                continue
+            self._woken[target.key] = Woken(datetime.now(UTC), target.name, target.address)
+            sent.append(target.key)
+            self.table.show_cells(target.key, self._cells(target.key))
+        if sent:
+            self._watch.start()
+            self._show_several_soon()
+        n = len(sent)
+        lines = [ngettext("Wake sent to {n} host.", "Wake sent to {n} hosts.", n).format(n=n)]
+        if n := len(unknown):
+            text = ngettext("{n} has no MAC address known: {names}.",
+                            "{n} have no MAC address known: {names}.", n)  # fmt: skip
+            lines.append(text.format(n=n, names=self._names_line(unknown)))
+        if n := len(failed):
+            text = ngettext("{n} couldn't be sent: {names}.", "{n} couldn't be sent: {names}.", n)
+            lines.append(text.format(n=n, names=self._names_line(failed)))
+        self._shell.show_message(" ".join(lines), 15_000)
+
     def _watch_power(self) -> None:
         now = datetime.now(UTC)
         for key, pending in list(self._pending.items()):
@@ -2079,8 +2137,44 @@ class HostsTool(ListWorkspace):
                 continue
             if key not in self._probing:
                 self._probe(key, pending)
-        if not any(p.restart for p in self._pending.values()):
+        for key, woken in list(self._woken.items()):
+            if now > woken.at + WAKE_FOR:
+                self._woken.pop(key)
+                self._result_changed(key)
+                text = _("{host} didn't answer {n} minutes after Wake. Its firmware or network "
+                         "card may not allow it, or it's on another subnet that doesn't pass the "
+                         "signal on.")  # fmt: skip
+                minutes = int(WAKE_FOR.total_seconds() // 60)
+                self._shell.show_message(text.format(host=woken.name, n=minutes), 30_000)
+            elif key not in self._probing:
+                self._probe_woken(key, woken)
+        if not any(p.restart for p in self._pending.values()) and not self._woken:
             self._watch.stop()
+
+    def _probe_woken(self, key: str, woken: Woken) -> None:
+        self._probing.add(key)
+
+        def answered(_value: object) -> None:
+            self._probing.discard(key)
+            if self._woken.get(key) is not woken:
+                return
+            self._woken.pop(key)
+            now = datetime.now(UTC)
+            self._status_found[key] = (Status.ONLINE, now, None)
+            self._back_online = key
+            self._result_changed(key)
+            self.notify_requested.emit(
+                _("{host} is back online").format(host=woken.name),
+                _("Wake was sent at {at} and it answered at {now}. Click to show it.").format(
+                    at=check_texts.clock_text(woken.at), now=check_texts.clock_text(now)
+                ),
+            )
+
+        def silent(_error: BaseException) -> None:
+            self._probing.discard(key)
+
+        self.runner.call(lambda _account: access.check_reachable(woken.address),
+                         answered, silent)  # fmt: skip
 
     def _probe(self, key: str, pending: PendingPower) -> None:
         self._probing.add(key)

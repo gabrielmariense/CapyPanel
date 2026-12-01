@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 17:38-0300\n"
+"POT-Creation-Date: 2026-12-01 18:01-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2705,6 +2705,10 @@ msgstr ""
 msgid "No Doc360 MPS account is set."
 msgstr ""
 
+#, python-brace-format
+msgid "No MAC address is known for {host}: read its PC facts once while it's on."
+msgstr ""
+
 msgid "No access: needs an admin account on this PC"
 msgstr ""
 
@@ -4202,6 +4206,14 @@ msgstr ""
 msgid "Send a message…"
 msgstr ""
 
+msgid ""
+"Sends the signal that turns on a PC that's off. Nothing is installed or "
+"run on it."
+msgstr ""
+
+msgid "Sent doesn't mean woken: CapyPanel says when the PC answers."
+msgstr ""
+
 msgid "Separate windows"
 msgstr ""
 
@@ -4963,6 +4975,10 @@ msgid "The viewer's defaults"
 msgstr ""
 
 #, python-brace-format
+msgid "The wake signal for {host} couldn't be sent: {error}"
+msgstr ""
+
+#, python-brace-format
 msgid "The zip has no {exe}"
 msgstr ""
 
@@ -5440,6 +5456,31 @@ msgid "Waiting to scan"
 msgstr ""
 
 msgid "Waiting…"
+msgstr ""
+
+msgid "Wake"
+msgstr ""
+
+#, python-brace-format
+msgid "Wake sent to {host} at {when}. CapyPanel says when it answers."
+msgstr ""
+
+#, python-brace-format
+msgid "Wake sent to {n} host."
+msgid_plural "Wake sent to {n} hosts."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "Wake sent {when}"
+msgstr ""
+
+#, python-brace-format
+msgid "Wake was sent at {at} and it answered at {now}. Click to show it."
+msgstr ""
+
+#, python-brace-format
+msgid "Wake {n} hosts"
 msgstr ""
 
 msgid "Warming up"
@@ -6079,6 +6120,13 @@ msgid "{host} didn't answer"
 msgstr ""
 
 #, python-brace-format
+msgid ""
+"{host} didn't answer {n} minutes after Wake. Its firmware or network card"
+" may not allow it, or it's on another subnet that doesn't pass the signal"
+" on."
+msgstr ""
+
+#, python-brace-format
 msgid "{host} is back online"
 msgstr ""
 
@@ -6311,6 +6359,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-brace-format
+msgid "{n} couldn't be sent: {names}."
+msgid_plural "{n} couldn't be sent: {names}."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
 msgid "{n} deleted"
 msgid_plural "{n} deleted"
 msgstr[0] ""
@@ -6372,6 +6426,12 @@ msgstr[1] ""
 #, python-brace-format
 msgid "{n} had nothing waiting"
 msgid_plural "{n} had nothing waiting"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{n} has no MAC address known: {names}."
+msgid_plural "{n} have no MAC address known: {names}."
 msgstr[0] ""
 msgstr[1] ""
 

@@ -33,6 +33,13 @@ class Facts:
 
 
 @dataclass(frozen=True)
+class Woken:
+    at: datetime
+    name: str
+    address: str
+
+
+@dataclass(frozen=True)
 class PendingPower:
     restart: bool
     at: datetime

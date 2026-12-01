@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QDialog, QWidget
 
 from capypanel.core.hosts import commands as host_commands
 from capypanel.core.i18n import _
-from capypanel.core.remote import access, places, power, services, sessions
+from capypanel.core.remote import access, places, power, services, sessions, wake
 from capypanel.core.remote.access import Account, Reason, RemoteError, code_text
 from capypanel.core.remote.inventory import PowerShellBlocked
 from capypanel.core.remote.places import Console
@@ -305,6 +305,7 @@ class Runner(QObject):
             "restart": lambda t, r: self._power(t, r, restart=True),
             "shut-down": lambda t, r: self._power(t, r, restart=False),
             "cancel-restart": self._cancel_restart,
+            "wake": self._wake,
             "printers": self._printers,
             "spooler": self._spooler,
             "drives": self._drives,
@@ -543,6 +544,24 @@ class Runner(QObject):
             self._fail(report, command_id, action, target, error, again)
 
         self._start_as(target, act, done, failed)
+
+    def _wake(self, target: HostTarget, report: Report) -> None:
+        host = escape(target.name)
+        card = self._tool.wake_card(target.key)
+        if card is None:
+            text = _("No MAC address is known for {host}: read its PC facts once while it's on.")
+            report("wake", Outcome(text.format(host=host), LookupError(target.name)))
+            return
+        try:
+            wake.send(*card)
+        except OSError as e:
+            text = _("The wake signal for {host} couldn't be sent: {error}")
+            report("wake", Outcome(text.format(host=host, error=escape(str(e))), e))
+            return
+        self._tool.wake_sent(target)
+        when = check_texts.clock_text(datetime.now(UTC))
+        text = _("Wake sent to {host} at {when}. CapyPanel says when it answers.")
+        report("wake", Outcome(text.format(host=host, when=when)))
 
     def _cancel_restart(self, target: HostTarget, report: Report) -> None:
         def act(account: Account | None) -> bool:

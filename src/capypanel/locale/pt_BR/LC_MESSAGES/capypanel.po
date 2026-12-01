@@ -2577,6 +2577,10 @@ msgstr "Próxima aba"
 msgid "No Doc360 MPS account is set."
 msgstr "Nenhuma conta do Doc360 MPS definida."
 
+#, python-brace-format
+msgid "No MAC address is known for {host}: read its PC facts once while it's on."
+msgstr "Nenhum endereço MAC conhecido para {host}: leia os dados do PC uma vez com ele ligado."
+
 msgid "No access: needs an admin account on this PC"
 msgstr "Sem acesso: precisa de uma conta de administrador neste PC"
 
@@ -4000,6 +4004,12 @@ msgstr "Enviar uma mensagem para {user}…"
 msgid "Send a message…"
 msgstr "Enviar uma mensagem…"
 
+msgid "Sends the signal that turns on a PC that's off. Nothing is installed or run on it."
+msgstr "Envia o sinal que liga um PC desligado. Nada é instalado ou executado nele."
+
+msgid "Sent doesn't mean woken: CapyPanel says when the PC answers."
+msgstr "Enviado não quer dizer despertado: o CapyPanel avisa quando o PC responder."
+
 msgid "Separate windows"
 msgstr "Janelas separadas"
 
@@ -4692,6 +4702,10 @@ msgid "The viewer's defaults"
 msgstr "Padrões do visualizador"
 
 #, python-brace-format
+msgid "The wake signal for {host} couldn't be sent: {error}"
+msgstr "O sinal para despertar {host} não pôde ser enviado: {error}"
+
+#, python-brace-format
 msgid "The zip has no {exe}"
 msgstr "O zip não tem o {exe}"
 
@@ -5132,6 +5146,31 @@ msgstr "Na fila para escanear"
 
 msgid "Waiting…"
 msgstr "Aguardando…"
+
+msgid "Wake"
+msgstr "Despertar"
+
+#, python-brace-format
+msgid "Wake sent to {host} at {when}. CapyPanel says when it answers."
+msgstr "Sinal enviado a {host} às {when}. O CapyPanel avisa quando ele responder."
+
+#, python-brace-format
+msgid "Wake sent to {n} host."
+msgid_plural "Wake sent to {n} hosts."
+msgstr[0] "Sinal enviado a {n} host."
+msgstr[1] "Sinal enviado a {n} hosts."
+
+#, python-brace-format
+msgid "Wake sent {when}"
+msgstr "Sinal enviado {when}"
+
+#, python-brace-format
+msgid "Wake was sent at {at} and it answered at {now}. Click to show it."
+msgstr "O sinal foi enviado às {at} e ele respondeu às {now}. Clique para mostrá-lo."
+
+#, python-brace-format
+msgid "Wake {n} hosts"
+msgstr "Despertar {n} hosts"
 
 msgid "Warming up"
 msgstr "Aquecendo"
@@ -5731,6 +5770,10 @@ msgid "{host} didn't answer"
 msgstr "{host} não respondeu"
 
 #, python-brace-format
+msgid "{host} didn't answer {n} minutes after Wake. Its firmware or network card may not allow it, or it's on another subnet that doesn't pass the signal on."
+msgstr "{host} não respondeu {n} minutos depois de Despertar. O firmware ou a placa de rede dele pode não permitir, ou ele está em outra sub-rede que não repassa o sinal."
+
+#, python-brace-format
 msgid "{host} is back online"
 msgstr "{host} está online de novo"
 
@@ -5943,6 +5986,12 @@ msgstr[0] "{n} não pôde ser aberta: confira o endereço."
 msgstr[1] "{n} não puderam ser abertas: confira os endereços."
 
 #, python-brace-format
+msgid "{n} couldn't be sent: {names}."
+msgid_plural "{n} couldn't be sent: {names}."
+msgstr[0] "{n} não pôde ser enviado: {names}."
+msgstr[1] "{n} não puderam ser enviados: {names}."
+
+#, python-brace-format
 msgid "{n} deleted"
 msgid_plural "{n} deleted"
 msgstr[0] "{n} excluído"
@@ -6006,6 +6055,12 @@ msgid "{n} had nothing waiting"
 msgid_plural "{n} had nothing waiting"
 msgstr[0] "{n} não tinha nada esperando"
 msgstr[1] "{n} não tinham nada esperando"
+
+#, python-brace-format
+msgid "{n} has no MAC address known: {names}."
+msgid_plural "{n} have no MAC address known: {names}."
+msgstr[0] "{n} não tem endereço MAC conhecido: {names}."
+msgstr[1] "{n} não têm endereço MAC conhecido: {names}."
 
 #, python-brace-format
 msgid "{n} host"

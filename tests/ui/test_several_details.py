@@ -160,7 +160,8 @@ def test_the_grid_runs_the_menu_s_commands_on_the_selected_hosts(
     assert ran[-1][0] == "log-off"
     details.power_menu.aboutToShow.emit()
     assert [a.text() for a in details.power_menu.actions()] == [
-        "Restart 4 hosts…", "Shut down 4 hosts…", "", "Cancel the pending restart on 4 hosts",
+        "Wake 4 hosts", "Restart 4 hosts…", "Shut down 4 hosts…", "",
+        "Cancel the pending restart on 4 hosts",
     ]  # fmt: skip
     details.commands_menu.aboutToShow.emit()
     groups = [a.text() for a in details.commands_menu.actions()]
@@ -186,7 +187,7 @@ def test_buttons_keep_one_host_s_widths_and_its_menus_come_back(window: CapyWind
     assert details.hosts_list is None
     assert {key: details.buttons[key].width() for key in several} == several
     details.power_menu.aboutToShow.emit()
-    assert details.power_menu.actions()[0].text() == "Restart…"
+    assert [a.text() for a in details.power_menu.actions()][:2] == ["Wake", "Restart…"]
 
 
 def test_a_click_on_the_list_never_changes_the_selection(window: CapyWindow) -> None:
