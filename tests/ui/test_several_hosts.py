@@ -26,7 +26,7 @@ from capypanel.ui.hosts_tool import several as several_ui
 from capypanel.ui.hosts_tool import tool as hosts_tool
 from capypanel.ui.hosts_tool.command_windows import OpenPathDialog
 from capypanel.ui.hosts_tool.host_state import Facts
-from capypanel.ui.hosts_tool.several import HOST, RESULT, WAKE, SeveralDialog
+from capypanel.ui.hosts_tool.several import CHECK, HOST, RESULT, WAKE, SeveralDialog
 
 ANA = Session("ana", "", "console", "active", None, session_id=1, locked=False)
 BRUNO = Session("bruno", "", "rdp", "disconnected", None, session_id=2)
@@ -235,12 +235,15 @@ def test_shut_down_says_which_hosts_wake_can_bring_back(
     items = {item.text(HOST): item for i in range(table.topLevelItemCount())
              if (item := table.topLevelItem(i)) is not None}  # fmt: skip
     assert {name: item.text(WAKE) for name, item in items.items()} == {
-        "Desk 1": "Can be woken later",
-        "Desk 2": "Can't be woken: no network card address yet",
-        "Desk 3": "Can't be woken: another subnet",
-        "Mine": "Can't be woken: no network card address yet",
+        "Desk 1": "Yes",
+        "Desk 2": "No: MAC not read",
+        "Desk 3": "No: another subnet",
+        "Mine": "No: MAC not read",
     }
     assert table.header().visualIndex(WAKE) == RESULT
+    assert table.headerItem().text(WAKE) == "Wake later"
+    widest = max(table.fontMetrics().horizontalAdvance(item.text(CHECK)) for item in items.values())
+    assert min(widest, several_ui.CHECK_MOST) <= table.columnWidth(CHECK) <= several_ui.CHECK_MOST
     assert dialog.wake_line.isHidden()
     dialog.when.setCurrentIndex(0)
     assert dialog.wake_line.text() == "2 hosts turn off now. 1 of them can be woken later."
@@ -263,7 +266,7 @@ def test_ten_pcs_or_more_with_nothing_to_take_it_back_need_the_number_typed(
     dialog.when.setCurrentIndex(0)
     assert dialog.action.text() == "&Restart 2 hosts now"
     assert not dialog.typed.isHidden() and dialog.note.isHidden()
-    assert dialog.typed_label.text() == "&Type 2 to confirm. Nothing can take this back."
+    assert dialog.typed_label.text() == "&Type 2 to confirm. Once sent, it can't be stopped."
     assert not dialog.action.isEnabled()
     dialog.typed.setText("3")
     assert not dialog.action.isEnabled()

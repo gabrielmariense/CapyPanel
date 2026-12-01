@@ -55,6 +55,7 @@ log = logging.getLogger(__name__)
 KEY = Qt.ItemDataRole.UserRole
 HOST, PEOPLE, CHECK, RESULT, WAKE = range(5)
 NAMED_GROUPS = 3
+CHECK_MOST = 240
 POWER = ("restart", "shut-down")
 
 
@@ -257,7 +258,7 @@ class SeveralDialog(QDialog):
         headers = [_("Host"), _("Logged on"), _("Same PC"), _("Result")]
         self._local: list[str] = []
         if command_id == "shut-down":
-            headers.append(_("Wake"))
+            headers.append(_("Wake later"))
             try:
                 self._local = wake.local_subnets()
             except OSError as e:
@@ -513,7 +514,13 @@ class SeveralDialog(QDialog):
             if row.key == current_key:
                 self.table.setCurrentItem(item)
         self.table.blockSignals(False)
+        if self.command_id == "shut-down":
+            self._fit_check()
         self._update()
+
+    def _fit_check(self) -> None:
+        self.table.resizeColumnToContents(CHECK)
+        self.table.setColumnWidth(CHECK, min(self.table.columnWidth(CHECK), CHECK_MOST))
 
     def _people_text(self, row: Row) -> str:
         if row.person is not None:
@@ -554,8 +561,8 @@ class SeveralDialog(QDialog):
     def _wake_text(self, row: Row) -> str:
         wakes = self._wakes(row)
         if wakes is None:
-            return _("Can't be woken: no network card address yet")
-        return _("Can be woken later") if wakes else _("Can't be woken: another subnet")
+            return _("No: MAC not read")
+        return _("Yes") if wakes else _("No: another subnet")
 
     def _wake_line_text(self, n: int) -> str:
         if self.command_id != "shut-down" or self.delay() or self._ran or not n:
@@ -603,7 +610,8 @@ class SeveralDialog(QDialog):
         self.wake_line.setVisible(bool(self.wake_line.text()))
         self.typed_label.setVisible(typed)
         self.typed.setVisible(typed)
-        self.typed_label.setText(_("&Type {n} to confirm. Nothing can take this back.").format(n=n))
+        typed_text = _("&Type {n} to confirm. Once sent, it can't be stopped.")
+        self.typed_label.setText(typed_text.format(n=n))
         matches = not typed or self.typed.text().strip() == str(n)
         self.action.setText(self._action_text(n))
         self.action.setEnabled(n > 0 and matches and not running)
@@ -737,7 +745,7 @@ class SeveralDialog(QDialog):
         self._asked = datetime.now(UTC)
         self._sent_delay = self.delay() if self.doing in POWER else 0
         self.table.setColumnHidden(RESULT, False)
-        self.table.resizeColumnToContents(CHECK)
+        self._fit_check()
         self.cancel.setText(_("Close"))
         if not rows:
             self._fill()

@@ -519,8 +519,8 @@ msgid "&Try again"
 msgstr "&Tentar de novo"
 
 #, python-brace-format
-msgid "&Type {n} to confirm. Nothing can take this back."
-msgstr "Di&gite {n} para confirmar. Isto não pode ser desfeito."
+msgid "&Type {n} to confirm. Once sent, it can't be stopped."
+msgstr "Di&gite {n} para confirmar. Depois de enviado, não pode ser interrompido."
 
 msgid "&User name"
 msgstr "&Usuário"
@@ -963,15 +963,6 @@ msgstr "Podem ser excluídos"
 msgctxt "profile"
 msgid "Can be deleted"
 msgstr "Pode excluir"
-
-msgid "Can be woken later"
-msgstr "Pode ser despertado depois"
-
-msgid "Can't be woken: another subnet"
-msgstr "Não pode ser despertado: outra sub-rede"
-
-msgid "Can't be woken: no network card address yet"
-msgstr "Não pode ser despertado: endereço da placa de rede ainda desconhecido"
 
 #, python-brace-format
 msgid "Can't connect to “{host}”: its address or Log in as has a space, starts with “-”, or has a character such as ; & | or quotes."
@@ -2729,6 +2720,12 @@ msgstr "Nenhuma unidade salva"
 #, python-brace-format
 msgid "No settings mention “{text}”."
 msgstr "Nenhuma configuração menciona “{text}”."
+
+msgid "No: MAC not read"
+msgstr "Não: MAC não lido"
+
+msgid "No: another subnet"
+msgstr "Não: outra sub-rede"
 
 msgid "None"
 msgstr "Nenhuma"
@@ -5174,6 +5171,9 @@ msgstr "Aguardando…"
 msgid "Wake"
 msgstr "Despertar"
 
+msgid "Wake later"
+msgstr "Despertar depois"
+
 #, python-brace-format
 msgid "Wake sent to {host} at {when}. CapyPanel says when it answers."
 msgstr "Sinal enviado a {host} às {when}. O CapyPanel avisa quando ele responder."
@@ -5337,6 +5337,9 @@ msgstr "Com Sem grupo, os grupos dentro dele vão direto para Grupos."
 
 msgid "Yellow"
 msgstr "Amarelo"
+
+msgid "Yes"
+msgstr "Sim"
 
 msgid "You already have the newest version."
 msgstr "Você já tem a versão mais nova."

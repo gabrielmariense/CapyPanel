@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 18:19-0300\n"
+"POT-Creation-Date: 2026-12-01 18:24-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -518,7 +518,7 @@ msgid "&Try again"
 msgstr ""
 
 #, python-brace-format
-msgid "&Type {n} to confirm. Nothing can take this back."
+msgid "&Type {n} to confirm. Once sent, it can't be stopped."
 msgstr ""
 
 msgid "&User name"
@@ -993,15 +993,6 @@ msgstr ""
 
 msgctxt "profile"
 msgid "Can be deleted"
-msgstr ""
-
-msgid "Can be woken later"
-msgstr ""
-
-msgid "Can't be woken: another subnet"
-msgstr ""
-
-msgid "Can't be woken: no network card address yet"
 msgstr ""
 
 #, python-brace-format
@@ -2860,6 +2851,12 @@ msgstr ""
 
 #, python-brace-format
 msgid "No settings mention “{text}”."
+msgstr ""
+
+msgid "No: MAC not read"
+msgstr ""
+
+msgid "No: another subnet"
 msgstr ""
 
 msgid "None"
@@ -5485,6 +5482,9 @@ msgstr ""
 msgid "Wake"
 msgstr ""
 
+msgid "Wake later"
+msgstr ""
+
 #, python-brace-format
 msgid "Wake sent to {host} at {when}. CapyPanel says when it answers."
 msgstr ""
@@ -5678,6 +5678,9 @@ msgid "With No group, the groups inside it go directly under Groups."
 msgstr ""
 
 msgid "Yellow"
+msgstr ""
+
+msgid "Yes"
 msgstr ""
 
 msgid "You already have the newest version."
