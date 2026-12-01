@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 20:06-0300\n"
+"POT-Creation-Date: 2026-12-01 20:12-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3784,6 +3784,11 @@ msgstr ""
 msgid "Quick commands"
 msgstr ""
 
+msgid ""
+"Quick commands never restart or shut down the PC, log someone off or "
+"disconnect them: that cuts off the person at the PC."
+msgstr ""
+
 msgid "Quit"
 msgstr ""
 
@@ -4171,11 +4176,6 @@ msgstr ""
 
 #, python-brace-format
 msgid "Restart {service}…"
-msgstr ""
-
-msgid ""
-"Restart, Shut down, Log off and Disconnect can't be quick commands: they "
-"cut someone off."
 msgstr ""
 
 msgctxt "history"

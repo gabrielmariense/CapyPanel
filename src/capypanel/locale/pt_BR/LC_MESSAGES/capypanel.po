@@ -3041,7 +3041,7 @@ msgid "One per user, named after the account."
 msgstr "Um por usuário, com o nome da conta."
 
 msgid "One word, nine letters at most, like the other buttons."
-msgstr "Uma palavra, de no máximo nove letras, como nos outros botões."
+msgstr "Uma palavra, até nove letras, como nos outros botões."
 
 msgid "Online"
 msgstr "Online"
@@ -3587,6 +3587,9 @@ msgstr "Filas"
 msgid "Quick commands"
 msgstr "Comandos rápidos"
 
+msgid "Quick commands never restart or shut down the PC, log someone off or disconnect them: that cuts off the person at the PC."
+msgstr "Comandos rápidos nunca reiniciam ou desligam o PC, nem fazem logoff ou desconectam alguém: isso interrompe quem está no PC."
+
 msgid "Quit"
 msgstr "Sair"
 
@@ -3963,9 +3966,6 @@ msgstr "Reiniciar {service} em {host}?"
 #, python-brace-format
 msgid "Restart {service}…"
 msgstr "Reiniciar {service}…"
-
-msgid "Restart, Shut down, Log off and Disconnect can't be quick commands: they cut someone off."
-msgstr "Reiniciar, Desligar, Fazer logoff e Desconectar não podem ser comandos rápidos: eles interrompem alguém."
 
 msgctxt "history"
 msgid "Restarted"

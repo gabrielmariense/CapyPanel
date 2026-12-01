@@ -1292,7 +1292,10 @@ class HostsTool(ListWorkspace):
         self._selection_changed()
 
     def pinned_service(self, name: str) -> bool:
-        return _pin_id(name) in self.quick_commands()
+        pin_id = _pin_id(name)
+        if pin_id == "spooler":
+            return pin_id in self.quick_commands()
+        return host_commands.pin_of(pin_id) is not None
 
     def quick_word_taken(self, word: str) -> bool:
         wanted = word.strip().casefold()

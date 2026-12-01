@@ -393,6 +393,7 @@ def test_the_chooser_lists_pins_under_admin_tools_and_an_untick_keeps_them_liste
     assert chooser.count.text().startswith("5 of 16 ticked")
     pinned.setCheckState(0, Qt.CheckState.Unchecked)
     assert "service:wuauserv" not in window.hosts.quick_commands()
+    assert window.hosts.pinned_service("wuauserv")
     pinned.setCheckState(0, Qt.CheckState.Checked)
     assert "service:wuauserv" in window.hosts.quick_commands()
 

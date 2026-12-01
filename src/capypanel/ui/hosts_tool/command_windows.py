@@ -54,6 +54,7 @@ RECENT_PATHS = 10
 DELAYS = (0, 60, 5 * 60, 15 * 60)
 DEFAULT_DELAY = 0
 WIDE = 460
+SEARCH = 240
 
 
 def where_text(session: Session) -> str:
@@ -620,6 +621,7 @@ class ProgramsDialog(ReadList):
         self.search = QLineEdit()
         self.search.setPlaceholderText(_("Search programs"))
         self.search.setClearButtonEnabled(True)
+        self.search.setMinimumWidth(SEARCH)
         self.search.setMaximumWidth(280)
         self.search.textChanged.connect(self._filter)
         self.copy_button = QPushButton(_("&Copy list"))

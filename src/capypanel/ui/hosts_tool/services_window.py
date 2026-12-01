@@ -26,7 +26,13 @@ from capypanel.core.remote import services
 from capypanel.core.remote.services import Service, StartType
 from capypanel.ui import checks as check_texts
 from capypanel.ui.dialogs import ok_cancel, run_modal
-from capypanel.ui.hosts_tool.command_windows import Question, ReadList, risky_button
+from capypanel.ui.hosts_tool.command_windows import (
+    SEARCH,
+    WIDE,
+    Question,
+    ReadList,
+    risky_button,
+)
 from capypanel.ui.icons import dot_icon, tabler_icon
 from capypanel.ui.notes import escape, hint
 from capypanel.ui.themes import engine as themes
@@ -99,7 +105,7 @@ class PinDialog(QDialog):
         layout.addWidget(hint(_("One word, nine letters at most, like the other buttons.")))
         layout.addWidget(self.clash)
         layout.addWidget(self.buttons)
-        self.setMinimumWidth(380)
+        self.setMinimumWidth(WIDE)
         self._update()
 
     def _update(self) -> None:
@@ -205,6 +211,7 @@ class ServicesDialog(ReadList):
         self.search = QLineEdit()
         self.search.setPlaceholderText(_("Search services"))
         self.search.setClearButtonEnabled(True)
+        self.search.setMinimumWidth(SEARCH)
         self.search.setMaximumWidth(280)
         self.search.textChanged.connect(self._filter)
         self.restart_button = risky_button(_("R&estart…"))

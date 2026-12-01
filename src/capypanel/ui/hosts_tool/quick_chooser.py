@@ -103,8 +103,8 @@ class QuickChooser(QWidget):
         layout.addWidget(
             hint(
                 _(
-                    "Restart, Shut down, Log off and Disconnect can't be quick commands: they "
-                    "cut someone off."
+                    "Quick commands never restart or shut down the PC, log someone off or "
+                    "disconnect them: that cuts off the person at the PC."
                 )
             )  # fmt: skip
         )
