@@ -40,7 +40,7 @@ from capypanel.ui.hosts_tool.several_details import (
     pending_line,
 )
 from capypanel.ui.icons import dot_icon, tabler_icon
-from capypanel.ui.list_workspace.details import GAP, DetailsPanel
+from capypanel.ui.list_workspace.details import GAP, MENU_GAP, MENU_ICON, DetailsPanel
 from capypanel.ui.notes import Elided, escape
 from capypanel.ui.themes import engine as themes
 
@@ -49,6 +49,7 @@ ICON = 18
 PICKER_HEIGHT = 28
 GB = 1024**3
 SEVERAL = "several"
+MENU_ROOM = 2  # the chevron draws inside its icon's box, so a pixel a side is enough
 
 
 @dataclass(frozen=True)
@@ -308,9 +309,11 @@ class HostDetailsPanel(DetailsPanel):
 
     def _button_width(self) -> int:
         fixed = quick.fixed_labels()
-        menus = ("users", "power")
+        menus = ("commands", "users", "power")
         words = [word for key, word in fixed.items() if key not in menus]
-        return self.grid_width([*words, *quick.short_labels().values()], [fixed[k] for k in menus])
+        advance = self.fontMetrics().horizontalAdvance
+        menu = max(advance(fixed[key]) for key in menus) + MENU_GAP + MENU_ICON + MENU_ROOM
+        return max(self.grid_width([*words, *quick.short_labels().values()]), menu)
 
     def minimum_width(self) -> int:
         return self.grid_minimum(self._button_width())

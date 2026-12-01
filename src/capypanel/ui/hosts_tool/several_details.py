@@ -6,6 +6,7 @@ from PySide6.QtCore import QAbstractListModel, QModelIndex, QPersistentModelInde
 from PySide6.QtGui import QColor, QPainter, QPalette, QPen
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QFrame,
     QListView,
     QStyle,
     QStyledItemDelegate,
@@ -230,6 +231,7 @@ class HostsView(QListView):
     def __init__(self, rows: Sequence[SeveralRow]) -> None:
         super().__init__()
         self.setObjectName("severalHosts")
+        self.setFrameShape(QFrame.Shape.NoFrame)
         self.setModel(HostsModel(in_order(rows), self))
         self.setItemDelegate(HostsDelegate(self))
         self.setUniformItemSizes(True)

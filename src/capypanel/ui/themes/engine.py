@@ -654,6 +654,7 @@ QFrame#card { background: %(card)s; border: 1px solid %(border)s; border-radius:
 QFrame#guideCard { background: %(card)s; border: 1px solid %(accent)s; border-radius: %(r)spx; }
 /* Lists inside a card (the groups pane): the card is their only frame. */
 QTreeView#flat { border: none; background: transparent; padding: 0 2px; }
+QListView#severalHosts { border: none; background: transparent; padding: 0; }
 /* The search box above the host table: a small pane, with the panes' corners. */
 QLineEdit#paneSearch { border-radius: %(r)spx; padding: 6px 8px; }
 /* A cell being edited: the fields' usual padding would cut its text off at the row's height. */
@@ -707,7 +708,7 @@ QLabel#warningText { color: %(attention)s; }
 QToolButton#commandButton { background: %(card)s; border: 1px solid %(border)s;
                             border-radius: %(r2)spx; padding: 0; }
 QToolButton#commandButton:hover { background: %(raised)s; }
-QToolButton#commandButton:disabled { background: transparent; }
+QToolButton#commandButton:disabled { background: transparent; color: %(text3)s; }
 QToolButton#commandButton[risky="true"] { color: %(attention)s; }
 QToolButton#commandButton[risky="true"]:disabled { color: %(text3)s; }
 QToolButton#commandButton[popupMode="2"] { padding-right: 12px; }
@@ -913,7 +914,7 @@ QPushButton#risky:disabled, QToolButton[risky="true"]:disabled { color: %(text2)
 QLabel#warningText { color: %(attention)s; }
 QToolButton#commandButton { background: %(card)s; border: 1px solid %(border)s; padding: 0; }
 QToolButton#commandButton:hover { background: %(hover)s; }
-QToolButton#commandButton:disabled { background: transparent; }
+QToolButton#commandButton:disabled { background: transparent; color: %(text2)s; }
 QToolButton#commandButton[risky="true"] { color: %(attention)s; }
 QToolButton#commandButton[risky="true"]:disabled { color: %(text2)s; }
 QToolButton#commandButton[popupMode="2"] { padding-right: 12px; }

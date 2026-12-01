@@ -7,7 +7,7 @@ import pytest
 from capywindow import CapyWindow
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel, QMenu, QWidget
+from PySide6.QtWidgets import QApplication, QFrame, QLabel, QMenu, QWidget
 
 from capypanel.core import settings
 from capypanel.core.hosts import listfile
@@ -18,6 +18,7 @@ from capypanel.core.remote.sessions import Session
 from capypanel.core.remote.status import Status
 from capypanel.ui import checks as check_texts
 from capypanel.ui.hosts_tool.host_state import PendingPower
+from capypanel.ui.list_workspace.details import MENU_GAP, MENU_ICON
 from capypanel.ui.printers_tool.details import PrinterDetailsPanel
 from capypanel.ui.ssh_tool.details import SshDetailsPanel
 
@@ -170,12 +171,20 @@ def test_the_grid_runs_the_menu_s_commands_on_the_selected_hosts(
     assert ran[-1][0] == "spooler"
 
 
-def test_one_host_s_menus_are_back_when_one_host_is_selected(window: CapyWindow) -> None:
+def test_buttons_keep_one_host_s_widths_and_its_menus_come_back(window: CapyWindow) -> None:
     _known(window)
     ids = _ids(window)
-    window.hosts.table.select_ids([ids["Desk 1"]])
+    _select_all(window)
     details = window.hosts.details
+    hosts = details.hosts_list
+    assert hosts is not None and hosts.frameShape() == QFrame.Shape.NoFrame
+    several = {key: button.width() for key, button in details.buttons.items()}
+    commands = details.buttons["commands"]
+    drawn = commands.fontMetrics().horizontalAdvance(commands.text()) + MENU_GAP + MENU_ICON
+    assert several["commands"] > drawn
+    window.hosts.table.select_ids([ids["Desk 1"]])
     assert details.hosts_list is None
+    assert {key: details.buttons[key].width() for key in several} == several
     details.power_menu.aboutToShow.emit()
     assert details.power_menu.actions()[0].text() == "Restart…"
 

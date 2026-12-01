@@ -664,6 +664,8 @@ def test_enabled_disabled_and_hover_read_apart(theme: themes.Theme) -> None:
     assert ratio(c["text"], c["text3"]) >= 1.5, theme.id
     disabled = _rule(sheet, "QPushButton:disabled")
     assert "background: transparent" in disabled and "color:" in disabled
+    for qss in (sheet, themes._NATIVE_QSS):  # noqa: SLF001
+        assert "color:" in _rule(qss, "QToolButton#commandButton:disabled")
     rest, hover = _rule(sheet, "QPushButton"), _rule(sheet, "QPushButton:hover")
     fill = re.search(r"background: ([^;]+);", rest)
     assert fill is not None and f"background: {fill[1]};" not in hover
