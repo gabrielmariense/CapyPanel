@@ -723,9 +723,9 @@ def test_the_customize_window_has_two_tabs_and_three_doors(
     assert tabs == ["Quick commands", "Information"] and dialog.tabs.currentIndex() == 0
     assert opened[2].tabs.currentIndex() == 1
     assert [r.text(0) for r in _rows(dialog.parts.table)] == [
-        "Connection", "Logged-on users", "PC facts", "Tags", "Notes",
+        "Connection", "Logged-on users", "History", "PC facts", "Tags", "Notes",
     ]  # fmt: skip
-    notes = _rows(dialog.parts.table)[4]
+    notes = _rows(dialog.parts.table)[5]
     notes.setCheckState(0, Qt.CheckState.Unchecked)
     assert window.hosts.hidden_parts() == {"notes"}
     dialog.parts.restore.click()

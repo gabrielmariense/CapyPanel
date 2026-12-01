@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 19:08-0300\n"
+"POT-Creation-Date: 2026-12-01 19:21-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1425,6 +1425,9 @@ msgstr ""
 msgid "Copy, with text selected"
 msgstr ""
 
+msgid "Couldn't cancel the pending restart"
+msgstr ""
+
 msgid "Couldn't check for updates."
 msgstr ""
 
@@ -1439,12 +1442,24 @@ msgid "Couldn't create “{path}”: {error}"
 msgstr ""
 
 #, python-brace-format
+msgid "Couldn't delete profile {user}"
+msgstr ""
+
+#, python-brace-format
 msgid ""
 "Couldn't delete the password saved in Windows Credential Manager: {error}"
 "\n"
 "\n"
 "You can delete it in Control Panel › Credential Manager › Windows "
 "Credentials, under “{prefix}”."
+msgstr ""
+
+#, python-brace-format
+msgid "Couldn't disconnect {person}"
+msgstr ""
+
+#, python-brace-format
+msgid "Couldn't log off {person}"
 msgstr ""
 
 #, python-brace-format
@@ -1510,6 +1525,12 @@ msgstr ""
 msgid "Couldn't reload the list: {error}"
 msgstr ""
 
+msgid "Couldn't restart"
+msgstr ""
+
+msgid "Couldn't restart the Print Spooler"
+msgstr ""
+
 #, python-brace-format
 msgid "Couldn't save how PCs are read: {error}"
 msgstr ""
@@ -1558,6 +1579,15 @@ msgid ""
 "\n"
 "If the file is open in another program, such as Excel, close it there and"
 " save again."
+msgstr ""
+
+msgid "Couldn't send the message"
+msgstr ""
+
+msgid "Couldn't send the wake signal"
+msgstr ""
+
+msgid "Couldn't shut down"
 msgstr ""
 
 #, python-brace-format
@@ -1751,6 +1781,11 @@ msgid "Disconnect {user}…"
 msgstr ""
 
 msgid "Disconnected"
+msgstr ""
+
+#, python-brace-format
+msgctxt "history"
+msgid "Disconnected {person}"
 msgstr ""
 
 #, python-brace-format
@@ -2217,6 +2252,9 @@ msgid ""
 "the profiles worth a look."
 msgstr ""
 
+msgid "History"
+msgstr ""
+
 msgid "Hom&e"
 msgstr ""
 
@@ -2549,6 +2587,11 @@ msgid "Log off…"
 msgstr ""
 
 #, python-brace-format
+msgctxt "history"
+msgid "Logged off {person}"
+msgstr ""
+
+#, python-brace-format
 msgid "Logged off {user} on {host}."
 msgstr ""
 
@@ -2635,6 +2678,11 @@ msgstr ""
 
 #, python-brace-format
 msgid "Message sent to {names} on {host}."
+msgstr ""
+
+#, python-brace-format
+msgctxt "history"
+msgid "Message sent to {people}"
 msgstr ""
 
 msgid "Model"
@@ -3446,6 +3494,10 @@ msgstr ""
 msgid "Paused"
 msgstr ""
 
+msgctxt "history"
+msgid "Pending restart cancelled"
+msgstr ""
+
 msgid "People's names: keep the file private."
 msgstr ""
 
@@ -3522,6 +3574,10 @@ msgstr ""
 msgid "Previous tab"
 msgstr ""
 
+msgctxt "history"
+msgid "Print Spooler restarted"
+msgstr ""
+
 #, python-brace-format
 msgid "Print Spooler restarted on {host}."
 msgstr ""
@@ -3569,6 +3625,14 @@ msgid "Profile clean&up"
 msgstr ""
 
 msgid "Profile cleanup"
+msgstr ""
+
+#, python-brace-format
+msgid "Profile deleted: {user}"
+msgstr ""
+
+#, python-brace-format
+msgid "Profile skipped: {user}"
 msgstr ""
 
 #, python-brace-format
@@ -3947,6 +4011,13 @@ msgid "Restart hosts"
 msgstr ""
 
 #, python-brace-format
+msgctxt "history"
+msgid "Restart in {n} minute"
+msgid_plural "Restart in {n} minutes"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
 msgid "Restart in {n} minute sent to {hosts}"
 msgid_plural "Restart in {n} minutes sent to {hosts}"
 msgstr[0] ""
@@ -3974,6 +4045,10 @@ msgstr ""
 msgid ""
 "Restart, Shut down, Log off and Disconnect can't be quick commands: they "
 "cut someone off."
+msgstr ""
+
+msgctxt "history"
+msgid "Restarted"
 msgstr ""
 
 msgid "Restarts Windows' printing service, which unsticks most queues."
@@ -4332,6 +4407,10 @@ msgstr ""
 msgid "Shows"
 msgstr ""
 
+msgctxt "history"
+msgid "Shut down"
+msgstr ""
+
 msgid "Shut down hosts"
 msgstr ""
 
@@ -4353,6 +4432,13 @@ msgstr ""
 #, python-brace-format
 msgid "Shutdown at {when}"
 msgstr ""
+
+#, python-brace-format
+msgctxt "history"
+msgid "Shutdown in {n} minute"
+msgid_plural "Shutdown in {n} minutes"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-brace-format
 msgid "Shutdown in {n} minute sent to {hosts}"
@@ -4812,6 +4898,11 @@ msgid "The groups changed meanwhile; try again."
 msgstr ""
 
 msgid "The history has nothing yet."
+msgstr ""
+
+msgid ""
+"The history is kept on this PC only: CapyPanel can't write to the list's "
+"folder."
 msgstr ""
 
 msgid ""
@@ -5499,6 +5590,10 @@ msgstr ""
 msgid "Wake later"
 msgstr ""
 
+msgctxt "history"
+msgid "Wake sent"
+msgstr ""
+
 #, python-brace-format
 msgid "Wake sent to {host} at {when}. CapyPanel says when it answers."
 msgstr ""
@@ -5541,6 +5636,9 @@ msgid "Web page"
 msgstr ""
 
 msgid "Welcome to CapyPanel"
+msgstr ""
+
+msgid "What CapyPanel last did on this host"
 msgstr ""
 
 msgid ""
@@ -7008,6 +7106,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "{what}, in {list}"
+msgstr ""
+
+#, python-brace-format
+msgid "{who} as {account}"
 msgstr ""
 
 msgid "“account_types” must be a list of numbers from 1 to 255."

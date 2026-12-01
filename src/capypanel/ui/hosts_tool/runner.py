@@ -59,6 +59,14 @@ class Outcome:
 Report = Callable[[str, Outcome], None]
 
 
+@dataclass(frozen=True)
+class Recorded:
+    command: str
+    people: tuple[str, ...] = ()
+    delay: int = 0
+    kept: Callable[[Any], bool] = lambda _value: True
+
+
 class Job(QObject):
     done = Signal(object, object)
 
@@ -194,11 +202,35 @@ class Runner(QObject):
         failed: Callable[[BaseException], None],
         *,
         ask: bool = True,
+        record: Recorded | None = None,
     ) -> bool:
         go, account = self._tool.accounts.account_for(target, self._window() if ask else None)
         if go:
+            if record is not None:
+                done, failed = self._recording(target, account, record, done, failed)
             self._start(lambda: work(account), done, failed)
         return go
+
+    def _recording(
+        self,
+        target: HostTarget,
+        account: Account | None,
+        record: Recorded,
+        done: Callable[[Any], None],
+        failed: Callable[[BaseException], None],
+    ) -> tuple[Callable[[Any], None], Callable[[BaseException], None]]:
+        tool = self._tool
+
+        def recorded_done(value: Any) -> None:
+            if record.kept(value):
+                tool.record([tool.history_line(target, record, account)])
+            done(value)
+
+        def recorded_failed(error: BaseException) -> None:
+            tool.record([tool.history_line(target, record, account, error)])
+            failed(error)
+
+        return recorded_done, recorded_failed
 
     def _fail(
         self,
@@ -449,7 +481,8 @@ class Runner(QObject):
             action = _("send the message to {names}").format(names=names)
             self._fail(report, "message", action, target, error, again)
 
-        self._start_as(target, send, done, failed)
+        record = Recorded("message", tuple(person(s) for s in to))
+        self._start_as(target, send, done, failed, record=record)
 
     def _session_action(
         self, command_id: str, target: HostTarget, report: Report, session: Session
@@ -483,7 +516,7 @@ class Runner(QObject):
             again = lambda: self._do_session_action(command_id, target, report, session)  # noqa: E731
             self._fail(report, command_id, action, target, error, again)
 
-        self._start_as(target, act, done, failed)
+        self._start_as(target, act, done, failed, record=Recorded(command_id, (person(session),)))
 
     def _drives(self, target: HostTarget, report: Report) -> None:
         from capypanel.ui.hosts_tool.drive_windows import DrivesDialog
@@ -543,7 +576,8 @@ class Runner(QObject):
             again = lambda: self._shut_down(target, report, restart, delay, message, people)  # noqa: E731
             self._fail(report, command_id, action, target, error, again)
 
-        self._start_as(target, act, done, failed)
+        minutes = -(-delay // 60)
+        self._start_as(target, act, done, failed, record=Recorded(command_id, delay=minutes))
 
     def _wake(self, target: HostTarget, report: Report) -> None:
         host = escape(target.name)
@@ -555,9 +589,11 @@ class Runner(QObject):
         try:
             wake.send(*card)
         except OSError as e:
+            self._tool.record([self._tool.history_line(target, Recorded("wake"), None, e)])
             text = _("The wake signal for {host} couldn't be sent: {error}")
             report("wake", Outcome(text.format(host=host, error=escape(str(e))), e))
             return
+        self._tool.record([self._tool.history_line(target, Recorded("wake"), None)])
         self._tool.wake_sent(target)
         when = check_texts.clock_text(datetime.now(UTC))
         text = _("Wake sent to {host} at {when}. CapyPanel says when it answers.")
@@ -578,7 +614,8 @@ class Runner(QObject):
             again = lambda: self._cancel_restart(target, report)  # noqa: E731
             self._fail(report, "cancel-restart", _("cancel the restart"), target, error, again)
 
-        self._start_as(target, act, done, failed)
+        record = Recorded("cancel-restart", kept=bool)
+        self._start_as(target, act, done, failed, record=record)
 
     def _printers(self, target: HostTarget, report: Report) -> None:
         dialog = windows.PrintersDialog(self._window(), self, target, report)
@@ -612,7 +649,7 @@ class Runner(QObject):
             action = _("restart the Print Spooler")
             self._fail(report, "spooler", action, target, error, again)
 
-        self._start_as(target, act, done, failed)
+        self._start_as(target, act, done, failed, record=Recorded("spooler"))
 
     def call(
         self,

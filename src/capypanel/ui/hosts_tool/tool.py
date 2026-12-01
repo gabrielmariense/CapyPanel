@@ -23,7 +23,7 @@ from capypanel.core import settings
 from capypanel.core.hosts import accounts as account_links
 from capypanel.core.hosts import card as host_card
 from capypanel.core.hosts import commands as host_commands
-from capypanel.core.hosts import facts_store
+from capypanel.core.hosts import facts_store, history
 from capypanel.core.hosts.accounts import WINDOWS, Scope
 from capypanel.core.hosts.bulk import listed_at
 from capypanel.core.hosts.commands import GROUP_NAMES
@@ -50,12 +50,21 @@ from capypanel.ui.export_hosts import ExportDialog
 from capypanel.ui.groups import ROLE_ID
 from capypanel.ui.guides import Guide, Step
 from capypanel.ui.hosts import HostDialog, ProfilePicker, confirm, group_path, host_list_texts
+from capypanel.ui.hosts_tool import history_part
 from capypanel.ui.hosts_tool.accounts import Accounts, used_for, windows_account
 from capypanel.ui.hosts_tool.actions import create_actions, retranslate_actions
 from capypanel.ui.hosts_tool.details import NOBODY_FOR, HostDetails, HostDetailsPanel
+from capypanel.ui.hosts_tool.history_part import error_fields
 from capypanel.ui.hosts_tool.host_state import Card, Facts, PendingPower, Woken
 from capypanel.ui.hosts_tool.result_strip import ResultStrip
-from capypanel.ui.hosts_tool.runner import HostTarget, Outcome, Report, Runner, folder_user
+from capypanel.ui.hosts_tool.runner import (
+    HostTarget,
+    Outcome,
+    Recorded,
+    Report,
+    Runner,
+    folder_user,
+)
 from capypanel.ui.hosts_tool.settings import HostsSettings, SettingsPrefs
 from capypanel.ui.hosts_tool.several import SeveralDialog
 from capypanel.ui.hosts_tool.several_details import SeveralDetails, SeveralRow, status_counts
@@ -85,6 +94,7 @@ COMMAND_SHORTCUTS = {
 }
 RECENT_PATHS = 10
 QUICK_KEY = "quick_commands"
+HISTORY_DAYS_KEY = "history_days"
 NOTES_KEY = "notes_seen"
 FACTS_AFTER = 1_500  # ms
 SEVERAL_EVERY = 1_000  # ms
@@ -151,6 +161,8 @@ class HostsTool(ListWorkspace):
         self._facts_failed: list[str] = []
         self._facts_read = 0
         self._user_dir = shell.paths.user_dir
+        self._account = shell.paths.account
+        self._history: list[history.Line] = []
         self._pending: dict[str, PendingPower] = {}
         self._woken: dict[str, Woken] = {}
         self._probing: set[str] = set()
@@ -872,11 +884,13 @@ class HostsTool(ListWorkspace):
         self._facts.clear()
         self._cards.clear()
         self._cleaned.clear()
+        self._history.clear()
 
     def list_opened(self, doc: OpenList | None) -> None:
         where = self._facts_places()
         if doc is None or where is None:
             return
+        self._history = history.read(self._history_places())
         addresses = {h.id: h.connect_address for h in doc.hosts.hosts}
         kept = facts_store.for_hosts(facts_store.load(where), addresses)
         for host_id, facts in kept.items():
@@ -1042,6 +1056,7 @@ class HostsTool(ListWorkspace):
                 pending=self._pending.get(host.id),
                 woken=self._woken.get(host.id),
                 mac=(self.wake_card(host.id) or ("", ""))[0],
+                history=self.history_of(host.id),
                 profile_user=self._profile_user(
                     host_list.profile_of(host, self._profile_exists)[0]
                 ),
@@ -1277,6 +1292,7 @@ class HostsTool(ListWorkspace):
         return [
             Part("connection", _("Connection"), _("Address, profile, account")),
             Part("users", _("Logged-on users"), _("Who is signed in now")),
+            Part("history", _("History"), _("What CapyPanel last did on this host")),
             Part("facts", _("PC facts"), _("Model, Windows, memory, disk")),
             Part("tags", _("Tags"), _("The host's tags")),
             Part("notes", _("Notes"), _("The host's notes")),
@@ -2123,6 +2139,57 @@ class HostsTool(ListWorkspace):
         kept = facts_store.KeptFacts(target.address, cleaned_at=at)
         return facts_store.save(where, {target.key: kept}) != where.own
 
+    def _history_places(self) -> history.Places:
+        doc = self._doc
+        return history.places(doc.path if doc else None, self._user_dir, self._account)
+
+    def history_days(self) -> int:
+        return history.clamp_days(self.prefs.get(HISTORY_DAYS_KEY, history.KEEP_DAYS))
+
+    def history_line(
+        self,
+        target: HostTarget,
+        record: Recorded,
+        account: Account | None,
+        error: BaseException | None = None,
+        *,
+        result: history.Result | None = None,
+        run: str = "",
+    ) -> history.Line:
+        by = windows_account()
+        used = account.user if account is not None else ""
+        reason, text = error_fields(error) if error is not None else ("", "")
+        if result is None:
+            result = history.Result.FAILED if error is not None else history.Result.DONE
+        return history.Line(
+            datetime.now(UTC), by, target.key, target.name, target.address, record.command,
+            result, record.people, used if used.casefold() != by.casefold() else "",
+            record.delay, reason, text, run,
+        )  # fmt: skip
+
+    def record(self, lines: Sequence[history.Line]) -> None:
+        kept = [line for line in lines if not is_sample(line.host_id)]
+        if not kept:
+            return
+        where = self._history_places()
+        written = history.write(where, kept, keep_days=self.history_days())
+        self._history.extend(kept)
+        if written == where.own and where.mine is not None:
+            only_here = _(
+                "The history is kept on this PC only: CapyPanel can't write to the list's folder."
+            )
+            self._shell.show_message(only_here)
+        selected = self.table.selected_ids()
+        if len(selected) == 1 and any(line.host_id == selected[0] for line in kept):
+            self._selection_changed()
+
+    def history_of(self, key: str) -> list[history.Line]:
+        doc = self._doc
+        host = doc.hosts.host(key) if doc is not None else None
+        if host is None:
+            return []
+        return history.for_host(self._history, key, host.connect_address, history_part.LAST)
+
     def wake_card(self, key: str) -> tuple[str, str] | None:
         facts, card, doc = self.facts_of(key), self._cards.get(key), self._doc
         host = doc.hosts.host(key) if doc is not None else None
@@ -2147,6 +2214,8 @@ class HostsTool(ListWorkspace):
         sent: list[str] = []
         unknown: list[str] = []
         failed: list[str] = []
+        recorded: list[history.Line] = []
+        run = history.run_id()
         for target in targets:
             card = self.wake_card(target.key)
             if card is None:
@@ -2157,10 +2226,13 @@ class HostsTool(ListWorkspace):
             except OSError as e:
                 log.info("Wake for %s couldn't be sent: %s", target.name, e)
                 failed.append(target.key)
+                recorded.append(self.history_line(target, Recorded("wake"), None, e, run=run))
                 continue
             self._woken[target.key] = Woken(datetime.now(UTC), target.name, target.address)
             sent.append(target.key)
+            recorded.append(self.history_line(target, Recorded("wake"), None, run=run))
             self.table.show_cells(target.key, self._cells(target.key))
+        self.record(recorded)
         if sent:
             self._watch.start()
             self._show_several_soon()

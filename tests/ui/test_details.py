@@ -50,7 +50,7 @@ def test_every_section_shows_even_when_empty(qapp: QApplication) -> None:
     texts = _texts(pane)
     for heading in ("Connection", "Logged on", "Tags", "Notes"):
         assert heading in texts
-    assert "Not checked" in texts and texts.count("—") == 2
+    assert "Not checked" in texts and texts.count("—") == 3
     assert pane.profile_button.value_text() == "Remote Desktop"
 
 
@@ -143,7 +143,7 @@ def test_a_pc_that_did_not_answer_says_so_once(qapp: QApplication) -> None:
     texts = _texts(pane)
     assert any(t.startswith("Offline · checked ") for t in texts)
     assert why not in texts and "Unreachable" not in texts
-    assert texts.count("—") == 4
+    assert texts.count("—") == 5
     half = Facts(now, "", False, False, restarted=now, pc_error=TimeoutError())
     pane.show_host(replace(_details(status=(Status.ONLINE, now)), facts=half), 1)
     texts = _texts(pane)
@@ -161,7 +161,7 @@ def test_kept_facts_stay_on_screen_through_a_new_read_and_a_failed_one(qapp: QAp
     pane = HostDetailsPanel()
     pane.show_host(replace(_details(), facts=kept), 1)
     texts = _texts(pane)
-    assert "SAMPLE7Q2X" in texts and "Reading…" not in texts and texts.count("—") == 6
+    assert "SAMPLE7Q2X" in texts and "Reading…" not in texts and texts.count("—") == 7
     assert not any(t == "PC facts · reading…" for t in texts)
     pane.show_host(replace(_details(), facts=replace(kept, quick_reading=True, pc_reading=True)), 1)
     texts = _texts(pane)
@@ -170,7 +170,7 @@ def test_kept_facts_stay_on_screen_through_a_new_read_and_a_failed_one(qapp: QAp
     failed = replace(kept, quick_error=gone, pc_error=gone)
     pane.show_host(replace(_details(status=(Status.ONLINE, now)), facts=failed), 1)
     texts = _texts(pane)
-    assert "SAMPLE7Q2X" in texts and texts.count(why) == 1 and texts.count("—") == 6
+    assert "SAMPLE7Q2X" in texts and texts.count(why) == 1 and texts.count("—") == 7
     assert pane.shown_value("facts_error") == why
     offline = _details(status=(Status.OFFLINE, now), users=(None, gone, now))
     pane.show_host(replace(offline, facts=replace(kept, pc_error=gone)), 1)

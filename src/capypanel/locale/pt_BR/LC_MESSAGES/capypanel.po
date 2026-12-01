@@ -1371,6 +1371,9 @@ msgstr "Copiar tudo"
 msgid "Copy, with text selected"
 msgstr "Copiar, com texto selecionado"
 
+msgid "Couldn't cancel the pending restart"
+msgstr "Não foi possível cancelar a reinicialização pendente"
+
 msgid "Couldn't check for updates."
 msgstr "Não foi possível procurar uma nova versão."
 
@@ -1383,6 +1386,10 @@ msgid "Couldn't create “{path}”: {error}"
 msgstr "Não foi possível criar “{path}”: {error}"
 
 #, python-brace-format
+msgid "Couldn't delete profile {user}"
+msgstr "Não foi possível excluir o perfil {user}"
+
+#, python-brace-format
 msgid ""
 "Couldn't delete the password saved in Windows Credential Manager: {error}\n"
 "\n"
@@ -1391,6 +1398,14 @@ msgstr ""
 "Não foi possível apagar a senha salva no Gerenciador de Credenciais do Windows: {error}\n"
 "\n"
 "Você pode apagá-la em Painel de Controle › Gerenciador de Credenciais › Credenciais do Windows, em “{prefix}”."
+
+#, python-brace-format
+msgid "Couldn't disconnect {person}"
+msgstr "Não foi possível desconectar {person}"
+
+#, python-brace-format
+msgid "Couldn't log off {person}"
+msgstr "Não foi possível fazer logoff de {person}"
 
 #, python-brace-format
 msgid "Couldn't move “{path}” to the Recycle Bin, so nothing changed."
@@ -1453,6 +1468,12 @@ msgstr "Não foi possível ler: {error}"
 msgid "Couldn't reload the list: {error}"
 msgstr "Não foi possível recarregar a lista: {error}"
 
+msgid "Couldn't restart"
+msgstr "Não foi possível reiniciar"
+
+msgid "Couldn't restart the Print Spooler"
+msgstr "Não foi possível reiniciar o Spooler de Impressão"
+
 #, python-brace-format
 msgid "Couldn't save how PCs are read: {error}"
 msgstr "Não foi possível salvar como os PCs são lidos: {error}"
@@ -1510,6 +1531,15 @@ msgstr ""
 "Não foi possível salvar “{path}”: {error}\n"
 "\n"
 "Se o arquivo estiver aberto em outro programa, como o Excel, feche-o lá e salve de novo."
+
+msgid "Couldn't send the message"
+msgstr "Não foi possível enviar a mensagem"
+
+msgid "Couldn't send the wake signal"
+msgstr "Não foi possível enviar o sinal"
+
+msgid "Couldn't shut down"
+msgstr "Não foi possível desligar"
 
 #, python-brace-format
 msgid "Couldn't start ssh.exe: {error}"
@@ -1697,6 +1727,11 @@ msgstr "Desconectar {user}…"
 
 msgid "Disconnected"
 msgstr "Desconectado"
+
+#, python-brace-format
+msgctxt "history"
+msgid "Disconnected {person}"
+msgstr "{person} desconectado"
 
 #, python-brace-format
 msgid "Disconnected {user} on {host}."
@@ -2120,6 +2155,9 @@ msgstr "Ocultar os do Windows"
 msgid "Hide Windows' own, Only leftovers and Unused for narrow the list down to the profiles worth a look."
 msgstr "Ocultar os do Windows, Só sobras e Sem uso há deixam na lista só os perfis que valem uma olhada."
 
+msgid "History"
+msgstr "Histórico"
+
 msgid "Hom&e"
 msgstr "I&nício"
 
@@ -2421,6 +2459,11 @@ msgid "Log off…"
 msgstr "Fazer logoff…"
 
 #, python-brace-format
+msgctxt "history"
+msgid "Logged off {person}"
+msgstr "Logoff de {person}"
+
+#, python-brace-format
 msgid "Logged off {user} on {host}."
 msgstr "Logoff de {user} feito em {host}."
 
@@ -2506,6 +2549,11 @@ msgstr "Mensagem de {user}"
 #, python-brace-format
 msgid "Message sent to {names} on {host}."
 msgstr "Mensagem enviada para {names} em {host}."
+
+#, python-brace-format
+msgctxt "history"
+msgid "Message sent to {people}"
+msgstr "Mensagem enviada para {people}"
 
 msgid "Model"
 msgstr "Modelo"
@@ -3266,6 +3314,10 @@ msgstr "Caminho"
 msgid "Paused"
 msgstr "Pausada"
 
+msgctxt "history"
+msgid "Pending restart cancelled"
+msgstr "Reinicialização pendente cancelada"
+
 msgid "People's names: keep the file private."
 msgstr "Nomes de pessoas: guarde em sigilo."
 
@@ -3334,6 +3386,10 @@ msgstr "Prévia"
 msgid "Previous tab"
 msgstr "Aba anterior"
 
+msgctxt "history"
+msgid "Print Spooler restarted"
+msgstr "Spooler de Impressão reiniciado"
+
 #, python-brace-format
 msgid "Print Spooler restarted on {host}."
 msgstr "Spooler de Impressão reiniciado em {host}."
@@ -3382,6 +3438,14 @@ msgstr "Limpeza de &perfis"
 
 msgid "Profile cleanup"
 msgstr "Limpeza de perfis"
+
+#, python-brace-format
+msgid "Profile deleted: {user}"
+msgstr "Perfil excluído: {user}"
+
+#, python-brace-format
+msgid "Profile skipped: {user}"
+msgstr "Perfil ignorado: {user}"
 
 #, python-brace-format
 msgid "Profile {user} on {host}"
@@ -3747,6 +3811,13 @@ msgid "Restart hosts"
 msgstr "Reiniciar hosts"
 
 #, python-brace-format
+msgctxt "history"
+msgid "Restart in {n} minute"
+msgid_plural "Restart in {n} minutes"
+msgstr[0] "Reinicialização em {n} minuto"
+msgstr[1] "Reinicialização em {n} minutos"
+
+#, python-brace-format
 msgid "Restart in {n} minute sent to {hosts}"
 msgid_plural "Restart in {n} minutes sent to {hosts}"
 msgstr[0] "Reinicialização em {n} minuto enviada a {hosts}"
@@ -3773,6 +3844,10 @@ msgstr "Reiniciar {n} hosts…"
 
 msgid "Restart, Shut down, Log off and Disconnect can't be quick commands: they cut someone off."
 msgstr "Reiniciar, Desligar, Fazer logoff e Desconectar não podem ser comandos rápidos: eles interrompem alguém."
+
+msgctxt "history"
+msgid "Restarted"
+msgstr "Reiniciado"
 
 msgid "Restarts Windows' printing service, which unsticks most queues."
 msgstr "Reinicia o serviço de impressão do Windows, o que destrava a maioria das filas."
@@ -4124,6 +4199,10 @@ msgstr "Aparece só enquanto um guia está aberto."
 msgid "Shows"
 msgstr "Mostra"
 
+msgctxt "history"
+msgid "Shut down"
+msgstr "Desligado"
+
 msgid "Shut down hosts"
 msgstr "Desligar hosts"
 
@@ -4145,6 +4224,13 @@ msgstr "Desligar…"
 #, python-brace-format
 msgid "Shutdown at {when}"
 msgstr "Desliga às {when}"
+
+#, python-brace-format
+msgctxt "history"
+msgid "Shutdown in {n} minute"
+msgid_plural "Shutdown in {n} minutes"
+msgstr[0] "Desligamento em {n} minuto"
+msgstr[1] "Desligamento em {n} minutos"
 
 #, python-brace-format
 msgid "Shutdown in {n} minute sent to {hosts}"
@@ -4564,6 +4650,9 @@ msgstr "Os grupos mudaram enquanto isso; tente de novo."
 
 msgid "The history has nothing yet."
 msgstr "O histórico ainda não tem nada."
+
+msgid "The history is kept on this PC only: CapyPanel can't write to the list's folder."
+msgstr "O histórico fica só neste PC: o CapyPanel não consegue gravar na pasta da lista."
 
 msgid "The host is checked again before each delete: anyone who signed in since the scan is skipped. Every delete goes in the history."
 msgstr "O host é verificado de novo antes de cada exclusão: quem tiver entrado desde o escaneamento é ignorado. Cada exclusão fica no histórico."
@@ -5186,6 +5275,10 @@ msgstr "Despertar"
 msgid "Wake later"
 msgstr "Despertar depois"
 
+msgctxt "history"
+msgid "Wake sent"
+msgstr "Sinal enviado"
+
 #, python-brace-format
 msgid "Wake sent to {host} at {when}. CapyPanel says when it answers."
 msgstr "Sinal enviado a {host} às {when}. O CapyPanel avisa quando ele responder."
@@ -5229,6 +5322,9 @@ msgstr "Página web"
 
 msgid "Welcome to CapyPanel"
 msgstr "Boas-vindas ao CapyPanel"
+
+msgid "What CapyPanel last did on this host"
+msgstr "O que o CapyPanel fez por último neste host"
 
 msgid "What Connect opens, and the login it uses. Refresh's logged-on users and the commands use the account under it."
 msgstr "O que o Conectar abre, e o login que ele usa. Os usuários logados do Atualizar e os comandos usam a conta abaixo."
@@ -6617,6 +6713,10 @@ msgstr "Pasta de {user}"
 #, python-brace-format
 msgid "{what}, in {list}"
 msgstr "{what}, em {list}"
+
+#, python-brace-format
+msgid "{who} as {account}"
+msgstr "{who} como {account}"
 
 msgid "“account_types” must be a list of numbers from 1 to 255."
 msgstr "“account_types” deve ser uma lista de números de 1 a 255."

@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 
 from capypanel.core import i18n
 from capypanel.core.hosts import commands as host_commands
+from capypanel.core.hosts.history import Line
 from capypanel.core.hosts.model import Host
 from capypanel.core.hosts.several import ON_SEVERAL, OPEN_TOOLS
 from capypanel.core.i18n import _, ngettext
@@ -29,6 +30,7 @@ from capypanel.core.remote.status import Status
 from capypanel.ui import checks as check_texts
 from capypanel.ui.at_once import AT_ONCE
 from capypanel.ui.hosts_tool import quick
+from capypanel.ui.hosts_tool.history_part import HistoryLine
 from capypanel.ui.hosts_tool.host_state import Facts, PendingPower, Woken
 from capypanel.ui.hosts_tool.several_details import (
     HostsView,
@@ -49,6 +51,7 @@ ICON = 18
 PICKER_HEIGHT = 28
 GB = 1024**3
 SEVERAL = "several"
+HISTORY_GAP = 6
 MENU_ROOM = 2  # the chevron draws inside its icon's box, so a pixel a side is enough
 
 
@@ -63,6 +66,7 @@ class HostDetails:
     pending: PendingPower | None = None
     woken: Woken | None = None
     mac: str = ""
+    history: Sequence[Line] = ()
     commands_as: tuple[str, bool, str] = ("", False, "")
     profile_user: str = ""
     quick: tuple[str, ...] = host_commands.QUICK
@@ -131,6 +135,8 @@ class HostDetailsPanel(DetailsPanel):
             self._connection(layout, shown)
         if "users" not in hidden:
             self.users(layout, shown.users, said=said)
+        if "history" not in hidden:
+            self._history(layout, shown.history)
         if "facts" not in hidden:
             self.facts(layout, shown.facts, said=said, mac=shown.mac)
         if "tags" not in hidden:
@@ -451,6 +457,16 @@ class HostDetailsPanel(DetailsPanel):
         self.section(layout, heading)
         for session in check_texts.by_state(sessions):
             layout.addWidget(self._session(session))
+
+    def _history(self, layout: QVBoxLayout, lines: Sequence[Line]) -> None:
+        self.section(layout, _("History"))
+        if not lines:
+            layout.addWidget(self.muted("—"))
+            return
+        for index, line in enumerate(lines):
+            if index:
+                layout.addSpacing(HISTORY_GAP)
+            layout.addWidget(HistoryLine(line))
 
     def _session(self, session: Session) -> QWidget:
         row = QWidget()
