@@ -6,7 +6,16 @@ from typing import Any
 
 import pytest
 from PySide6.QtCore import Qt, QUrl
-from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QLabel, QMenu, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QDialogButtonBox,
+    QLabel,
+    QMenu,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
+    QWidget,
+)
 
 from capypanel.core import settings
 from capypanel.core.hosts import listfile
@@ -20,6 +29,7 @@ from capypanel.ui.printers_tool.dialog import PrinterDialog
 from capypanel.ui.printers_tool.import_printers import ImportPrintersDialog
 from capypanel.ui.printers_tool.report import PrintersReport
 from capypanel.ui.printers_tool.status import Checked
+from capypanel.ui.printers_tool.table import PrinterTable
 from capypanel.ui.printers_tool.tool import PrintersTool, web_page
 
 
@@ -134,6 +144,51 @@ def test_columns_shown_by_the_user_are_kept(shell: FakeShell, printers: Printers
     assert printers.prefs["hidden_columns"] == ["brand", "asset_tag"]
     printers.table.set_hidden_columns(printers.prefs["hidden_columns"])
     assert not printers.table.isColumnHidden(printers.table.SERIAL)
+
+
+def test_name_and_status_stay_greyed_and_ticked_and_a_saved_hide_skips_them(
+    printers: PrintersTool,
+) -> None:
+    table = printers.table
+    table.set_hidden_columns(["status", "address"])
+    assert not table.isColumnHidden(table.STATUS) and table.isColumnHidden(table.ADDRESS)
+    menu = QMenu()
+    table.fill_columns_menu(menu)
+    picks = {a.text(): a for a in menu.actions() if a.isCheckable()}
+    assert list(picks)[:3] == ["Name", "Address", "Status"]
+    for title in ("Name", "Status"):
+        assert picks[title].isChecked() and not picks[title].isEnabled()
+    assert picks["Address"].isEnabled() and not picks["Address"].isChecked()
+    assert "status" not in table.hidden_columns()
+
+
+def test_a_narrow_window_narrows_address_cut_in_the_middle_and_keeps_status_whole(
+    qapp: QApplication,
+) -> None:
+    hl, floor = HostList().add_group("2F")
+    hl, _ = hl.add_host("2F-OFFICE-01", floor.id, address="printer-01.floor2.example.com")
+    table = PrinterTable()
+    table.show_items(hl.hosts)
+    status = max(150, table.minimum_width(table.STATUS))
+    table.set_widths({"name": 120, "address": 260, "status": status})
+    table.show()
+
+    def fit(view: int) -> None:
+        table.resize(view + table.width() - table.viewport().width(), 300)
+        qapp.processEvents()
+
+    fit(120 + 120 + status)
+    assert table.columnWidth(table.STATUS) == status
+    assert table.columnWidth(table.ADDRESS) == 120
+    fit(120 + 20 + status)
+    assert table.columnWidth(table.ADDRESS) == table.minimum_width(table.ADDRESS)
+    fit(900)
+    assert table.columnWidth(table.ADDRESS) == 260 and table.widths()["address"] == 260
+    option, delegate = QStyleOptionViewItem(), table.itemDelegate()
+    assert isinstance(delegate, QStyledItemDelegate)
+    delegate.initStyleOption(option, table.model().index(0, table.ADDRESS))
+    assert option.textElideMode == Qt.TextElideMode.ElideMiddle  # type: ignore[attr-defined]
+    table.close()
 
 
 def test_search_covers_the_columns_shown_and_the_notes(printers: PrintersTool) -> None:

@@ -44,6 +44,8 @@ class PrinterTable(ItemTable):
     HIDDEN = ("brand", "serial", "asset_tag")
     SEARCHED = frozenset({0, ADDRESS, STATUS, BRAND, MODEL, SERIAL, ASSET_TAG, TAGS})
     ICONS = frozenset({STATUS})
+    FIXED = frozenset({"status"})
+    GIVES_WAY = (ADDRESS, STATUS)
 
     def __init__(self) -> None:
         self._cells: Callable[[str], tuple[Cell, Cell]] = lambda _id: (_EMPTY, _EMPTY)
