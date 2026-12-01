@@ -708,8 +708,8 @@ class SeveralDialog(QDialog):
         if self.command_id == "log-off":
             return _("No delay and no message: work they haven't saved is lost.")
         if self.command_id == "message":
-            return _("It reaches only the people signed in now. A PC with nobody signed in gets "
-                     "nothing, and the message isn't kept for later.")  # fmt: skip
+            return _("It reaches only the people at their screen now. A PC with no one at their "
+                     "screen gets nothing, and the message isn't kept for later.")  # fmt: skip
         if self.command_id == "spooler":
             return _("Every printer on these PCs stops for a few seconds, and on a print server "
                      "everyone printing through it waits too. Documents waiting in the queues "
@@ -850,7 +850,9 @@ class SeveralDialog(QDialog):
             return _("Logged off {user} on {host}.").format(user=row.person.user, host=host)
         if self.doing == "message":
             names = ", ".join(str(name) for name in value) if isinstance(value, tuple) else ""
-            return _("Sent to {people}").format(people=names) if names else _("Nobody signed in")
+            if not names:
+                return _("No one at their screen")
+            return _("Sent to {people}").format(people=names)
         return _("Print Spooler restarted on {host}.").format(host=host)
 
     def _failed_text(self, row: Row, error: BaseException) -> str:
@@ -959,8 +961,9 @@ class SeveralDialog(QDialog):
             tails.insert(0, (nothing, ngettext("{n} had nothing waiting",
                                                "{n} had nothing waiting", nothing)))  # fmt: skip
         if self.doing == "message":
-            tails.insert(0, (nothing, ngettext("{n} had nobody signed in",
-                                               "{n} had nobody signed in", nothing)))  # fmt: skip
+            away = ngettext("{n} had no one at their screen", "{n} had no one at their screen",
+                            nothing)  # fmt: skip
+            tails.insert(0, (nothing, away))
         return tails
 
     def _sent_line(self) -> str:

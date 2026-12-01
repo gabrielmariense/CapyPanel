@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 20:17-0300\n"
+"POT-Creation-Date: 2026-12-01 20:23-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2530,8 +2530,8 @@ msgid "It pops up on their screen on {host} until they click OK."
 msgstr ""
 
 msgid ""
-"It reaches only the people signed in now. A PC with nobody signed in gets"
-" nothing, and the message isn't kept for later."
+"It reaches only the people at their screen now. A PC with no one at their"
+" screen gets nothing, and the message isn't kept for later."
 msgstr ""
 
 #, python-brace-format
@@ -2948,6 +2948,9 @@ msgstr ""
 msgid "No one"
 msgstr ""
 
+msgid "No one at their screen"
+msgstr ""
+
 #, python-brace-format
 msgid "No one is at their screen on {host} right now."
 msgstr ""
@@ -3016,9 +3019,6 @@ msgid "No: MAC not read"
 msgstr ""
 
 msgid "No: another subnet"
-msgstr ""
-
-msgid "Nobody signed in"
 msgstr ""
 
 msgid "None"
@@ -6782,8 +6782,8 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-brace-format
-msgid "{n} had nobody signed in"
-msgid_plural "{n} had nobody signed in"
+msgid "{n} had no one at their screen"
+msgid_plural "{n} had no one at their screen"
 msgstr[0] ""
 msgstr[1] ""
 

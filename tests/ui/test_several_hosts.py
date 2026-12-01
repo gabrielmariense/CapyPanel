@@ -585,7 +585,7 @@ def test_one_message_reaches_everyone_at_their_screen_with_each_pcs_result(
     dialog = _open(window, monkeypatch, "message")
     assert dialog.windowTitle() == "Send a message"
     assert dialog.where.text().endswith("<br>2 people on 1 host: 1 active, 1 disconnected.")
-    assert dialog.note.text().startswith("It reaches only the people signed in now.")
+    assert dialog.note.text().startswith("It reaches only the people at their screen now.")
     assert dialog.action.text() == "&Send to 2 hosts" and not dialog.action.isEnabled()
     dialog.box.setPlainText("  This PC restarts at 22:00.  ")
     assert dialog.action.isEnabled()
@@ -593,11 +593,11 @@ def test_one_message_reaches_everyone_at_their_screen_with_each_pcs_result(
     _ran(dialog)
     assert sent == [("192.0.2.1", 1, "Message from zed", "This PC restarts at 22:00.", None)]
     assert _results(dialog) == {
-        "Desk 1": "Sent to ana", "Desk 2": "", "Desk 3": "", "Mine": "Nobody signed in",
+        "Desk 1": "Sent to ana", "Desk 2": "", "Desk 3": "", "Mine": "No one at their screen",
     }  # fmt: skip
     assert dialog.where.text().startswith(
-        "Message sent to 1 of 4. 1 had nobody signed in; 1 didn't answer; 1 answered as another "
-        "PC.<br>"
+        "Message sent to 1 of 4. 1 had no one at their screen; 1 didn't answer; 1 answered as "
+        "another PC.<br>"
     )
     lines = [line for line in window.hosts._history if line.command == "message"]  # noqa: SLF001
     assert [(line.host, line.people) for line in lines] == [("Desk 1", ("ana",))]

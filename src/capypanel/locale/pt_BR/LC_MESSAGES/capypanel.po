@@ -2407,8 +2407,8 @@ msgstr "Ela pode ser executada como um comando."
 msgid "It pops up on their screen on {host} until they click OK."
 msgstr "Ela aparece na tela deles em {host} até clicarem em OK."
 
-msgid "It reaches only the people signed in now. A PC with nobody signed in gets nothing, and the message isn't kept for later."
-msgstr "Chega só a quem está conectado agora. Um PC sem ninguém conectado não recebe nada, e a mensagem não fica guardada para depois."
+msgid "It reaches only the people at their screen now. A PC with no one at their screen gets nothing, and the message isn't kept for later."
+msgstr "Chega só a quem está na frente da tela agora. Um PC sem ninguém na frente da tela não recebe nada, e a mensagem não fica guardada para depois."
 
 #, python-brace-format
 msgid "It restarted at {at} and answered again at {now}. Click to show it."
@@ -2807,6 +2807,9 @@ msgstr "Sem nome"
 msgid "No one"
 msgstr "Ninguém"
 
+msgid "No one at their screen"
+msgstr "Ninguém na frente da tela"
+
 #, python-brace-format
 msgid "No one is at their screen on {host} right now."
 msgstr "Ninguém está na frente da tela em {host} agora."
@@ -2874,9 +2877,6 @@ msgstr "Não: MAC não lido"
 
 msgid "No: another subnet"
 msgstr "Não: outra sub-rede"
-
-msgid "Nobody signed in"
-msgstr "Ninguém conectado"
 
 msgid "None"
 msgstr "Nenhuma"
@@ -6394,10 +6394,10 @@ msgstr[0] "{n} grupo"
 msgstr[1] "{n} grupos"
 
 #, python-brace-format
-msgid "{n} had nobody signed in"
-msgid_plural "{n} had nobody signed in"
-msgstr[0] "{n} sem ninguém conectado"
-msgstr[1] "{n} sem ninguém conectado"
+msgid "{n} had no one at their screen"
+msgid_plural "{n} had no one at their screen"
+msgstr[0] "{n} sem ninguém na frente da tela"
+msgstr[1] "{n} sem ninguém na frente da tela"
 
 #, python-brace-format
 msgid "{n} had nothing waiting"
