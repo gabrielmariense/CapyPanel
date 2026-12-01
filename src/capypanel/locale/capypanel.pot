@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 18:07-0300\n"
+"POT-Creation-Date: 2026-12-01 18:19-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -993,6 +993,15 @@ msgstr ""
 
 msgctxt "profile"
 msgid "Can be deleted"
+msgstr ""
+
+msgid "Can be woken later"
+msgstr ""
+
+msgid "Can't be woken: another subnet"
+msgstr ""
+
+msgid "Can't be woken: no network card address yet"
 msgstr ""
 
 #, python-brace-format
@@ -2392,6 +2401,12 @@ msgid ""
 "own, and it's in the Users folder."
 msgstr ""
 
+msgid "It can be woken later."
+msgstr ""
+
+msgid "It can't be woken later."
+msgstr ""
+
 msgid "It closes, and anything still running in it on the server may stop."
 msgid_plural ""
 "They all close, and anything still running in them on the servers may "
@@ -2851,6 +2866,9 @@ msgid "None"
 msgstr ""
 
 msgid "None kept."
+msgstr ""
+
+msgid "None of them can be woken later."
 msgstr ""
 
 msgid "None: your SSH config, then your Windows user name"
@@ -6500,6 +6518,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-brace-format
+msgid "{n} host turns off now."
+msgid_plural "{n} hosts turn off now."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
 msgid "{n} host will be added."
 msgid_plural "{n} hosts will be added."
 msgstr[0] ""
@@ -6564,6 +6588,12 @@ msgstr[1] ""
 #, python-brace-format
 msgid "{n} not run"
 msgid_plural "{n} not run"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{n} of them can be woken later."
+msgid_plural "{n} of them can be woken later."
 msgstr[0] ""
 msgstr[1] ""
 

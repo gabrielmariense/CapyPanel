@@ -79,3 +79,27 @@ def test_the_card_is_the_one_that_carries_the_address_reached() -> None:
     assert wake.network_card(None, "DESK-01") == ("", "")
     one = {"mac": "00:1A:2B:3C:4D:03", "ips": "192.0.2.41", "masks": "255.255.255.128"}
     assert wake.network_card([one], "192.0.2.41") == ("00:1A:2B:3C:4D:03", "192.0.2.0/25")
+
+
+def test_a_pc_is_in_reach_when_its_subnet_is_one_of_this_pc_s() -> None:
+    local = ["192.0.2.0/24", "198.51.100.0/25"]
+    assert wake.reaches(("00:1A:2B:3C:4D:5E", "192.0.2.0/24"), "192.0.2.9", local)
+    assert wake.reaches(("00:1A:2B:3C:4D:5E", "198.51.100.0/24"), "198.51.100.9", local)
+    assert not wake.reaches(("00:1A:2B:3C:4D:5E", "203.0.113.0/24"), "203.0.113.9", local)
+    assert wake.reaches(("00:1A:2B:3C:4D:5E", ""), "192.0.2.77", local)
+    assert not wake.reaches(("00:1A:2B:3C:4D:5E", ""), "203.0.113.9", local)
+    assert not wake.reaches(("00:1A:2B:3C:4D:5E", ""), "desk-01.example.com", local)
+    assert not wake.reaches(("00:1A:2B:3C:4D:5E", "not a subnet"), "192.0.2.9", local)
+
+
+def test_this_pc_s_subnets_leave_out_loopback_and_links_that_reach_nothing_or_everything() -> None:
+    pairs = [("192.0.2.10", "255.255.255.0"), ("127.0.0.1", "255.0.0.0"),
+             ("198.51.100.7", "0.0.0.0"), ("198.51.100.9", "255.255.255.255"),
+             ("203.0.113.4", "255.255.255.254"), ("192.0.2.11", "255.255.255.0"),
+             ("0.0.0.0", "255.255.255.0"), ("203.0.113.70", "255.255.255.192")]  # fmt: skip
+    assert wake.own_subnets(pairs) == ["192.0.2.0/24", "203.0.113.64/26"]
+
+
+def test_this_pc_s_subnets_are_read_from_its_own_settings() -> None:
+    found = wake.local_subnets()
+    assert wake.own_subnets((net.split("/")[0], net.split("/")[1]) for net in found) == found

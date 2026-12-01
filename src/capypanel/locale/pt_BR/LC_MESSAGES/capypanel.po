@@ -964,6 +964,15 @@ msgctxt "profile"
 msgid "Can be deleted"
 msgstr "Pode excluir"
 
+msgid "Can be woken later"
+msgstr "Pode ser despertado depois"
+
+msgid "Can't be woken: another subnet"
+msgstr "Não pode ser despertado: outra sub-rede"
+
+msgid "Can't be woken: no network card address yet"
+msgstr "Não pode ser despertado: endereço da placa de rede ainda desconhecido"
+
 #, python-brace-format
 msgid "Can't connect to “{host}”: its address or Log in as has a space, starts with “-”, or has a character such as ; & | or quotes."
 msgstr "Não é possível conectar a “{host}”: o endereço ou o campo Entrar como tem um espaço, começa com “-” ou tem um caractere como ; & | ou aspas."
@@ -2279,6 +2288,12 @@ msgstr "Em Inventário › Adicionar impressora, basta o nome e o endereço. Uma
 msgid "It can be deleted: nobody is signed in to it, it isn't one of Windows' own, and it's in the Users folder."
 msgstr "Pode ser excluído: ninguém está conectado com ele, não é do Windows e fica na pasta Users."
 
+msgid "It can be woken later."
+msgstr "Ele pode ser despertado depois."
+
+msgid "It can't be woken later."
+msgstr "Ele não pode ser despertado depois."
+
 msgid "It closes, and anything still running in it on the server may stop."
 msgid_plural "They all close, and anything still running in them on the servers may stop."
 msgstr[0] "Ela é fechada, e o que ainda estiver rodando nela no servidor pode parar."
@@ -2720,6 +2735,9 @@ msgstr "Nenhuma"
 
 msgid "None kept."
 msgstr "Nenhum guardado."
+
+msgid "None of them can be woken later."
+msgstr "Nenhum deles pode ser despertado depois."
 
 msgid "None: your SSH config, then your Windows user name"
 msgstr "Nenhum: config do SSH ou seu usuário do Windows"
@@ -6123,6 +6141,12 @@ msgstr[0] "{n} host exibido"
 msgstr[1] "{n} hosts exibidos"
 
 #, python-brace-format
+msgid "{n} host turns off now."
+msgid_plural "{n} hosts turn off now."
+msgstr[0] "{n} host desliga agora."
+msgstr[1] "{n} hosts desligam agora."
+
+#, python-brace-format
 msgid "{n} host will be added."
 msgid_plural "{n} hosts will be added."
 msgstr[0] "{n} host será adicionado."
@@ -6189,6 +6213,12 @@ msgid "{n} not run"
 msgid_plural "{n} not run"
 msgstr[0] "{n} não executado"
 msgstr[1] "{n} não executados"
+
+#, python-brace-format
+msgid "{n} of them can be woken later."
+msgid_plural "{n} of them can be woken later."
+msgstr[0] "{n} deles pode ser despertado depois."
+msgstr[1] "{n} deles podem ser despertados depois."
 
 #, python-brace-format
 msgid "{n} of these hosts wasn't checked yet."

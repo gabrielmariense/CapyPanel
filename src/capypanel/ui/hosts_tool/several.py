@@ -28,7 +28,7 @@ from capypanel.core.hosts import several
 from capypanel.core.hosts.facts_store import KeptFacts
 from capypanel.core.hosts.several import ThisPc
 from capypanel.core.i18n import _, ngettext
-from capypanel.core.remote import identity, power, services, sessions
+from capypanel.core.remote import identity, power, services, sessions, wake
 from capypanel.core.remote.access import Account, Reason, RemoteError
 from capypanel.core.remote.batch import Batch
 from capypanel.core.remote.identity import Seen, Verdict
@@ -53,7 +53,7 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 KEY = Qt.ItemDataRole.UserRole
-HOST, PEOPLE, CHECK, RESULT = range(4)
+HOST, PEOPLE, CHECK, RESULT, WAKE = range(5)
 NAMED_GROUPS = 3
 POWER = ("restart", "shut-down")
 
@@ -254,7 +254,17 @@ class SeveralDialog(QDialog):
         self.table.setRootIsDecorated(False)
         self.table.setUniformRowHeights(True)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        self.table.setHeaderLabels([_("Host"), _("Logged on"), _("Same PC"), _("Result")])
+        headers = [_("Host"), _("Logged on"), _("Same PC"), _("Result")]
+        self._local: list[str] = []
+        if command_id == "shut-down":
+            headers.append(_("Wake"))
+            try:
+                self._local = wake.local_subnets()
+            except OSError as e:
+                log.info("This PC's subnets couldn't be read: %s", e)
+        self.table.setHeaderLabels(headers)
+        if command_id == "shut-down":
+            self.table.header().moveSection(WAKE, RESULT)
         self.table.setColumnWidth(HOST, 150)
         self.table.setColumnWidth(PEOPLE, 210)
         self.table.setColumnHidden(RESULT, True)
@@ -280,6 +290,7 @@ class SeveralDialog(QDialog):
             self.when.currentIndexChanged.connect(self._delay_changed)
             self.box.textChanged.connect(self._message_edited)
         self.note = hint()
+        self.wake_line = hint()
         self.typed_label = QLabel()
         self.typed = QLineEdit()
         self.typed.setMaximumWidth(80)
@@ -316,6 +327,7 @@ class SeveralDialog(QDialog):
         layout.addWidget(self.table, 1)
         layout.addLayout(options)
         layout.addWidget(self.note)
+        layout.addWidget(self.wake_line)
         layout.addLayout(typed_row)
         layout.addLayout(buttons)
         self._delay_changed()
@@ -480,9 +492,10 @@ class SeveralDialog(QDialog):
             item = QTreeWidgetItem([
                 row.target.name, self._people_text(row), self._check_text(row),
                 result.text if result is not None else waiting if in_run else "",
+                *([self._wake_text(row)] if self.command_id == "shut-down" else []),
             ])  # fmt: skip
             item.setData(HOST, KEY, row.key)
-            for column in (PEOPLE, CHECK, RESULT):
+            for column in range(PEOPLE, self.table.columnCount()):
                 item.setToolTip(column, item.text(column))
             flags = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
             if self.tickable(row):
@@ -494,7 +507,7 @@ class SeveralDialog(QDialog):
                 item.setFlags(flags)
                 item.setData(HOST, Qt.ItemDataRole.CheckStateRole, None)
                 if result is None and not in_run:
-                    for column in range(4):
+                    for column in range(self.table.columnCount()):
                         item.setForeground(column, muted)
             self.table.addTopLevelItem(item)
             if row.key == current_key:
@@ -532,6 +545,32 @@ class SeveralDialog(QDialog):
             return _("Answers as {name}").format(name=seen.name)
         return _("Confirmed")
 
+    def _wakes(self, row: Row) -> bool | None:
+        card = self.tool.wake_card(row.target.key)
+        if card is None:
+            return None
+        return not self._local or wake.reaches(card, row.target.address, self._local)
+
+    def _wake_text(self, row: Row) -> str:
+        wakes = self._wakes(row)
+        if wakes is None:
+            return _("Can't be woken: no network card address yet")
+        return _("Can be woken later") if wakes else _("Can't be woken: another subnet")
+
+    def _wake_line_text(self, n: int) -> str:
+        if self.command_id != "shut-down" or self.delay() or self._ran or not n:
+            return ""
+        woken = sum(1 for row in self.ticked() if self._wakes(row))
+        off = ngettext("{n} host turns off now.", "{n} hosts turn off now.", n).format(n=n)
+        if n == 1:
+            later = _("It can be woken later.") if woken else _("It can't be woken later.")
+        elif not woken:
+            later = _("None of them can be woken later.")
+        else:
+            later = ngettext("{n} of them can be woken later.", "{n} of them can be woken later.",
+                             woken).format(n=woken)  # fmt: skip
+        return f"{off} {later}"
+
     def _ticked(self, item: QTreeWidgetItem, column: int) -> None:
         if column == HOST:
             self._ticks[item.data(HOST, KEY)] = item.checkState(HOST) == Qt.CheckState.Checked
@@ -560,6 +599,8 @@ class SeveralDialog(QDialog):
         typed = not self._ran and several.needs_typed_number(self.command_id, n, self.delay())
         self.note.setText(self._note_text())
         self.note.setVisible(not typed and not self._ran)
+        self.wake_line.setText(self._wake_line_text(n))
+        self.wake_line.setVisible(bool(self.wake_line.text()))
         self.typed_label.setVisible(typed)
         self.typed.setVisible(typed)
         self.typed_label.setText(_("&Type {n} to confirm. Nothing can take this back.").format(n=n))

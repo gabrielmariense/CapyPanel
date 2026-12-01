@@ -1,6 +1,7 @@
 import threading
 import time
 from collections.abc import Callable, Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -15,15 +16,17 @@ from capypanel.core import settings
 from capypanel.core.hosts import facts_store, listfile
 from capypanel.core.hosts.model import HostList
 from capypanel.core.hosts.several import ThisPc
-from capypanel.core.remote import access, identity, places, power, services, sessions
+from capypanel.core.remote import access, identity, places, power, services, sessions, wake
 from capypanel.core.remote.access import Account, Reason, RemoteError
 from capypanel.core.remote.identity import Seen, Verdict
+from capypanel.core.remote.inventory import PcFacts
 from capypanel.core.remote.sessions import Session
 from capypanel.ui.hosts_tool import runner
 from capypanel.ui.hosts_tool import several as several_ui
 from capypanel.ui.hosts_tool import tool as hosts_tool
 from capypanel.ui.hosts_tool.command_windows import OpenPathDialog
-from capypanel.ui.hosts_tool.several import HOST, RESULT, SeveralDialog
+from capypanel.ui.hosts_tool.host_state import Facts
+from capypanel.ui.hosts_tool.several import HOST, RESULT, WAKE, SeveralDialog
 
 ANA = Session("ana", "", "console", "active", None, session_id=1, locked=False)
 BRUNO = Session("bruno", "", "rdp", "disconnected", None, session_id=2)
@@ -41,7 +44,8 @@ def no_real_calls(monkeypatch: pytest.MonkeyPatch) -> None:
     for module, name in ((identity, "check"), (sessions, "read_sessions"), (sessions, "log_off"),
                          (power, "restart"), (power, "shut_down"), (power, "cancel"),
                          (services, "restart_service"), (access, "check_reachable"),
-                         (places, "open_folder"), (places, "open_console")):  # fmt: skip
+                         (places, "open_folder"), (places, "open_console"),
+                         (wake, "local_subnets")):  # fmt: skip
         monkeypatch.setattr(module, name, refuse)
     monkeypatch.setattr(ThisPc, "read", classmethod(refuse))
 
@@ -158,7 +162,7 @@ def test_each_pc_shows_who_is_signed_in_and_whether_it_s_the_one_named(
     assert rows[2][3].startswith("Couldn't confirm it's Desk 3")
     assert rows[3][0] == "x"
     assert _boxes(dialog) == [True, False, False, True]
-    assert dialog.table.isColumnHidden(RESULT)
+    assert dialog.table.isColumnHidden(RESULT) and dialog.table.columnCount() == 4
     assert ("sessions", "192.0.2.2", None) not in calls
     assert dialog.where.text() == "4 hosts in 1 group: Lab A"
     lines = dialog.lines.text()
@@ -211,6 +215,43 @@ def test_the_delayed_run_can_be_cancelled_from_its_line(
     assert results["Desk 1"] == "Cancelled" and results["Mine"] == "Cancelled"
     assert dialog.where.text().startswith("Cancelled on 2 of 2.<br>")
     assert "sent to" not in dialog.where.text()
+    dialog.reject()
+
+
+def test_shut_down_says_which_hosts_wake_can_bring_back(
+    window: CapyWindow, calls: list[tuple[Any, ...]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(wake, "local_subnets", lambda: ["192.0.2.0/24"])
+    tool, now = window.hosts, datetime.now(UTC)
+    assert tool.document is not None
+    ids = {h.name: h.id for h in tool.document.hosts.hosts}
+    for name, address, net in (("Desk 1", "192.0.2.1", "192.0.2.0/24"),
+                               ("Desk 3", "192.0.2.3", "198.51.100.0/24")):  # fmt: skip
+        pc = PcFacts("Windows 11 Pro", "25H2", "26200.1", "SAMPLE", "Desk 3000", "SAMPLE1", "1.0",
+                     1, mac="00:1A:2B:3C:4D:01", net=net)  # fmt: skip
+        tool._facts[ids[name]] = Facts(now, address, False, False, pc=pc, pc_at=now)  # noqa: SLF001
+    dialog = _open(window, monkeypatch, "shut-down")
+    table = dialog.table
+    items = {item.text(HOST): item for i in range(table.topLevelItemCount())
+             if (item := table.topLevelItem(i)) is not None}  # fmt: skip
+    assert {name: item.text(WAKE) for name, item in items.items()} == {
+        "Desk 1": "Can be woken later",
+        "Desk 2": "Can't be woken: no network card address yet",
+        "Desk 3": "Can't be woken: another subnet",
+        "Mine": "Can't be woken: no network card address yet",
+    }
+    assert table.header().visualIndex(WAKE) == RESULT
+    assert dialog.wake_line.isHidden()
+    dialog.when.setCurrentIndex(0)
+    assert dialog.wake_line.text() == "2 hosts turn off now. 1 of them can be woken later."
+    assert not dialog.wake_line.isHidden()
+    items["Mine"].setCheckState(HOST, Qt.CheckState.Unchecked)
+    assert dialog.wake_line.text() == "1 host turns off now. It can be woken later."
+    items["Mine"].setCheckState(HOST, Qt.CheckState.Checked)
+    items["Desk 1"].setCheckState(HOST, Qt.CheckState.Unchecked)
+    assert dialog.wake_line.text() == "1 host turns off now. It can't be woken later."
+    items["Mine"].setCheckState(HOST, Qt.CheckState.Unchecked)
+    assert dialog.wake_line.isHidden()
     dialog.reject()
 
 
