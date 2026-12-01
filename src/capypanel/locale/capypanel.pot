@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 18:01-0300\n"
+"POT-Creation-Date: 2026-12-01 18:07-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4211,7 +4211,7 @@ msgid ""
 "run on it."
 msgstr ""
 
-msgid "Sent doesn't mean woken: CapyPanel says when the PC answers."
+msgid "Sent doesn't mean it's on: CapyPanel says when the PC answers."
 msgstr ""
 
 msgid "Separate windows"
@@ -4948,6 +4948,12 @@ msgstr ""
 
 msgid "The sidebar"
 msgstr ""
+
+#, python-brace-format
+msgid "The signal couldn't be sent to {n} host: {names}."
+msgid_plural "The signal couldn't be sent to {n} hosts: {names}."
+msgstr[0] ""
+msgstr[1] ""
 
 msgid "The terminal's own keys can't be changed."
 msgstr ""
@@ -6121,9 +6127,9 @@ msgstr ""
 
 #, python-brace-format
 msgid ""
-"{host} didn't answer {n} minutes after Wake. Its firmware or network card"
-" may not allow it, or it's on another subnet that doesn't pass the signal"
-" on."
+"{host} didn't answer {n} minutes after the wake signal. Its firmware or "
+"network card may not allow it, or it's on another subnet that doesn't "
+"pass the signal on."
 msgstr ""
 
 #, python-brace-format
@@ -6359,12 +6365,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-brace-format
-msgid "{n} couldn't be sent: {names}."
-msgid_plural "{n} couldn't be sent: {names}."
-msgstr[0] ""
-msgstr[1] ""
-
-#, python-brace-format
 msgid "{n} deleted"
 msgid_plural "{n} deleted"
 msgstr[0] ""
@@ -6430,12 +6430,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-brace-format
-msgid "{n} has no MAC address known: {names}."
-msgid_plural "{n} have no MAC address known: {names}."
-msgstr[0] ""
-msgstr[1] ""
-
-#, python-brace-format
 msgid "{n} host"
 msgid_plural "{n} hosts"
 msgstr[0] ""
@@ -6472,6 +6466,12 @@ msgstr[1] ""
 #, python-brace-format
 msgid "{n} host has no address and was skipped: {names}"
 msgid_plural "{n} hosts have no address and were skipped: {names}"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{n} host has no known MAC address and was skipped: {names}."
+msgid_plural "{n} hosts have no known MAC address and were skipped: {names}."
 msgstr[0] ""
 msgstr[1] ""
 

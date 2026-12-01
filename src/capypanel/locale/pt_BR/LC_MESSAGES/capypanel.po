@@ -4007,8 +4007,8 @@ msgstr "Enviar uma mensagem…"
 msgid "Sends the signal that turns on a PC that's off. Nothing is installed or run on it."
 msgstr "Envia o sinal que liga um PC desligado. Nada é instalado ou executado nele."
 
-msgid "Sent doesn't mean woken: CapyPanel says when the PC answers."
-msgstr "Enviado não quer dizer despertado: o CapyPanel avisa quando o PC responder."
+msgid "Sent doesn't mean it's on: CapyPanel says when the PC answers."
+msgstr "Enviado não quer dizer que ligou: o CapyPanel avisa quando o PC responder."
 
 msgid "Separate windows"
 msgstr "Janelas separadas"
@@ -4677,6 +4677,12 @@ msgstr "A reinicialização ou o desligamento de {host} foi cancelado."
 
 msgid "The sidebar"
 msgstr "A barra lateral"
+
+#, python-brace-format
+msgid "The signal couldn't be sent to {n} host: {names}."
+msgid_plural "The signal couldn't be sent to {n} hosts: {names}."
+msgstr[0] "O sinal não pôde ser enviado a {n} host: {names}."
+msgstr[1] "O sinal não pôde ser enviado a {n} hosts: {names}."
 
 msgid "The terminal's own keys can't be changed."
 msgstr "As teclas do próprio terminal não podem ser alteradas."
@@ -5770,8 +5776,8 @@ msgid "{host} didn't answer"
 msgstr "{host} não respondeu"
 
 #, python-brace-format
-msgid "{host} didn't answer {n} minutes after Wake. Its firmware or network card may not allow it, or it's on another subnet that doesn't pass the signal on."
-msgstr "{host} não respondeu {n} minutos depois de Despertar. O firmware ou a placa de rede dele pode não permitir, ou ele está em outra sub-rede que não repassa o sinal."
+msgid "{host} didn't answer {n} minutes after the wake signal. Its firmware or network card may not allow it, or it's on another subnet that doesn't pass the signal on."
+msgstr "{host} não respondeu {n} minutos depois do sinal. O firmware ou a placa de rede dele pode não permitir, ou ele está em outra sub-rede que não repassa o sinal."
 
 #, python-brace-format
 msgid "{host} is back online"
@@ -5986,12 +5992,6 @@ msgstr[0] "{n} não pôde ser aberta: confira o endereço."
 msgstr[1] "{n} não puderam ser abertas: confira os endereços."
 
 #, python-brace-format
-msgid "{n} couldn't be sent: {names}."
-msgid_plural "{n} couldn't be sent: {names}."
-msgstr[0] "{n} não pôde ser enviado: {names}."
-msgstr[1] "{n} não puderam ser enviados: {names}."
-
-#, python-brace-format
 msgid "{n} deleted"
 msgid_plural "{n} deleted"
 msgstr[0] "{n} excluído"
@@ -6057,12 +6057,6 @@ msgstr[0] "{n} não tinha nada esperando"
 msgstr[1] "{n} não tinham nada esperando"
 
 #, python-brace-format
-msgid "{n} has no MAC address known: {names}."
-msgid_plural "{n} have no MAC address known: {names}."
-msgstr[0] "{n} não tem endereço MAC conhecido: {names}."
-msgstr[1] "{n} não têm endereço MAC conhecido: {names}."
-
-#, python-brace-format
 msgid "{n} host"
 msgid_plural "{n} hosts"
 msgstr[0] "{n} host"
@@ -6097,6 +6091,12 @@ msgid "{n} host has no address and was skipped: {names}"
 msgid_plural "{n} hosts have no address and were skipped: {names}"
 msgstr[0] "{n} host não tem endereço e foi ignorado: {names}"
 msgstr[1] "{n} hosts não têm endereço e foram ignorados: {names}"
+
+#, python-brace-format
+msgid "{n} host has no known MAC address and was skipped: {names}."
+msgid_plural "{n} hosts have no known MAC address and were skipped: {names}."
+msgstr[0] "{n} host não tem endereço MAC conhecido e foi ignorado: {names}."
+msgstr[1] "{n} hosts não têm endereço MAC conhecido e foram ignorados: {names}."
 
 #, python-brace-format
 msgid "{n} host in tabs"

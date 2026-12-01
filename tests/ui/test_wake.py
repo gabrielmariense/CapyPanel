@@ -116,12 +116,14 @@ def test_a_pc_that_answers_is_back_online_and_one_that_doesn_t_is_told_why(
     monkeypatch.setattr(tool._shell, "show_message", lambda text, _ms=0: said.append(text))  # noqa: SLF001
     assert tool.document is not None
     tool.wake_hosts(tool.document.hosts.hosts)
-    assert said[-1] == "Wake sent to 2 hosts. 1 has no MAC address known: Desk 3."
+    assert said[-1] == (
+        "Wake sent to 2 hosts. 1 host has no known MAC address and was skipped: Desk 3."
+    )
     old = tool._woken[ids["Desk 2"]]  # noqa: SLF001
     tool._woken[ids["Desk 2"]] = replace(old, at=old.at - timedelta(minutes=6))  # noqa: SLF001
     monkeypatch.setattr(access, "check_reachable", lambda address: None)
     tool._watch_power()  # noqa: SLF001
-    assert said[-1].startswith("Desk 2 didn't answer 5 minutes after Wake.")
+    assert said[-1].startswith("Desk 2 didn't answer 5 minutes after the wake signal.")
     _wait(lambda: ids["Desk 1"] not in tool._woken)  # noqa: SLF001
     assert tool._status_found[ids["Desk 1"]][0] is Status.ONLINE  # noqa: SLF001
     assert told[-1][0] == "Desk 1 is back online"

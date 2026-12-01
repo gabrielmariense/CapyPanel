@@ -1671,7 +1671,7 @@ class HostsTool(ListWorkspace):
             when = check_texts.clock_text(woken.at)
             status_cell = (
                 _("Wake sent {when}").format(when=when),
-                _("Sent doesn't mean woken: CapyPanel says when the PC answers."),
+                _("Sent doesn't mean it's on: CapyPanel says when the PC answers."),
                 tabler_icon("bell", QColor(themes.status_color("attention")), 14),
                 False,
             )
@@ -2116,11 +2116,13 @@ class HostsTool(ListWorkspace):
         n = len(sent)
         lines = [ngettext("Wake sent to {n} host.", "Wake sent to {n} hosts.", n).format(n=n)]
         if n := len(unknown):
-            text = ngettext("{n} has no MAC address known: {names}.",
-                            "{n} have no MAC address known: {names}.", n)  # fmt: skip
+            text = ngettext("{n} host has no known MAC address and was skipped: {names}.",
+                            "{n} hosts have no known MAC address and were skipped: {names}.",
+                            n)  # fmt: skip
             lines.append(text.format(n=n, names=self._names_line(unknown)))
         if n := len(failed):
-            text = ngettext("{n} couldn't be sent: {names}.", "{n} couldn't be sent: {names}.", n)
+            text = ngettext("The signal couldn't be sent to {n} host: {names}.",
+                            "The signal couldn't be sent to {n} hosts: {names}.", n)  # fmt: skip
             lines.append(text.format(n=n, names=self._names_line(failed)))
         self._shell.show_message(" ".join(lines), 15_000)
 
@@ -2141,9 +2143,9 @@ class HostsTool(ListWorkspace):
             if now > woken.at + WAKE_FOR:
                 self._woken.pop(key)
                 self._result_changed(key)
-                text = _("{host} didn't answer {n} minutes after Wake. Its firmware or network "
-                         "card may not allow it, or it's on another subnet that doesn't pass the "
-                         "signal on.")  # fmt: skip
+                text = _("{host} didn't answer {n} minutes after the wake signal. Its firmware "
+                         "or network card may not allow it, or it's on another subnet that doesn't "
+                         "pass the signal on.")  # fmt: skip
                 minutes = int(WAKE_FOR.total_seconds() // 60)
                 self._shell.show_message(text.format(host=woken.name, n=minutes), 30_000)
             elif key not in self._probing:
