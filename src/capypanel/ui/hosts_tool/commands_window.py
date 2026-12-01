@@ -95,6 +95,7 @@ COMMAND_PLACES = {
     "computer-management": "commands-open-a-pcs-folders-and-admin-tools",
     "event-viewer": "commands-open-a-pcs-folders-and-admin-tools",
     "services": "commands-open-a-pcs-folders-and-admin-tools",
+    "restart-service": "commands-open-a-pcs-folders-and-admin-tools",
     "message": "commands-message-log-off-or-disconnect-someone",
     "disconnect": "commands-message-log-off-or-disconnect-someone",
     "log-off": "commands-message-log-off-or-disconnect-someone",

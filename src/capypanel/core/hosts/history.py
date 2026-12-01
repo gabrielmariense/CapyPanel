@@ -41,6 +41,7 @@ class Line:
     reason: str = ""
     text: str = ""
     run: str = ""
+    service: str = ""
 
 
 @dataclass(frozen=True)
@@ -157,7 +158,8 @@ def _text(line: Line) -> str:
         "result": line.result.value,
     }
     more = (("people", list(line.people)), ("as", line.as_account), ("delay", line.delay),
-            ("reason", line.reason), ("text", line.text), ("run", line.run))  # fmt: skip
+            ("reason", line.reason), ("text", line.text), ("run", line.run),
+            ("service", line.service))  # fmt: skip
     data.update({key: value for key, value in more if value})
     return json.dumps(data, ensure_ascii=False) + "\n"
 
@@ -214,6 +216,7 @@ def _from_data(data: dict[str, Any]) -> Line | None:
             reason=str(data.get("reason", "")),
             text=str(data.get("text", "")),
             run=str(data.get("run", "")),
+            service=str(data.get("service", "")),
         )
     except (KeyError, TypeError, ValueError):
         return None

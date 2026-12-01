@@ -11,7 +11,7 @@ from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import QDialog, QWidget
 
 from capypanel.core.hosts import commands as host_commands
-from capypanel.core.i18n import _
+from capypanel.core.i18n import _, ngettext
 from capypanel.core.remote import access, places, power, services, sessions, wake
 from capypanel.core.remote.access import Account, Reason, RemoteError, code_text
 from capypanel.core.remote.inventory import PowerShellBlocked
@@ -65,6 +65,7 @@ class Recorded:
     people: tuple[str, ...] = ()
     delay: int = 0
     kept: Callable[[Any], bool] = lambda _value: True
+    service: str = ""
 
 
 class Job(QObject):
@@ -340,6 +341,7 @@ class Runner(QObject):
             "wake": self._wake,
             "printers": self._printers,
             "spooler": self._spooler,
+            "restart-service": self._services,
             "drives": self._drives,
         }
         if command_id in ("log-off", "disconnect"):
@@ -650,6 +652,119 @@ class Runner(QObject):
             self._fail(report, "spooler", action, target, error, again)
 
         self._start_as(target, act, done, failed, record=Recorded("spooler"))
+
+    def _services(self, target: HostTarget, report: Report) -> None:
+        from capypanel.ui.hosts_tool.services_window import ServicesDialog
+
+        vnc = self._tool.connects_by_vnc(target)
+        run_modal(ServicesDialog(self._window(), self, target, report, vnc=vnc))
+
+    def restart_service(
+        self,
+        target: HostTarget,
+        report: Report,
+        name: str,
+        display: str,
+        *,
+        then: Callable[[bool], None],
+        parent: QWidget | None = None,
+    ) -> None:
+        from capypanel.ui.hosts_tool.services_window import ask_restart_service
+
+        service, host = bold(display), escape(target.name)
+        action = _("restart {service}").format(service=service)
+
+        def again() -> None:
+            self.restart_service(target, report, name, display, then=then, parent=parent)
+
+        def read(account: Account | None) -> tuple[services.Dependent, ...]:
+            return services.running_dependents(target.address, name, account)
+
+        def ask(found: tuple[services.Dependent, ...]) -> None:
+            names = [dependent.display for dependent in found]
+            vnc = services.is_vnc(name, display)
+            asked = ask_restart_service(parent or self._window(), target.name, display, names,
+                                        vnc=vnc)  # fmt: skip
+            if not asked or not self._start_as(target, act, done, failed, record=record):
+                then(False)
+
+        def act(account: Account | None) -> None:
+            services.restart_service(target.address, name, account, dependents=True)
+
+        def done(_value: object) -> None:
+            text = _("{service} restarted on {host}.").format(service=service, host=host)
+            report("restart-service", Outcome(text))
+            then(True)
+
+        def failed(error: BaseException) -> None:
+            if isinstance(error, services.NotStopped) and error.state == "stopping":
+                text = _(
+                    "{service} on {host} is still stopping after {seconds} seconds, so it wasn't "
+                    "started again. Try again in a minute."
+                ).format(service=service, host=host, seconds=f"{services.STOP_TIMEOUT:.0f}")
+                report("restart-service", Outcome(text, error))
+            elif isinstance(error, services.NotStartedAgain) and error.restarted:
+                names = ", ".join(escape(d.display) for d in error.dependents)
+                text = ngettext(
+                    "{service} restarted on {host}, but {names} didn't start again: {reason}",
+                    "{service} restarted on {host}, but {names} didn't start again: {reason}",
+                    len(error.dependents),
+                ).format(service=service, host=host, names=names,
+                         reason=escape(reason_text(error.error, target.name)))  # fmt: skip
+                report("restart-service", Outcome(text, error.error))
+            else:
+                cause = error.error if isinstance(error, services.NotStartedAgain) else error
+                self._fail(report, "restart-service", action, target, cause, again)
+            then(True)
+
+        def unread(error: BaseException) -> None:
+            self._fail(report, "restart-service", action, target, error, again)
+            then(False)
+
+        record = Recorded("service-restart", service=display)
+        if not self._start_as(target, read, ask, unread):
+            then(False)
+
+    def start_service(
+        self,
+        target: HostTarget,
+        report: Report,
+        name: str,
+        display: str,
+        *,
+        then: Callable[[bool], None],
+        parent: QWidget | None = None,
+    ) -> None:
+        from capypanel.ui.hosts_tool.services_window import ask_start_service
+
+        service, host = bold(display), escape(target.name)
+
+        def act(account: Account | None) -> None:
+            services.start_service(target.address, name, account)
+
+        def done(_value: object) -> None:
+            text = _("{service} started on {host}.").format(service=service, host=host)
+            report("restart-service", Outcome(text))
+            then(True)
+
+        def failed(error: BaseException) -> None:
+            if isinstance(error, RemoteError) and error.code == services.DISABLED:
+                text = _("{service} on {host} is disabled, so it wasn't started.")
+                report("restart-service", Outcome(text.format(service=service, host=host), error))
+            else:
+                again = lambda: self.start_service(  # noqa: E731
+                    target, report, name, display, then=then, parent=parent
+                )
+                action = _("start {service}").format(service=service)
+                self._fail(report, "restart-service", action, target, error, again)
+            then(True)
+
+        if not ask_start_service(parent or self._window(), target.name, display):
+            then(False)
+            return
+        record = Recorded("service-start", service=display)
+        if not self._start_as(target, act, done, failed, record=record):
+            then(False)
 
     def call(
         self,

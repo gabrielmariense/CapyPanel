@@ -41,7 +41,7 @@ def reason_words(line: Line) -> str:
 
 
 def what_text(line: Line) -> str:
-    person = ", ".join(line.people)
+    person, service = ", ".join(line.people), line.service
     if line.result is Result.FAILED:
         failed: dict[str, Callable[[], str]] = {
             "restart": lambda: _("Couldn't restart"),
@@ -53,6 +53,8 @@ def what_text(line: Line) -> str:
             "message": lambda: _("Couldn't send the message"),
             "spooler": lambda: _("Couldn't restart the Print Spooler"),
             "delete-profile": lambda: _("Couldn't delete profile {user}").format(user=person),
+            "service-restart": lambda: _("Couldn't restart {service}").format(service=service),
+            "service-start": lambda: _("Couldn't start {service}").format(service=service),
         }
         return failed.get(line.command, lambda: line.command)()
     if line.command == "delete-profile":
@@ -77,6 +79,10 @@ def what_text(line: Line) -> str:
         "disconnect": lambda: pgettext("history", "Disconnected {person}").format(person=person),
         "message": lambda: pgettext("history", "Message sent to {people}").format(people=person),
         "spooler": lambda: pgettext("history", "Print Spooler restarted"),
+        "service-restart": lambda: pgettext("history", "{service} restarted").format(
+            service=service
+        ),
+        "service-start": lambda: pgettext("history", "{service} started").format(service=service),
     }
     return done.get(line.command, lambda: line.command)()
 

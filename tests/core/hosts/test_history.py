@@ -88,18 +88,19 @@ def test_a_line_holds_only_its_fields_and_damaged_lines_are_passed_over(tmp_path
     where = _places(tmp_path)
     full = _line(command="message", people=("ana", "bia"), as_account="EXAMPLE\\admin",
                  delay=5, reason="unreachable", text="The network path\r\nwas not found.",
-                 run="r1", result=Result.FAILED)  # fmt: skip
+                 run="r1", result=Result.FAILED, service="Print Spooler")  # fmt: skip
     history.write(where, [full])
     assert where.mine is not None
     assert b"\r" not in where.mine.read_bytes()
     data = json.loads(where.mine.read_bytes().splitlines()[1])
     assert set(data) == {"at", "by", "host_id", "host", "address", "command", "result", "people",
-                         "as", "delay", "reason", "text", "run"}  # fmt: skip
+                         "as", "delay", "reason", "text", "run", "service"}  # fmt: skip
     with where.mine.open("a", encoding="utf-8") as f:
         f.write("not json\n[1, 2]\n" + json.dumps({"at": "never"}) + "\n")
     kept = history.read(where)
     assert len(kept) == 1 and kept[0].text == "The network path\r\nwas not found."
     assert kept[0].delay == 5 and kept[0].result is Result.FAILED
+    assert kept[0].service == "Print Spooler"
 
 
 def test_a_file_from_a_newer_capypanel_is_left_alone(tmp_path: Path) -> None:

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 19:38-0300\n"
+"POT-Creation-Date: 2026-12-01 19:57-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -495,6 +495,12 @@ msgstr ""
 msgid "&Sort groups A–Z"
 msgstr ""
 
+msgid "&Start"
+msgstr ""
+
+msgid "&Start…"
+msgstr ""
+
 msgid "&Status"
 msgstr ""
 
@@ -806,6 +812,9 @@ msgstr ""
 msgid "All printers"
 msgstr ""
 
+msgid "All services"
+msgstr ""
+
 #, python-brace-format
 msgid "Already in the list, {place}"
 msgstr ""
@@ -875,6 +884,12 @@ msgstr ""
 msgid "Any time"
 msgstr ""
 
+#, python-brace-format
+msgid ""
+"Anyone connected to {host} through it loses the connection and has to "
+"connect again."
+msgstr ""
+
 msgid "Anything still running in it on the server may stop."
 msgid_plural "Anything still running in them on the servers may stop."
 msgstr[0] ""
@@ -912,6 +927,14 @@ msgid "At every start"
 msgstr ""
 
 msgid "Authentication &password"
+msgstr ""
+
+msgctxt "service"
+msgid "Automatic"
+msgstr ""
+
+msgctxt "service"
+msgid "Automatic (delayed)"
 msgstr ""
 
 msgid "Automatic (recommended)"
@@ -1540,6 +1563,10 @@ msgid "Couldn't restart the Print Spooler"
 msgstr ""
 
 #, python-brace-format
+msgid "Couldn't restart {service}"
+msgstr ""
+
+#, python-brace-format
 msgid "Couldn't save how PCs are read: {error}"
 msgstr ""
 
@@ -1606,6 +1633,10 @@ msgstr ""
 msgid ""
 "Couldn't start {program}: {error}. Settings › SSH › General says where "
 "separate windows open."
+msgstr ""
+
+#, python-brace-format
+msgid "Couldn't start {service}"
 msgstr ""
 
 #, python-brace-format
@@ -1775,6 +1806,15 @@ msgid "Details panel"
 msgstr ""
 
 msgid "Didn't answer the Refresh."
+msgstr ""
+
+msgctxt "service"
+msgid "Disabled"
+msgstr ""
+
+msgid ""
+"Disabled services can't be started here: CapyPanel doesn't change a start"
+" type."
 msgstr ""
 
 msgid "Disconnect"
@@ -2471,6 +2511,9 @@ msgstr ""
 msgid "It restarted at {at} and answered again at {now}. Click to show it."
 msgstr ""
 
+msgid "It stops for a few seconds, then starts again."
+msgstr ""
+
 msgid "It's one of Windows' own. It's never deleted here."
 msgstr ""
 
@@ -2654,6 +2697,10 @@ msgstr ""
 msgid "Manage groups"
 msgstr ""
 
+msgctxt "service"
+msgid "Manual"
+msgstr ""
+
 msgid "Manual connection"
 msgstr ""
 
@@ -2788,6 +2835,10 @@ msgstr ""
 msgid "No MAC address is known for {host}: read its PC facts once while it's on."
 msgstr ""
 
+#, python-brace-format
+msgid "No VNC server is installed as a service on {host}."
+msgstr ""
+
 msgid "No access: needs an admin account on this PC"
 msgstr ""
 
@@ -2920,6 +2971,10 @@ msgid ""
 msgstr ""
 
 msgid "No saved drives"
+msgstr ""
+
+#, python-brace-format
+msgid "No service matches “{text}”."
 msgstr ""
 
 #, python-brace-format
@@ -3508,6 +3563,10 @@ msgstr ""
 msgid "Paused"
 msgstr ""
 
+msgctxt "service"
+msgid "Paused"
+msgstr ""
+
 msgctxt "history"
 msgid "Pending restart cancelled"
 msgstr ""
@@ -3714,6 +3773,9 @@ msgstr[1] ""
 msgid ""
 "Quitting now cancels the profiles still queued. The profile being deleted"
 " on each host finishes first; CapyPanel quits after that."
+msgstr ""
+
+msgid "R&estart…"
 msgstr ""
 
 msgid "Rang its bell"
@@ -4020,6 +4082,21 @@ msgstr ""
 msgid "Restart Print Spooler…"
 msgstr ""
 
+msgid "Restart a service"
+msgstr ""
+
+#, python-brace-format
+msgid "Restart a service on {host}"
+msgstr ""
+
+msgid "Restart a service…"
+msgstr ""
+
+msgid ""
+"Restart and Start ask first. CapyPanel never just stops a service: "
+"stopping the wrong one is how a PC breaks."
+msgstr ""
+
 #, python-brace-format
 msgid "Restart at {when}"
 msgstr ""
@@ -4040,6 +4117,9 @@ msgid_plural "Restart in {n} minutes sent to {hosts}"
 msgstr[0] ""
 msgstr[1] ""
 
+msgid "Restart is for a running service, Start for a stopped one."
+msgstr ""
+
 msgid "Restart or shut down"
 msgstr ""
 
@@ -4059,6 +4139,10 @@ msgstr ""
 msgid "Restart {n} hosts…"
 msgstr ""
 
+#, python-brace-format
+msgid "Restart {service} on {host}?"
+msgstr ""
+
 msgid ""
 "Restart, Shut down, Log off and Disconnect can't be quick commands: they "
 "cut someone off."
@@ -4066,6 +4150,10 @@ msgstr ""
 
 msgctxt "history"
 msgid "Restarted"
+msgstr ""
+
+#, python-brace-format
+msgid "Restarting {service}…"
 msgstr ""
 
 msgid "Restarts Windows' printing service, which unsticks most queues."
@@ -4102,6 +4190,10 @@ msgid ""
 msgstr ""
 
 msgid "Run checks whether it answers."
+msgstr ""
+
+msgctxt "service"
+msgid "Running"
 msgstr ""
 
 #, python-brace-format
@@ -4282,6 +4374,9 @@ msgstr ""
 msgid "Search results"
 msgstr ""
 
+msgid "Search services"
+msgstr ""
+
 msgid "Search settings"
 msgstr ""
 
@@ -4342,6 +4437,9 @@ msgid "Serial"
 msgstr ""
 
 msgid "Serial number"
+msgstr ""
+
+msgid "Service name"
 msgstr ""
 
 msgid "Service requested"
@@ -4551,6 +4649,9 @@ msgctxt "button"
 msgid "Spooler"
 msgstr ""
 
+msgid "Start a service"
+msgstr ""
+
 msgid ""
 "Start it with https:// if the printer's web page needs it; otherwise it "
 "opens with http."
@@ -4558,6 +4659,21 @@ msgstr ""
 
 #, python-brace-format
 msgid "Start it with {header}, in any order."
+msgstr ""
+
+msgid "Start type"
+msgstr ""
+
+#, python-brace-format
+msgid "Start {service} on {host}?"
+msgstr ""
+
+msgctxt "service"
+msgid "Starting"
+msgstr ""
+
+#, python-brace-format
+msgid "Starting {service}…"
 msgstr ""
 
 msgctxt "button"
@@ -4612,6 +4728,10 @@ msgstr ""
 msgid "Stopped"
 msgstr ""
 
+msgctxt "service"
+msgid "Stopped"
+msgstr ""
+
 msgid "Stopped: the printer stopped without saying why."
 msgstr ""
 
@@ -4632,6 +4752,10 @@ msgid "Stopped: {n} printer wasn't checked."
 msgid_plural "Stopped: {n} printers weren't checked."
 msgstr[0] ""
 msgstr[1] ""
+
+msgctxt "service"
+msgid "Stopping"
+msgstr ""
 
 msgid "Stops a restart or shutdown that is still waiting."
 msgstr ""
@@ -4758,6 +4882,9 @@ msgid "The PC's Windows services."
 msgstr ""
 
 msgid "The PC's event logs."
+msgstr ""
+
+msgid "The PC's services in a list: restart one, or start one that's stopped."
 msgstr ""
 
 #, python-brace-format
@@ -5579,6 +5706,10 @@ msgctxt "button"
 msgid "Users"
 msgstr ""
 
+#, python-brace-format
+msgid "VNC server, for connecting to {host}"
+msgstr ""
+
 msgid "Version"
 msgstr ""
 
@@ -5770,6 +5901,9 @@ msgid "Windows refused, or the PC stopped answering"
 msgstr ""
 
 msgid "Windows shows the message with a countdown. You can cancel until then."
+msgstr ""
+
+msgid "Windows starts the services it needs first."
 msgstr ""
 
 msgid ""
@@ -6083,6 +6217,9 @@ msgstr ""
 msgid "read the printers"
 msgstr ""
 
+msgid "read the services"
+msgstr ""
+
 msgid "read-only"
 msgstr ""
 
@@ -6090,6 +6227,10 @@ msgid "restart it"
 msgstr ""
 
 msgid "restart the Print Spooler"
+msgstr ""
+
+#, python-brace-format
+msgid "restart {service}"
 msgstr ""
 
 msgid "running"
@@ -6133,6 +6274,10 @@ msgid "some files couldn't be removed"
 msgstr ""
 
 msgid "some left"
+msgstr ""
+
+#, python-brace-format
+msgid "start {service}"
 msgstr ""
 
 msgid "starting"
@@ -6895,6 +7040,18 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-brace-format
+msgid "{n} service"
+msgid_plural "{n} services"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{n} service depends on it and restarts with it: {names}."
+msgid_plural "{n} services depend on it and restart with it: {names}."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
 msgid "{n} skipped"
 msgid_plural "{n} skipped"
 msgstr[0] ""
@@ -6988,7 +7145,45 @@ msgid ""
 msgstr ""
 
 #, python-brace-format
+msgid "{service} on {host} is disabled, so it wasn't started."
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"{service} on {host} is still stopping after {seconds} seconds, so it "
+"wasn't started again. Try again in a minute."
+msgstr ""
+
+#, python-brace-format
+msgctxt "history"
+msgid "{service} restarted"
+msgstr ""
+
+#, python-brace-format
+msgid "{service} restarted on {host}, but {names} didn't start again: {reason}"
+msgid_plural "{service} restarted on {host}, but {names} didn't start again: {reason}"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{service} restarted on {host}."
+msgstr ""
+
+#, python-brace-format
+msgctxt "history"
+msgid "{service} started"
+msgstr ""
+
+#, python-brace-format
+msgid "{service} started on {host}."
+msgstr ""
+
+#, python-brace-format
 msgid "{shown} of {total} programs"
+msgstr ""
+
+#, python-brace-format
+msgid "{shown} of {total} services"
 msgstr ""
 
 #, python-brace-format

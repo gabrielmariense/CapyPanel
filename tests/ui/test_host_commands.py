@@ -149,7 +149,9 @@ def test_the_host_menu_has_a_submenu_per_group_greyed_for_several_hosts(
         "Refresh host", "Status", "Logged-on users", "PC facts", "—", "Installed programs",
     ]  # fmt: skip
     assert names("Folders") == ["C$ share", "User's folder", "Startup folder", "Open a path…"]
-    assert names("Admin tools") == ["Computer Management", "Event Viewer", "Services"]
+    assert names("Admin tools") == [
+        "Computer Management", "Event Viewer", "Services", "Restart a service…",
+    ]  # fmt: skip
     assert names("Power") == ["Wake", "Restart…", "Shut down…", "—", "Cancel the pending restart"]
     window.hosts.table.select_ids([window.hosts.table.selected_ids()[0], *_ids(window, "PC-2")])
     menu = QMenu()

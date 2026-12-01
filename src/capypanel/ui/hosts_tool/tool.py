@@ -1936,6 +1936,12 @@ class HostsTool(ListWorkspace):
                 return self._doc.hosts.profile_of(host, self._profile_exists)[0]
         return self.connector.default_profile()
 
+    def connects_by_vnc(self, target: HostTarget) -> bool:
+        catalogs = self.connector.catalogs
+        profile = catalogs.profiles.find(self.profile_for(target))
+        tool = catalogs.tools.find(profile.tool) if profile is not None else None
+        return tool is not None and tool.item.kind == "vnc"
+
     def host_choices(self) -> list[HostTarget]:
         return self._host_targets(self.table.in_shown_order(self.visible_items()))
 
@@ -2165,7 +2171,7 @@ class HostsTool(ListWorkspace):
         return history.Line(
             datetime.now(UTC), by, target.key, target.name, target.address, record.command,
             result, record.people, used if used.casefold() != by.casefold() else "",
-            record.delay, reason, text, run,
+            record.delay, reason, text, run, record.service,
         )  # fmt: skip
 
     def record(self, lines: Sequence[history.Line]) -> None:

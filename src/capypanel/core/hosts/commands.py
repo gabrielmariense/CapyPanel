@@ -101,6 +101,11 @@ COMMANDS: tuple[HostCommand, ...] = (
         N_("The PC's Windows services."), "services-play", Need.OPEN_HERE,
     ),
     HostCommand(
+        "restart-service", Group.ADMIN, N_("Restart a service…"),
+        N_("The PC's services in a list: restart one, or start one that's stopped."),
+        "service-restart", Need.ASK_WINDOWS, risky=True,
+    ),
+    HostCommand(
         "message", Group.USERS, N_("Send a message…"),
         N_("A pop-up on the screen of everyone signed in."), "message", Need.ASK_WINDOWS,
         needs_user=True,
