@@ -64,6 +64,7 @@ class Context:
     message: Callable[[str], None]
     gap: int
     another_account: Callable[[HostTarget, BaseException, Callable[[], None]], None] | None
+    cleaned: Callable[[HostTarget, datetime], None] | None = None
 
 
 class HostPage(QObject):
@@ -713,6 +714,9 @@ class HostPage(QObject):
     def _delete_over(self) -> None:
         self.deleting = False
         self._ended = self._now()
+        deleted = any(d.outcome is Outcome.DELETED for d in self._done.values())
+        if deleted and self._ctx.cleaned is not None:
+            self._ctx.cleaned(self.target, self._ended)
         self.table.lock(False)
         self._show_side()
         self._changed()

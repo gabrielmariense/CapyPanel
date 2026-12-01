@@ -699,7 +699,8 @@ class ProfilesTool(Tool):
         elif host.id in self._kept:
             profiles, deletable, when = self._kept[host.id]
             words, time = check_texts.clock_text(when), when.timestamp()
-        return RowFacts(status, color, tip, profiles, deletable, words, time, scan_color)
+        cleaned = self._hosts.cleaned_at(host.id) if self._hosts is not None else None
+        return RowFacts(status, color, tip, profiles, deletable, words, time, scan_color, cleaned)
 
     def _hosts_picked(self) -> None:
         self._show_side()
@@ -1078,6 +1079,7 @@ class ProfilesTool(Tool):
             message=self._shell.show_message,
             gap=self.inner.handleWidth(),
             another_account=hosts.runner.another_account,
+            cleaned=hosts.keep_cleaned,
         )
 
     def _save_shown(self) -> None:

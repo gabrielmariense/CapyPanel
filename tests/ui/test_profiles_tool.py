@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from capypanel.core import settings
-from capypanel.core.hosts import listfile
+from capypanel.core.hosts import facts_store, listfile
 from capypanel.core.hosts.model import NO_GROUP, HostList
 from capypanel.core.remote import user_profiles
 from capypanel.core.remote.access import Account, Reason, RemoteError
@@ -215,7 +215,7 @@ def test_it_is_the_third_tool_and_its_hosts_tab_lists_hosts_open_list(
     assert tool.hosts_page.box.name.text() == "All hosts"
     assert tool.hosts_page.box.about.text() == "3 hosts"
     assert tool.status_label.text() == "3 hosts"
-    assert _host_row(tool, "DESK-03") == ["DESK-03", "192.0.2.13", "Not checked", "", "", ""]
+    assert _host_row(tool, "DESK-03") == ["DESK-03", "192.0.2.13", "Not checked", "", "", "", ""]
     bar = tool.bar
     assert (bar.scan_button.text().strip(), bar.scan_button.isEnabled()) == ("Scan", False)
     assert not bar.sizes_button.isEnabled() and not bar.delete_button.isEnabled()
@@ -534,7 +534,7 @@ def test_scan_with_several_hosts_picked_opens_each_behind(window: CapyWindow) ->
     assert tool.bar.scan_button.text().strip() == "Scan 3 hosts"
     tool.bar.scan_button.click()
     assert tool.tabs.current() == HOSTS and len(tool.tabs.tab_keys()) == 3
-    assert _host_row(tool, "DESK-03")[3:] == ["7", "5", _host_row(tool, "DESK-03")[5]]
+    assert _host_row(tool, "DESK-03")[3:6] == ["7", "5", ""]
 
 
 def test_scan_with_one_host_picked_stays_on_the_hosts_tab(window: CapyWindow, pc: Pc) -> None:
@@ -1352,6 +1352,36 @@ def test_ticked_rows_are_deleted_one_at_a_time_and_each_says_how_it_ended(
     assert _states(page)["EXAMPLE\\rui"] == "Deleted"
     tool.bar.scan_button.click()
     assert _states(page)["EXAMPLE\\rui"] == "Can be deleted"
+
+
+def test_last_cleaned_fills_only_when_a_profile_was_deleted_and_comes_back_with_the_list(
+    window: CapyWindow, monkeypatch: pytest.MonkeyPatch, deletes: Deletes
+) -> None:
+    tool = _tool(window)
+    tree = tool.hosts_page.table.tree
+    assert tree.headerItem().text(hosts_page.CLEANED) == "Last cleaned"
+    page = _open(window)
+    page.table.tick(BIA.ident)
+    deletes.answers = {BIA.user: (Outcome.SKIPPED, Why.IN_USE, "")}
+    _answer(monkeypatch, _typed("delete"))
+    tool.bar.delete_button.click()
+    assert deletes.asked == [BIA.user]
+    assert _host_row(tool, "DESK-03")[hosts_page.CLEANED] == ""
+
+    page.table.tick(RUI.ident)
+    _answer(monkeypatch, _typed("delete"))
+    tool.bar.delete_button.click()
+    assert deletes.asked == [BIA.user, RUI.user]
+    assert _host_row(tool, "DESK-03")[hosts_page.CLEANED] != ""
+    assert _host_row(tool, "DESK-10")[hosts_page.CLEANED] == ""
+    where = window.hosts._facts_places()
+    assert where is not None
+    assert facts_store.load(where)[_id(window, "DESK-03")].cleaned_at is not None
+
+    doc = window.hosts.document
+    assert doc is not None
+    window.hosts.open_list(doc.path)
+    assert _host_row(tool, "DESK-03")[hosts_page.CLEANED] != ""
 
 
 def test_while_a_host_deletes_its_tab_wont_close_and_its_rows_always_show(

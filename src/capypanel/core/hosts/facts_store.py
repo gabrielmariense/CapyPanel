@@ -34,6 +34,7 @@ class KeptFacts:
     card_at: datetime | None = None
     card: str = ""
     card_net: str = ""
+    cleaned_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -125,10 +126,11 @@ def _newest(ours: KeptFacts, theirs: KeptFacts | None) -> KeptFacts:
     pc = theirs if _after(theirs.pc_at, ours.pc_at) else ours
     named = theirs if _after(theirs.name_at, ours.name_at) else ours
     carded = theirs if _after(theirs.card_at, ours.card_at) else ours
+    cleaned = theirs if _after(theirs.cleaned_at, ours.cleaned_at) else ours
     return KeptFacts(
         ours.address, quick.quick_at, quick.space, quick.restarted, pc.pc_at, pc.pc,
         named.name_at, named.name, ours.also | theirs.also,
-        carded.card_at, carded.card, carded.card_net,
+        carded.card_at, carded.card, carded.card_net, cleaned.cleaned_at,
     )  # fmt: skip
 
 
@@ -186,6 +188,8 @@ def _to_data(facts: KeptFacts) -> dict[str, Any]:
         data["also"] = sorted(facts.also)
     if facts.card_at is not None and facts.card:
         data["card"] = {"at": _iso(facts.card_at), "mac": facts.card, "net": facts.card_net}
+    if facts.cleaned_at is not None:
+        data["cleaned"] = {"at": _iso(facts.cleaned_at)}
     return data
 
 
@@ -231,6 +235,7 @@ def _from_data(item: object) -> KeptFacts | None:
                 ),
             )
         named, also, card = item.get("name"), item.get("also"), item.get("card")
+        cleaned = item.get("cleaned")
         if isinstance(named, dict) and isinstance(named.get("said"), str) and named["said"]:
             facts = replace(facts, name_at=_time(named["at"]), name=named["said"])
         if isinstance(also, list):
@@ -240,6 +245,8 @@ def _from_data(item: object) -> KeptFacts | None:
             facts = replace(
                 facts, card_at=_time(card["at"]), card=mac, card_net=str(card.get("net") or "")
             )
+        if isinstance(cleaned, dict):
+            facts = replace(facts, cleaned_at=_time(cleaned["at"]))
     except (KeyError, TypeError, ValueError):
         return None
     return facts

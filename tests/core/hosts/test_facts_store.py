@@ -84,6 +84,18 @@ def test_a_card_heard_on_the_network_is_kept_and_the_newest_wins(tmp_path: Path)
     assert facts_store.load(where)["h1"].card_at is None
 
 
+def test_when_a_host_was_last_cleaned_is_kept_beside_what_was_read(tmp_path: Path) -> None:
+    where = _places(tmp_path)
+    facts_store.save(where, {"h1": _facts()})
+    facts_store.save(where, {"h1": KeptFacts("192.0.2.11", cleaned_at=NOON)})
+    kept = facts_store.load(where)["h1"]
+    assert (kept.cleaned_at, kept.pc) == (NOON, PC)
+    raw = json.loads(where.shared.read_bytes())["hosts"]["h1"]["cleaned"]
+    assert raw == {"at": "2026-11-28T12:00:00+00:00"}
+    facts_store.save(where, {"h1": KeptFacts("192.0.2.11", cleaned_at=NOON - timedelta(days=1))})
+    assert facts_store.load(where)["h1"].cleaned_at == NOON
+
+
 def test_saving_nothing_new_writes_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     where = _places(tmp_path)
     facts_store.save(where, {"h1": _facts()})

@@ -1,5 +1,6 @@
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QSize, Qt, Signal
 from PySide6.QtGui import (
@@ -23,13 +24,14 @@ from PySide6.QtWidgets import (
 
 from capypanel.core.hosts.model import Host
 from capypanel.core.i18n import _, pgettext
+from capypanel.ui import checks as check_texts
 from capypanel.ui.icons import dot_icon
 from capypanel.ui.list_workspace.panels import RowsOffer, SearchBox, natural_key
 from capypanel.ui.profiles_tool.panels import Squeeze, TabBox, hint
 from capypanel.ui.profiles_tool.side import GroupFacts, HostCard, HostFacts
 from capypanel.ui.tables import grid_table
 
-NAME, ADDRESS, STATUS, PROFILES, DELETABLE, SCAN = range(6)
+NAME, ADDRESS, STATUS, PROFILES, DELETABLE, CLEANED, SCAN = range(7)
 ID_ROLE = Qt.ItemDataRole.UserRole
 SORT_ROLE = Qt.ItemDataRole.UserRole + 1
 RIGHT_ALIGNED = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
@@ -45,6 +47,7 @@ class RowFacts:
     scan: str
     scan_time: float | None
     scan_color: str
+    cleaned: datetime | None = None
 
 
 class _Row(QTreeWidgetItem):
@@ -55,7 +58,7 @@ class _Row(QTreeWidgetItem):
             tree.header().sortIndicatorOrder() == Qt.SortOrder.DescendingOrder
         )
         mine, theirs = self.data(column, SORT_ROLE), other.data(column, SORT_ROLE)
-        if column == SCAN and (mine is None) != (theirs is None):
+        if column in (SCAN, CLEANED) and (mine is None) != (theirs is None):
             return (mine is None) == down
         if mine == theirs:
             names = self.data(NAME, SORT_ROLE), other.data(NAME, SORT_ROLE)
@@ -71,7 +74,7 @@ class HostsTable(QWidget):
 
     def __init__(self) -> None:
         super().__init__()
-        self.tree = grid_table([""] * 6)
+        self.tree = grid_table([""] * 7)
         self.tree.setFrameShape(QFrame.Shape.NoFrame)
         self.tree.setUniformRowHeights(True)
         self.tree.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
@@ -122,6 +125,7 @@ class HostsTable(QWidget):
                 _("Status"),
                 _("Profiles"),
                 _("Can be deleted"),
+                _("Last cleaned"),
                 pgettext("column", "Scan"),
             ]  # fmt: skip
         )
@@ -129,6 +133,7 @@ class HostsTable(QWidget):
         header = self.tree.headerItem()
         header.setToolTip(PROFILES, _("Profiles found by the last scan"))
         header.setToolTip(DELETABLE, _("Profiles the last scan found that can be deleted"))
+        header.setToolTip(CLEANED, _("When CapyPanel last deleted profiles on this host"))
         header.setToolTip(SCAN, _("When the host was scanned, or where its scan is"))
         self._empty_hint.setText(_("Opens the host in a new tab. Typing alone never scans."))
         self.show_typed(self._typed, self._offered)
@@ -257,6 +262,10 @@ class HostsTable(QWidget):
             item.setText(column, "" if value is None else str(value))
             item.setData(column, SORT_ROLE, -1 if value is None else value)
             item.setTextAlignment(column, RIGHT_ALIGNED)
+        cleaned = facts.cleaned
+        item.setText(CLEANED, check_texts.clock_text(cleaned) if cleaned is not None else "")
+        item.setToolTip(CLEANED, check_texts.when_text(cleaned) if cleaned is not None else "")
+        item.setData(CLEANED, SORT_ROLE, cleaned.timestamp() if cleaned is not None else None)
         item.setText(SCAN, facts.scan)
         item.setData(SCAN, SORT_ROLE, facts.scan_time)
         item.setForeground(SCAN, QColor(facts.scan_color) if facts.scan_color else text)

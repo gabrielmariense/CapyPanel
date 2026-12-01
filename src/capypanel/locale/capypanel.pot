@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 18:41-0300\n"
+"POT-Creation-Date: 2026-12-01 18:53-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2473,6 +2473,9 @@ msgid "Kind"
 msgstr ""
 
 msgid "Last check"
+msgstr ""
+
+msgid "Last cleaned"
 msgstr ""
 
 msgid "Last restart"
@@ -5549,6 +5552,9 @@ msgid ""
 msgstr ""
 
 msgid "When &closing"
+msgstr ""
+
+msgid "When CapyPanel last deleted profiles on this host"
 msgstr ""
 
 msgid "When the host was scanned, or where its scan is"

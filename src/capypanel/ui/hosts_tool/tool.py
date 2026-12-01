@@ -146,6 +146,7 @@ class HostsTool(ListWorkspace):
 
         self._facts: dict[str, Facts] = {}
         self._cards: dict[str, Card] = {}
+        self._cleaned: dict[str, tuple[str, datetime]] = {}
         self._facts_unsaved: set[str] = set()
         self._facts_failed: list[str] = []
         self._facts_read = 0
@@ -870,6 +871,7 @@ class HostsTool(ListWorkspace):
         self._users_found.clear()
         self._facts.clear()
         self._cards.clear()
+        self._cleaned.clear()
 
     def list_opened(self, doc: OpenList | None) -> None:
         where = self._facts_places()
@@ -878,6 +880,8 @@ class HostsTool(ListWorkspace):
         addresses = {h.id: h.connect_address for h in doc.hosts.hosts}
         kept = facts_store.for_hosts(facts_store.load(where), addresses)
         for host_id, facts in kept.items():
+            if facts.cleaned_at is not None:
+                self._cleaned[host_id] = (facts.address, facts.cleaned_at)
             if facts.card_at is not None and facts.card:
                 card = Card(facts.address, facts.card, facts.card_net, facts.card_at)
                 self._cards[host_id] = card
@@ -897,6 +901,7 @@ class HostsTool(ListWorkspace):
         for host_id in gone:
             self._facts.pop(host_id, None)
             self._cards.pop(host_id, None)
+            self._cleaned.pop(host_id, None)
         self._forget_facts(gone)
         return True
 
@@ -2102,6 +2107,20 @@ class HostsTool(ListWorkspace):
 
     def pending_power(self, key: str) -> PendingPower | None:
         return self._pending.get(key)
+
+    def cleaned_at(self, key: str) -> datetime | None:
+        kept, doc = self._cleaned.get(key), self._doc
+        host = doc.hosts.host(key) if doc is not None else None
+        return kept[1] if kept and host is not None and kept[0] == host.connect_address else None
+
+    def keep_cleaned(self, target: HostTarget, at: datetime) -> None:
+        if is_sample(target.key):
+            return
+        self._cleaned[target.key] = (target.address, at)
+        where = self._facts_places()
+        if where is not None:
+            kept = facts_store.KeptFacts(target.address, cleaned_at=at)
+            facts_store.save(where, {target.key: kept})
 
     def wake_card(self, key: str) -> tuple[str, str] | None:
         facts, card, doc = self.facts_of(key), self._cards.get(key), self._doc

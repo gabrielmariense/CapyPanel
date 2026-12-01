@@ -2356,6 +2356,9 @@ msgstr "Tipo"
 msgid "Last check"
 msgstr "Última verificação"
 
+msgid "Last cleaned"
+msgstr "Última limpeza"
+
 msgid "Last restart"
 msgstr "Última reinicialização"
 
@@ -5235,6 +5238,9 @@ msgstr "O que o ✕ da janela faz. Na bandeja, a atualização sozinha e os avis
 
 msgid "When &closing"
 msgstr "Ao &fechar"
+
+msgid "When CapyPanel last deleted profiles on this host"
+msgstr "Quando o CapyPanel apagou perfis neste host pela última vez"
 
 msgid "When the host was scanned, or where its scan is"
 msgstr "Quando o host foi escaneado, ou em que ponto está o escaneamento"
