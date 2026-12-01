@@ -2407,9 +2407,6 @@ msgstr "Ela pode ser executada como um comando."
 msgid "It pops up on their screen on {host} until they click OK."
 msgstr "Ela aparece na tela deles em {host} até clicarem em OK."
 
-msgid "It reaches only the people at their screen now. A PC with no one at their screen gets nothing, and the message isn't kept for later."
-msgstr "Chega só a quem está na frente da tela agora. Um PC sem ninguém na frente da tela não recebe nada, e a mensagem não fica guardada para depois."
-
 #, python-brace-format
 msgid "It restarted at {at} and answered again at {now}. Click to show it."
 msgstr "Ele reiniciou às {at} e respondeu de novo às {now}. Clique para mostrá-lo."
@@ -2483,6 +2480,9 @@ msgstr "Última reinicialização"
 
 msgid "Last used"
 msgstr "Último uso"
+
+msgid "Left out"
+msgstr "Ficou de fora"
 
 msgid "License"
 msgstr "Licença"
@@ -3106,6 +3106,9 @@ msgstr "Só as {n} primeiras abrem de uma vez."
 msgctxt "hosts"
 msgid "Only the first {n} open at once."
 msgstr "Só os {n} primeiros abrem de uma vez."
+
+msgid "Only the people at their screen right now get it. It isn't kept for anyone who comes back later."
+msgstr "Só quem está na frente da tela agora recebe. A mensagem não fica guardada para quem voltar depois."
 
 msgid "Only this PC"
 msgstr "Só este PC"

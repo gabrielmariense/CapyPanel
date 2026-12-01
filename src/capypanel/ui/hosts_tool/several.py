@@ -511,7 +511,7 @@ class SeveralDialog(QDialog):
             in_run = row.key in self.run_keys
             item = QTreeWidgetItem([
                 row.target.name, self._people_text(row), self._check_text(row),
-                result.text if result is not None else waiting if in_run else "",
+                result.text if result is not None else waiting if in_run else self._left_text(row),
                 *([self._wake_text(row)] if self.command_id == "shut-down" else []),
             ])  # fmt: skip
             item.setData(HOST, KEY, row.key)
@@ -536,6 +536,13 @@ class SeveralDialog(QDialog):
         if self.command_id == "shut-down":
             self._fit_check()
         self._update()
+
+    def _left_text(self, row: Row) -> str:
+        read = self.reads.get(row.target.key)
+        if not self._ran or read is None:
+            return ""
+        left = read.seen.verdict is Verdict.OTHER or unanswered(read.error)
+        return _("Left out") if left else ""
 
     def _fit_check(self) -> None:
         self.table.resizeColumnToContents(CHECK)
@@ -708,8 +715,8 @@ class SeveralDialog(QDialog):
         if self.command_id == "log-off":
             return _("No delay and no message: work they haven't saved is lost.")
         if self.command_id == "message":
-            return _("It reaches only the people at their screen now. A PC with no one at their "
-                     "screen gets nothing, and the message isn't kept for later.")  # fmt: skip
+            return _("Only the people at their screen right now get it. It isn't kept for anyone "
+                     "who comes back later.")  # fmt: skip
         if self.command_id == "spooler":
             return _("Every printer on these PCs stops for a few seconds, and on a print server "
                      "everyone printing through it waits too. Documents waiting in the queues "

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 20:23-0300\n"
+"POT-Creation-Date: 2026-12-01 20:29-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2529,11 +2529,6 @@ msgstr ""
 msgid "It pops up on their screen on {host} until they click OK."
 msgstr ""
 
-msgid ""
-"It reaches only the people at their screen now. A PC with no one at their"
-" screen gets nothing, and the message isn't kept for later."
-msgstr ""
-
 #, python-brace-format
 msgid "It restarted at {at} and answered again at {now}. Click to show it."
 msgstr ""
@@ -2612,6 +2607,9 @@ msgid "Last restart"
 msgstr ""
 
 msgid "Last used"
+msgstr ""
+
+msgid "Left out"
 msgstr ""
 
 msgid "License"
@@ -3278,6 +3276,11 @@ msgstr ""
 #, python-brace-format
 msgctxt "hosts"
 msgid "Only the first {n} open at once."
+msgstr ""
+
+msgid ""
+"Only the people at their screen right now get it. It isn't kept for "
+"anyone who comes back later."
 msgstr ""
 
 msgid "Only this PC"
