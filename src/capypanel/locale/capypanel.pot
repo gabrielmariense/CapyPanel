@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 20:29-0300\n"
+"POT-Creation-Date: 2026-12-01 20:57-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -430,6 +430,9 @@ msgid "&Restore default"
 msgstr ""
 
 msgid "&Restore default…"
+msgstr ""
+
+msgid "&Rows"
 msgstr ""
 
 msgid "&Run"
@@ -1352,6 +1355,15 @@ msgid "Commands run a&s"
 msgstr ""
 
 msgid "Commands run as"
+msgstr ""
+
+msgctxt "rows"
+msgid "Compact"
+msgstr ""
+
+msgid ""
+"Compact takes about a quarter off the height of table rows and Details' "
+"lines, so more fit on the screen. Buttons and fields keep their size."
 msgstr ""
 
 msgid "Computer Management"
@@ -3029,6 +3041,10 @@ msgid "None of them can be woken later."
 msgstr ""
 
 msgid "None: your SSH config, then your Windows user name"
+msgstr ""
+
+msgctxt "rows"
+msgid "Normal"
 msgstr ""
 
 msgid "Not a MAC address: use the form 00:1A:2B:3C:4D:5E"

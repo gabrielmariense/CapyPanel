@@ -29,6 +29,7 @@ from capypanel.ui.icons import dot_icon
 from capypanel.ui.list_workspace.panels import RowsOffer, SearchBox, natural_key
 from capypanel.ui.profiles_tool.panels import Squeeze, TabBox, hint
 from capypanel.ui.profiles_tool.side import GroupFacts, HostCard, HostFacts
+from capypanel.ui.rows import RowDelegate
 from capypanel.ui.tables import grid_table
 
 NAME, ADDRESS, STATUS, PROFILES, DELETABLE, CLEANED, SCAN = range(7)
@@ -85,6 +86,7 @@ class HostsTable(QWidget):
         self.tree = grid_table([""] * 7)
         self.tree.setFrameShape(QFrame.Shape.NoFrame)
         self.tree.setUniformRowHeights(True)
+        self.tree.setItemDelegate(RowDelegate(self.tree))
         self.tree.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.tree.header().setStretchLastSection(True)
         self.squeeze = Squeeze(self.tree, ((NAME, 90), (ADDRESS, 80)), self._scan_least)

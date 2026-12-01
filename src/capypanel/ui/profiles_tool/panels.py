@@ -41,7 +41,6 @@ from PySide6.QtWidgets import (
     QMenu,
     QPushButton,
     QSizePolicy,
-    QStyledItemDelegate,
     QStyleOptionViewItem,
     QToolTip,
     QTreeWidget,
@@ -61,6 +60,7 @@ from capypanel.ui.menus import popup
 from capypanel.ui.notes import divider, hint
 from capypanel.ui.profiles_tool import rows
 from capypanel.ui.profiles_tool.rows import Filters, Result
+from capypanel.ui.rows import RowDelegate
 from capypanel.ui.tables import fit_rows, grid_table
 from capypanel.ui.themes import engine as themes
 
@@ -427,7 +427,7 @@ def info_rect(cell: QRect) -> QRect:
                  INFO, INFO)  # fmt: skip
 
 
-class _Careful(QStyledItemDelegate):
+class _Careful(RowDelegate):
     def paint(
         self,
         painter: QPainter,

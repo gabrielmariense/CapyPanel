@@ -139,6 +139,7 @@ TOOLS_KEY = "tools"
 TOOL_KEY = "tool"
 START_KEY, START_HOME, START_LAST = "start", "home", "last"
 CLOSE_KEY, CLOSE_ASK, CLOSE_TRAY, CLOSE_QUIT = "on_close", "ask", "tray", "quit"
+ROWS_KEY, ROWS_NORMAL, ROWS_COMPACT = "rows", "normal", "compact"
 # The shell's own settings; everything else at the top level was the Hosts tool's before 0.20.
 SHELL_KEYS = frozenset(
     {
@@ -152,6 +153,7 @@ SHELL_KEYS = frozenset(
         TOOLS_KEY,
         START_KEY,
         CLOSE_KEY,
+        ROWS_KEY,
         "updates",
         "guides",
     }

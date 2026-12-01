@@ -45,6 +45,7 @@ class SettingsDialog(QDialog):
     theme_picked = Signal(str)
     start_picked = Signal(str)
     closing_picked = Signal(str)
+    rows_picked = Signal(str)
     updates_picked = Signal(str)
     updates_requested = Signal()
 
@@ -58,6 +59,7 @@ class SettingsDialog(QDialog):
         tools: Sequence[ToolInfo] = (),
         start: str = settings.START_HOME,
         closing: str = settings.CLOSE_ASK,
+        rows: str = settings.ROWS_NORMAL,
         updates: str = "start",
         updates_editable: bool = True,
         keys: Keys | None = None,
@@ -69,6 +71,7 @@ class SettingsDialog(QDialog):
         self._tools = list(tools)
         self._start = start
         self._closing = closing
+        self._row_height = rows
         self._updates, self._updates_editable = updates, updates_editable
         self._groups = list(groups)
         self._keys, self._place_names = keys, dict(place_names or {})
@@ -88,6 +91,7 @@ class SettingsDialog(QDialog):
             tools=tools,
             start=self._start,
             closing=self._closing,
+            rows=self._row_height,
             updates=self._updates,
             updates_editable=self._updates_editable,
             language=i18n.language(),
@@ -232,6 +236,9 @@ class SettingsDialog(QDialog):
         if self.general.closing_choice() != self._closing:
             self._closing = self.general.closing_choice()
             self.closing_picked.emit(self._closing)
+        if self.general.rows_choice() != self._row_height:
+            self._row_height = self.general.rows_choice()
+            self.rows_picked.emit(self._row_height)
         if self.general.updates_choice() != self._updates:
             self._updates = self.general.updates_choice()
             self.updates_picked.emit(self._updates)

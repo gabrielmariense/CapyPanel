@@ -67,6 +67,7 @@ from capypanel.ui.groups import (
 from capypanel.ui.icons import tabler_icon
 from capypanel.ui.menus import MenuCombo, label, popup
 from capypanel.ui.notes import divider
+from capypanel.ui.rows import RowDelegate
 
 
 @dataclass(frozen=True)
@@ -1046,10 +1047,12 @@ class ItemTable(QTreeWidget):
                 self.scrollToItem(item)
 
 
-class MatchMarker(QStyledItemDelegate):
+class MatchMarker(RowDelegate):
     COLOR = QColor(255, 196, 0, 96)
 
-    def __init__(self, parent: QWidget, columns: set[int], middle: set[int] | None = None) -> None:
+    def __init__(
+        self, parent: QAbstractItemView, columns: set[int], middle: set[int] | None = None
+    ) -> None:
         super().__init__(parent)
         self.needle = ""
         self._columns = columns

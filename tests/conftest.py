@@ -6,6 +6,7 @@ from fake_credman import FakeCredentialManager
 
 from capypanel.core import credstore
 from capypanel.core.hosts import commands as host_commands
+from capypanel.ui import rows
 
 # Set here, not with monkeypatch: a test undoing its patches can't bring back the real prefix.
 credstore.PREFIX = "CapyPanelTest/"
@@ -28,3 +29,8 @@ def own_credentials() -> None:
 def no_pins_left(monkeypatch: pytest.MonkeyPatch) -> None:
     """Pinned services live in the module, as one admin's: none carry over to the next test."""
     monkeypatch.setattr(host_commands, "_pins", ())
+
+
+@pytest.fixture(autouse=True)
+def normal_rows(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(rows, "_compact", False)

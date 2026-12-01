@@ -29,6 +29,7 @@ from capypanel.core.i18n import _, ngettext
 from capypanel.ui import keyboard
 from capypanel.ui.icons import tabler_icon
 from capypanel.ui.menus import popup
+from capypanel.ui.rows import gap as row_gap
 
 LONG_WORD = 24  # longer runs of letters may break anywhere, so they never widen the panel
 MARK = "rgba(255, 196, 0, 0.38)"
@@ -249,7 +250,7 @@ class DetailsPanel(QWidget):
         page = QWidget()
         layout = QVBoxLayout(page)
         layout.setContentsMargins(SIDE, 12, SIDE, 12)
-        layout.setSpacing(3)
+        layout.setSpacing(row_gap(3))
         self.build_page(layout, shown, needle)
         layout.addStretch(1)
         old = self._scroll.takeWidget()

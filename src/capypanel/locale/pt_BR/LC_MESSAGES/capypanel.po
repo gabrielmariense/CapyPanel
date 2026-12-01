@@ -433,6 +433,9 @@ msgstr "Restaurar &padrão"
 msgid "&Restore default…"
 msgstr "Restaurar &padrão…"
 
+msgid "&Rows"
+msgstr "&Linhas"
+
 msgid "&Run"
 msgstr "&Executar"
 
@@ -1302,6 +1305,13 @@ msgstr "Comandos c&omo"
 
 msgid "Commands run as"
 msgstr "Comandos como"
+
+msgctxt "rows"
+msgid "Compact"
+msgstr "Compactas"
+
+msgid "Compact takes about a quarter off the height of table rows and Details' lines, so more fit on the screen. Buttons and fields keep their size."
+msgstr "Compactas tiram cerca de um quarto da altura das linhas das tabelas e dos Detalhes, para caber mais na tela. Botões e campos mantêm o tamanho."
 
 msgid "Computer Management"
 msgstr "Gerenciamento do Computador"
@@ -2889,6 +2899,10 @@ msgstr "Nenhum deles pode ser despertado depois."
 
 msgid "None: your SSH config, then your Windows user name"
 msgstr "Nenhum: config do SSH ou seu usuário do Windows"
+
+msgctxt "rows"
+msgid "Normal"
+msgstr "Normais"
 
 msgid "Not a MAC address: use the form 00:1A:2B:3C:4D:5E"
 msgstr "Não é um endereço MAC: use o formato 00:1A:2B:3C:4D:5E"

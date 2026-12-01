@@ -44,6 +44,7 @@ from capypanel.ui.hosts_tool.several_details import (
 from capypanel.ui.icons import dot_icon, tabler_icon
 from capypanel.ui.list_workspace.details import GAP, MENU_GAP, MENU_ICON, DetailsPanel
 from capypanel.ui.notes import Elided, escape
+from capypanel.ui.rows import gap as row_gap
 from capypanel.ui.themes import engine as themes
 
 NOBODY_FOR = timedelta(minutes=10)
@@ -248,7 +249,7 @@ class HostDetailsPanel(DetailsPanel):
         self.account_button = self._account_picker(*shown.commands_as)
         grid = QGridLayout()
         grid.setHorizontalSpacing(12)
-        grid.setVerticalSpacing(6)
+        grid.setVerticalSpacing(row_gap(6))
         grid.setColumnStretch(1, 1)
         rows: tuple[tuple[str, QWidget], ...] = (
             (_("Address"), self.value("address", host.address) if host.address

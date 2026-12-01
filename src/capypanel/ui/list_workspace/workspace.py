@@ -55,6 +55,7 @@ from capypanel.ui.main_window.tool import Shell, Tool
 from capypanel.ui.main_window.toolbar import ToolBar
 from capypanel.ui.menus import StayOpenMenu, popup
 from capypanel.ui.new_list import ask_new_list
+from capypanel.ui.rows import switch as row_switch
 from capypanel.ui.shortcuts import KeyCommand, portable
 
 log = logging.getLogger(__name__)
@@ -173,6 +174,7 @@ class ListWorkspace(Tool):
         self.table.customContextMenuRequested.connect(self._item_menu)
         self.table.columns_changed.connect(self._save_columns)
         self.table.room_changed.connect(self._items_least)
+        row_switch().changed.connect(self._selection_changed)
         self.table.columns_changed.connect(self._columns_shown)
         self.table.itemDoubleClicked.connect(lambda *_args: self.activate_selected())
 

@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
 from capypanel import __version__
 from capypanel.core import settings
 from capypanel.core.i18n import _, pgettext
-from capypanel.ui import help_links, keyboard, language, spacing
+from capypanel.ui import help_links, keyboard, language, rows, spacing
 from capypanel.ui.dialogs import run_modal
 from capypanel.ui.guides import Guide, GuideRunner, Step, on_screen, seen_from
 from capypanel.ui.icons import tabler_icon
@@ -64,6 +64,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.paths = paths
         self.prefs = prefs
+        rows.set_compact(prefs.get(settings.ROWS_KEY) == settings.ROWS_COMPACT)
         self.registry = registry if registry is not None else themes.Registry()
         self.commands = create_actions(self)
         self.rail = ToolRail()
@@ -387,6 +388,7 @@ class MainWindow(QMainWindow):
         groups = [g for t in self.tools.values() if (g := t.settings_group()) is not None]
         start = self.prefs.get(settings.START_KEY)
         closing = self.prefs.get(settings.CLOSE_KEY)
+        compact = self.prefs.get(settings.ROWS_KEY) == settings.ROWS_COMPACT
         dialog = SettingsDialog(
             self,
             paths=self.paths,
@@ -397,6 +399,7 @@ class MainWindow(QMainWindow):
             updates=self.updater.how_often(),
             updates_editable=self.updater.can_set(),
             closing=closing if isinstance(closing, str) else settings.CLOSE_ASK,
+            rows=settings.ROWS_COMPACT if compact else settings.ROWS_NORMAL,
             keys=self.keys,
             place_names={tool_id: tool.tool_name() for tool_id, tool in self.tools.items()},
         )
@@ -404,6 +407,7 @@ class MainWindow(QMainWindow):
         dialog.theme_picked.connect(self.set_theme)
         dialog.start_picked.connect(self._set_start)
         dialog.closing_picked.connect(self._set_closing)
+        dialog.rows_picked.connect(self._set_rows)
         dialog.updates_picked.connect(lambda how: self._set_update_checks(how, dialog))
         dialog.about.updates_button.clicked.connect(lambda: self.open_updates(dialog))
         return dialog
@@ -436,6 +440,11 @@ class MainWindow(QMainWindow):
     def _set_closing(self, closing: str) -> None:
         self.prefs[settings.CLOSE_KEY] = closing
         self.save_prefs()
+
+    def _set_rows(self, choice: str) -> None:
+        self.prefs[settings.ROWS_KEY] = choice
+        self.save_prefs()
+        rows.set_compact(choice == settings.ROWS_COMPACT)
 
     def _connect_tray(self) -> None:
         self.tray.open_requested.connect(self.open_from_tray)
