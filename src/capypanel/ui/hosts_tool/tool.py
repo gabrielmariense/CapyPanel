@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 
 from capypanel.core import settings
 from capypanel.core.hosts import accounts as account_links
+from capypanel.core.hosts import card as host_card
 from capypanel.core.hosts import commands as host_commands
 from capypanel.core.hosts import facts_store
 from capypanel.core.hosts.accounts import WINDOWS, Scope
@@ -558,6 +559,7 @@ class HostsTool(ListWorkspace):
             stop=self.stop_checks,
             progress=progress,
             checked_at=checked_at,
+            mac_of=lambda host_id: (self.wake_card(host_id) or ("", ""))[0],
         )
         self.checks_changed.connect(dialog.checks_changed)
         try:
@@ -2110,7 +2112,8 @@ class HostsTool(ListWorkspace):
         if card is not None and host is not None and card.address == host.connect_address:
             found.append((card.at, card.mac, card.net))
         if not found:
-            return None
+            imported = host_card.mac_of(host) if host is not None else ""
+            return (imported, "") if imported else None
         _at, mac, net = max(found)
         return mac, net
 

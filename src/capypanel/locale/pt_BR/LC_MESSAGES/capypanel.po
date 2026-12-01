@@ -1818,8 +1818,8 @@ msgstr "Editar a conta"
 msgid "Edit the list here"
 msgstr "Editar a lista aqui"
 
-msgid "Editing in the table rewrites the list above as CSV with a header row (name, address, group, ssh port, ssh login, tags and notes), so the two always match. Continue?"
-msgstr "Editar na tabela reescreve a lista acima como CSV com uma linha de cabeçalho (name, address, group, ssh port, ssh login, tags e notes), para que as duas sempre coincidam. Continuar?"
+msgid "Editing in the table rewrites the list above as CSV with a header row (name, address, group, mac, ssh port, ssh login, tags and notes), so the two always match. Continue?"
+msgstr "Editar na tabela reescreve a lista acima como CSV com uma linha de cabeçalho (name, address, group, mac, ssh port, ssh login, tags e notes), para que as duas sempre coincidam. Continuar?"
 
 msgid "Editing in the table rewrites the list above as CSV with a header row (name, address, group, tags, notes and the printers' own columns), so the two always match. Continue?"
 msgstr "Editar na tabela reescreve a lista acima como CSV com uma linha de cabeçalho (name, address, group, tags, notes e as colunas das impressoras), para que as duas sempre coincidam. Continuar?"
@@ -2738,6 +2738,9 @@ msgstr "Nenhum deles pode ser despertado depois."
 
 msgid "None: your SSH config, then your Windows user name"
 msgstr "Nenhum: config do SSH ou seu usuário do Windows"
+
+msgid "Not a MAC address: type six pairs of letters and digits, such as 00-1A-2B-3C-4D-5E"
+msgstr "Não é um endereço MAC: digite seis pares de letras e dígitos, como 00-1A-2B-3C-4D-5E"
 
 msgid "Not a computer name or IP address"
 msgstr "Não é um nome de computador nem um endereço IP"
@@ -5557,8 +5560,8 @@ msgstr "modelo"
 msgid "name"
 msgstr "nome"
 
-msgid "name, address, group, SSH port, SSH login, tags, notes"
-msgstr "nome, endereço, grupo, porta SSH, login SSH, tags, notas"
+msgid "name, address, group, MAC address, SSH port, SSH login, tags, notes"
+msgstr "nome, endereço, grupo, endereço MAC, porta SSH, login SSH, tags, notas"
 
 msgid "name, address, group, brand, model, serial number, asset tag, page counters"
 msgstr "nome, endereço, grupo, marca, modelo, nº de série, patrimônio, contadores de páginas"

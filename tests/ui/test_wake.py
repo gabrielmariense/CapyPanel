@@ -10,13 +10,15 @@ from capywindow import CapyWindow
 from PySide6.QtWidgets import QApplication, QFrame, QLabel, QMenu
 
 from capypanel.core import settings
-from capypanel.core.hosts import listfile
+from capypanel.core.hosts import card, listfile
 from capypanel.core.hosts.model import HostList
 from capypanel.core.remote import access, checks, wake
 from capypanel.core.remote.checks import Checks, Found
 from capypanel.core.remote.inventory import PcFacts
 from capypanel.core.remote.status import Status
 from capypanel.ui import checks as check_texts
+from capypanel.ui.export_hosts import ExportDialog
+from capypanel.ui.hosts_tool import tool as hosts_tool
 from capypanel.ui.hosts_tool.host_state import Facts
 from capypanel.ui.hosts_tool.runner import HostTarget, Outcome
 
@@ -158,6 +160,27 @@ def test_a_refresh_hears_the_card_on_this_subnet_and_wake_uses_the_newest(
     assert tool.document is not None
     tool.list_opened(tool._doc)  # noqa: SLF001
     assert tool.wake_card(ids["Desk 1"]) == ("00:1A:2B:3C:4D:01", "192.0.2.0/24")
+
+
+def test_an_imported_mac_wakes_until_a_newer_one_is_read_and_the_report_carries_it(
+    window: CapyWindow, sent: list[tuple[str, str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tool, ids = window.hosts, _ids(window)
+    assert tool.document is not None
+    host = tool.document.hosts.host(ids["Desk 3"])
+    assert host is not None
+    tool._commit(tool.document.hosts.update_host(card.with_mac(host, "00:1A:2B:3C:4D:33")))  # noqa: SLF001
+    assert tool.wake_card(ids["Desk 3"]) == ("00:1A:2B:3C:4D:33", "")
+    _card(window, "Desk 3", "00:1A:2B:3C:4D:3F")
+    assert tool.wake_card(ids["Desk 3"]) == ("00:1A:2B:3C:4D:3F", "192.0.2.0/24")
+    opened: list[ExportDialog] = []
+    monkeypatch.setattr(hosts_tool, "run_modal", lambda d: opened.append(d) or 0)
+    tool.export_hosts()
+    report = opened[0]
+    by_name = {h.name: h for h in tool.document.hosts.hosts}
+    assert report.fields(by_name["Desk 3"], ";")[card.KEY] == "00:1A:2B:3C:4D:3F"
+    assert report.fields(by_name["Desk 1"], ";")[card.KEY] == ""
+    report.reject()
 
 
 def _strip_texts(win: CapyWindow) -> list[str]:

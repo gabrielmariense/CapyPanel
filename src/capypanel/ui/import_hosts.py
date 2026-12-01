@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from capypanel.core.hosts import bulk, card
 from capypanel.core.hosts.bulk import ImportRow, Parsed, Plan, Verdict, parse, plan, to_csv
 from capypanel.core.hosts.model import NO_GROUP, HostList
 from capypanel.core.i18n import N_, _, ngettext
@@ -468,23 +469,34 @@ class ImportDialog(QDialog):
 
 class HostsImportDialog(ImportDialog):
     EDIT_QUESTION = N_(
-        "Editing in the table rewrites the list above as CSV with a header row (name, "
-        "address, group, ssh port, ssh login, tags and notes), so the two always match. Continue?"
+        "Editing in the table rewrites the list above as CSV with a header row (name, address, "
+        "group, mac, ssh port, ssh login, tags and notes), so the two always match. Continue?"
     )
-    MORE = ((ssh_bulk.PORT, N_("SSH port")), (ssh_bulk.LOGIN, N_("SSH login")))
+    MORE = (
+        (card.KEY, N_("MAC address")),
+        (ssh_bulk.PORT, N_("SSH port")),
+        (ssh_bulk.LOGIN, N_("SSH login")),
+    )
     MORE_AFTER = "group"
 
     def needs_header(self) -> str:
-        return needs_header_text(_("name, address, group, SSH port, SSH login, tags, notes"))
+        return needs_header_text(
+            _("name, address, group, MAC address, SSH port, SSH login, tags, notes")
+        )
 
     def formats(self) -> QDialog:
         return HostsFormats(self)
 
     def read_rows(self, text: str, *, file: bool) -> Parsed:
-        return ssh_bulk.parse(text, file=file)
+        return bulk.parse(text, file=file, more={**card.MORE, **ssh_bulk.MORE})
 
     def plan_rows(self, rows: list[ImportRow], group_id: str) -> Plan:
-        return ssh_bulk.plan(self._hosts, rows, group_id)
+        planned = bulk.plan(
+            self._hosts, rows, group_id, problem=lambda r: ssh_bulk.problem(r) or card.problem(r)
+        )
+        return bulk.fill(
+            self._hosts, planned, lambda h, r: card.with_row(ssh_bulk.with_row(h, r), r)
+        )
 
 
 def needs_header_text(columns: str = "") -> str:
