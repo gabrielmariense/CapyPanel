@@ -1,13 +1,16 @@
+import logging
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 
-from capypanel.core.remote import inventory, sessions, status
+from capypanel.core.remote import inventory, sessions, status, wake
 from capypanel.core.remote.access import Account, Reason, RemoteError
 from capypanel.core.remote.inventory import DiskSpace, PcFacts
 from capypanel.core.remote.sessions import Session
 from capypanel.core.remote.status import BASE_PORTS, Answer, Status
 from capypanel.core.tools.definitions import ToolDefinition
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -18,6 +21,7 @@ class Checks:
     account: Account | None = None
     facts: bool = False
     pc: bool = False
+    card: bool = False
 
 
 @dataclass(frozen=True)
@@ -34,6 +38,7 @@ class Found:
     facts_error: Exception | None = None
     pc: PcFacts | None = None
     pc_error: Exception | None = None
+    card: tuple[str, str] | None = None
 
     @property
     def errors(self) -> tuple[Exception, ...]:
@@ -42,6 +47,23 @@ class Found:
 
 
 def run(address: str, checks: Checks) -> Found:
+    found = _run(address, checks)
+    if checks.card and found.status is Status.ONLINE and found.answered is not None:
+        found = replace(found, card=_card(found.answered[0]))
+    return found
+
+
+def _card(ip: str) -> tuple[str, str] | None:
+    try:
+        net = wake.subnet_of(ip, wake.local_subnets())
+        mac = wake.arp(ip) if net else ""
+    except OSError as e:
+        log.info("The network card behind %s couldn't be asked: %s", ip, e)
+        return None
+    return (mac, net) if mac else None
+
+
+def _run(address: str, checks: Checks) -> Found:
     state, answered = status.probe(address, checks.ports) if checks.status else (None, None)
     if not (checks.users or checks.facts or checks.pc):
         return Found(state, answered=answered)

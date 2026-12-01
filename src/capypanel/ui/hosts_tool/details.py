@@ -62,6 +62,7 @@ class HostDetails:
     facts: Facts | None = None
     pending: PendingPower | None = None
     woken: Woken | None = None
+    mac: str = ""
     commands_as: tuple[str, bool, str] = ("", False, "")
     profile_user: str = ""
     quick: tuple[str, ...] = host_commands.QUICK
@@ -131,7 +132,7 @@ class HostDetailsPanel(DetailsPanel):
         if "users" not in hidden:
             self.users(layout, shown.users, said=said)
         if "facts" not in hidden:
-            self.facts(layout, shown.facts, said=said)
+            self.facts(layout, shown.facts, said=said, mac=shown.mac)
         if "tags" not in hidden:
             self.section(layout, _("Tags"))
             layout.addWidget(self.chips(host.tags) if host.tags else self.muted("—"))
@@ -493,7 +494,9 @@ class HostDetailsPanel(DetailsPanel):
         *,
         button: bool = True,
         said: bool = False,
+        mac: str = "",
     ) -> None:
+        other_mac = "" if facts is not None and facts.pc is not None and facts.pc.mac else mac
         if facts is None:
             self.section(layout, _("PC facts"))
             layout.addWidget(self.muted(_("Not read yet")))
@@ -518,9 +521,10 @@ class HostDetailsPanel(DetailsPanel):
                  pc_pending),
                 ("memory", _("Memory"), memory_text(facts), pc_error, pc_pending),
                 ("bios", _("BIOS"), facts.pc.bios if facts.pc else None, pc_error, pc_pending),
-                ("mac", _("MAC address"), facts.pc.mac if facts.pc else None, pc_error,
-                 pc_pending),
             ]  # fmt: skip
+            if not other_mac:
+                rows.append(("mac", _("MAC address"), facts.pc.mac if facts.pc else None,
+                             pc_error, pc_pending))  # fmt: skip
             failed = [
                 e for e, kept in ((facts.quick_error, facts.quick_kept),
                                   (facts.pc_error, facts.pc is not None))
@@ -553,6 +557,9 @@ class HostDetailsPanel(DetailsPanel):
                     layout.addWidget(self.value(key, value))
                 else:
                     layout.addWidget(self._indented(self.muted("—")))
+        if other_mac:
+            layout.addWidget(self.muted(_("MAC address")))
+            layout.addWidget(self.value("mac", other_mac))
         if not button:
             return
         again = QPushButton(_("Read again") if facts is not None else _("Read"))

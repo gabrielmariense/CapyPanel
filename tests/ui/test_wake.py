@@ -12,7 +12,8 @@ from PySide6.QtWidgets import QApplication, QFrame, QLabel, QMenu
 from capypanel.core import settings
 from capypanel.core.hosts import listfile
 from capypanel.core.hosts.model import HostList
-from capypanel.core.remote import access, wake
+from capypanel.core.remote import access, checks, wake
+from capypanel.core.remote.checks import Checks, Found
 from capypanel.core.remote.inventory import PcFacts
 from capypanel.core.remote.status import Status
 from capypanel.ui import checks as check_texts
@@ -128,6 +129,35 @@ def test_a_pc_that_answers_is_back_online_and_one_that_doesn_t_is_told_why(
     assert tool._status_found[ids["Desk 1"]][0] is Status.ONLINE  # noqa: SLF001
     assert told[-1][0] == "Desk 1 is back online"
     assert not tool._woken  # noqa: SLF001
+
+
+def test_a_refresh_hears_the_card_on_this_subnet_and_wake_uses_the_newest(
+    window: CapyWindow, sent: list[tuple[str, str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tool, ids = window.hosts, _ids(window)
+    asked: list[Checks] = []
+
+    def run(address: str, wanted: Checks) -> Found:
+        asked.append(wanted)
+        card = ("00:1A:2B:3C:4D:0" + address[-1], "192.0.2.0/24")
+        return Found(Status.ONLINE, card=card if address != "192.0.2.3" else None)
+
+    monkeypatch.setattr(checks, "run", run)
+    tool.check_hosts(tool.visible_items(), status=True, users=False)
+    _wait(lambda: tool._run is None)  # noqa: SLF001
+    assert asked and all(w.card for w in asked)
+    assert tool.wake_card(ids["Desk 2"]) == ("00:1A:2B:3C:4D:02", "192.0.2.0/24")
+    assert tool.wake_card(ids["Desk 3"]) is None
+    _card(window, "Desk 2", "00:1A:2B:3C:4D:22")
+    assert tool.wake_card(ids["Desk 2"]) == ("00:1A:2B:3C:4D:22", "192.0.2.0/24")
+    tool.table.select_ids([ids["Desk 1"]])
+    texts = [label.text() for label in tool.details.findChildren(QLabel)]
+    assert "Not read yet" in texts and "MAC address" in texts
+    assert any("00:1A:2B:3C:4D:01" in text for text in texts)
+    tool.list_switched()
+    assert tool.document is not None
+    tool.list_opened(tool._doc)  # noqa: SLF001
+    assert tool.wake_card(ids["Desk 1"]) == ("00:1A:2B:3C:4D:01", "192.0.2.0/24")
 
 
 def _strip_texts(win: CapyWindow) -> list[str]:

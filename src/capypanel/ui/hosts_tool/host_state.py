@@ -48,3 +48,11 @@ class PendingPower:
     went_down: bool = False
     name: str = ""
     address: str = ""
+
+
+@dataclass(frozen=True)
+class Card:
+    address: str
+    mac: str
+    net: str
+    at: datetime

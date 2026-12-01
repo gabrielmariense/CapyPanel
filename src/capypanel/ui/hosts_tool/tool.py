@@ -52,7 +52,7 @@ from capypanel.ui.hosts import HostDialog, ProfilePicker, confirm, group_path, h
 from capypanel.ui.hosts_tool.accounts import Accounts, used_for, windows_account
 from capypanel.ui.hosts_tool.actions import create_actions, retranslate_actions
 from capypanel.ui.hosts_tool.details import NOBODY_FOR, HostDetails, HostDetailsPanel
-from capypanel.ui.hosts_tool.host_state import Facts, PendingPower, Woken
+from capypanel.ui.hosts_tool.host_state import Card, Facts, PendingPower, Woken
 from capypanel.ui.hosts_tool.result_strip import ResultStrip
 from capypanel.ui.hosts_tool.runner import HostTarget, Outcome, Report, Runner, folder_user
 from capypanel.ui.hosts_tool.settings import HostsSettings, SettingsPrefs
@@ -144,6 +144,7 @@ class HostsTool(ListWorkspace):
         self._targets: list[tuple[str, str]] = []
 
         self._facts: dict[str, Facts] = {}
+        self._cards: dict[str, Card] = {}
         self._facts_unsaved: set[str] = set()
         self._facts_failed: list[str] = []
         self._facts_read = 0
@@ -866,6 +867,7 @@ class HostsTool(ListWorkspace):
         self._status_found.clear()
         self._users_found.clear()
         self._facts.clear()
+        self._cards.clear()
 
     def list_opened(self, doc: OpenList | None) -> None:
         where = self._facts_places()
@@ -874,6 +876,9 @@ class HostsTool(ListWorkspace):
         addresses = {h.id: h.connect_address for h in doc.hosts.hosts}
         kept = facts_store.for_hosts(facts_store.load(where), addresses)
         for host_id, facts in kept.items():
+            if facts.card_at is not None and facts.card:
+                card = Card(facts.address, facts.card, facts.card_net, facts.card_at)
+                self._cards[host_id] = card
             when = facts.pc_at or facts.quick_at
             if when is not None:
                 self._facts[host_id] = Facts(
@@ -889,6 +894,7 @@ class HostsTool(ListWorkspace):
         gone = before - {h.id for h in new.hosts}
         for host_id in gone:
             self._facts.pop(host_id, None)
+            self._cards.pop(host_id, None)
         self._forget_facts(gone)
         return True
 
@@ -972,16 +978,20 @@ class HostsTool(ListWorkspace):
             return
         ours: dict[str, facts_store.KeptFacts] = {}
         for key in keys:
-            host, facts = doc.hosts.host(key), self._facts.get(key)
-            if host is None or facts is None or is_sample(key):
+            host = doc.hosts.host(key)
+            if host is None or is_sample(key):
                 continue
-            if facts.address != host.connect_address:
-                continue
-            if facts.quick_at is not None or facts.pc_at is not None:
-                ours[key] = facts_store.KeptFacts(
-                    facts.address, facts.quick_at, facts.space, facts.restarted, facts.pc_at,
-                    facts.pc,
-                )  # fmt: skip
+            address = host.connect_address
+            facts, card = self._facts.get(key), self._cards.get(key)
+            kept = nothing = facts_store.KeptFacts(address)
+            if facts is not None and facts.address == address and (facts.quick_at or facts.pc_at):
+                kept = facts_store.KeptFacts(
+                    address, facts.quick_at, facts.space, facts.restarted, facts.pc_at, facts.pc
+                )
+            if card is not None and card.address == address:
+                kept = replace(kept, card_at=card.at, card=card.mac, card_net=card.net)
+            if kept != nothing:
+                ours[key] = kept
         facts_store.save(where, ours)
 
     def fill_table(self, items: Sequence[Host]) -> None:
@@ -1024,6 +1034,7 @@ class HostsTool(ListWorkspace):
                 facts=self.facts_of(host.id),
                 pending=self._pending.get(host.id),
                 woken=self._woken.get(host.id),
+                mac=(self.wake_card(host.id) or ("", ""))[0],
                 profile_user=self._profile_user(
                     host_list.profile_of(host, self._profile_exists)[0]
                 ),
@@ -1358,7 +1369,7 @@ class HostsTool(ListWorkspace):
         if facts and not users:
             accounts, unasked = self._accounts_without_asking(targets)
         if targets and accounts is not None:
-            wanted = Checks(status, users, self._ports(), facts=facts)
+            wanted = Checks(status, users, self._ports(), facts=facts, card=status)
             self._start(targets, wanted, accounts, unasked)
 
     def _accounts_without_asking(
@@ -1470,6 +1481,7 @@ class HostsTool(ListWorkspace):
         if run.wanted.pc and checks.account_rejected(found):
             self._refused.append(host_id)
         self._keep_found_facts(host_id, found, run.wanted.pc)
+        self._keep_card(host_id, found)
         self.table.show_cells(host_id, self._cells(host_id))
         self.host_changed.emit(host_id)
         selected = self.table.selected_ids()
@@ -1511,6 +1523,13 @@ class HostsTool(ListWorkspace):
         elif asked:
             facts = replace(facts, pc_error=found.pc_error)
         self._facts[host_id] = replace(facts, when=found.when)
+        self._facts_unsaved.add(host_id)
+
+    def _keep_card(self, host_id: str, found: Found) -> None:
+        host = self._doc.hosts.host(host_id) if self._doc else None
+        if host is None or found.card is None or is_sample(host_id):
+            return
+        self._cards[host_id] = Card(host.connect_address, *found.card, found.when)
         self._facts_unsaved.add(host_id)
 
     def keep_light_facts(self, target: HostTarget, found: tuple[Any, datetime]) -> None:
@@ -1960,7 +1979,7 @@ class HostsTool(ListWorkspace):
         targets = [(target.key, target.address)]
         accounts = self._accounts_of(targets) if users else {}
         if accounts is not None:
-            self._start(targets, Checks(status, users, self._ports()), accounts)
+            self._start(targets, Checks(status, users, self._ports(), card=status), accounts)
 
     def say(self, text: str) -> None:
         self._shell.show_message(text, 5000)
@@ -2083,9 +2102,17 @@ class HostsTool(ListWorkspace):
         return self._pending.get(key)
 
     def wake_card(self, key: str) -> tuple[str, str] | None:
-        facts = self.facts_of(key)
-        pc = facts.pc if facts is not None else None
-        return (pc.mac, pc.net) if pc is not None and pc.mac else None
+        facts, card, doc = self.facts_of(key), self._cards.get(key), self._doc
+        host = doc.hosts.host(key) if doc is not None else None
+        found: list[tuple[datetime, str, str]] = []
+        if facts is not None and facts.pc is not None and facts.pc.mac and facts.pc_at:
+            found.append((facts.pc_at, facts.pc.mac, facts.pc.net))
+        if card is not None and host is not None and card.address == host.connect_address:
+            found.append((card.at, card.mac, card.net))
+        if not found:
+            return None
+        _at, mac, net = max(found)
+        return mac, net
 
     def wake_sent(self, target: HostTarget) -> None:
         self._woken[target.key] = Woken(datetime.now(UTC), target.name, target.address)

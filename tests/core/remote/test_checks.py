@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from capypanel.core.remote import checks, inventory, sessions, status
+from capypanel.core.remote import checks, inventory, sessions, status, wake
 from capypanel.core.remote.access import Account, Reason, RemoteError
 from capypanel.core.remote.checks import Checks, Found
 from capypanel.core.remote.inventory import DiskSpace, PcFacts
@@ -143,3 +143,32 @@ def test_the_tools_ports_join_the_usual_ones_but_never_a_vnc_port() -> None:
 
     tools = [tool("vnc", 5900), tool("rdp", 3389), tool("vnc", 5901), tool("rdp", None)]
     assert checks.tool_ports([*tools, tool("rdp", 3389)]) == (22, 445, 3389)
+
+
+def test_a_pc_that_answers_on_this_pc_s_subnet_gives_its_card_without_signing_in(
+    calls: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[str] = []
+    monkeypatch.setattr(wake, "local_subnets", lambda: ["10.0.0.0/24"])
+    monkeypatch.setattr(wake, "arp", lambda ip: asked.append(ip) or "00:1A:2B:3C:4D:5E")
+    found = checks.run("pc1", Checks(users=False, card=True))
+    assert found.card == ("00:1A:2B:3C:4D:5E", "10.0.0.0/24") and asked == ["10.0.0.9"]
+    assert checks.run("pc1", Checks(users=False)).card is None and len(asked) == 1
+    monkeypatch.setattr(wake, "local_subnets", lambda: ["192.0.2.0/24"])
+    assert checks.run("pc1", Checks(users=False, card=True)).card is None and len(asked) == 1
+    monkeypatch.setattr(status, "probe", lambda _h, _p: (Status.OFFLINE, None))
+    assert checks.run("pc1", Checks(users=False, card=True)).card is None and len(asked) == 1
+
+
+def test_a_card_that_can_t_be_asked_leaves_the_rest_of_the_check(
+    calls: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken() -> list[str]:
+        raise OSError(87, "The parameter is incorrect")
+
+    monkeypatch.setattr(wake, "local_subnets", broken)
+    found = checks.run("pc1", Checks(card=True))
+    assert found.card is None and found.sessions == (DESK,)
+    monkeypatch.setattr(wake, "local_subnets", lambda: ["10.0.0.0/24"])
+    monkeypatch.setattr(wake, "arp", lambda ip: "")
+    assert checks.run("pc1", Checks(card=True)).card is None

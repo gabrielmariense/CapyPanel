@@ -31,6 +31,9 @@ class KeptFacts:
     name_at: datetime | None = None
     name: str = ""
     also: frozenset[str] = frozenset()
+    card_at: datetime | None = None
+    card: str = ""
+    card_net: str = ""
 
 
 @dataclass(frozen=True)
@@ -121,9 +124,11 @@ def _newest(ours: KeptFacts, theirs: KeptFacts | None) -> KeptFacts:
     quick = theirs if _after(theirs.quick_at, ours.quick_at) else ours
     pc = theirs if _after(theirs.pc_at, ours.pc_at) else ours
     named = theirs if _after(theirs.name_at, ours.name_at) else ours
+    carded = theirs if _after(theirs.card_at, ours.card_at) else ours
     return KeptFacts(
         ours.address, quick.quick_at, quick.space, quick.restarted, pc.pc_at, pc.pc,
         named.name_at, named.name, ours.also | theirs.also,
+        carded.card_at, carded.card, carded.card_net,
     )  # fmt: skip
 
 
@@ -179,6 +184,8 @@ def _to_data(facts: KeptFacts) -> dict[str, Any]:
         data["name"] = {"at": _iso(facts.name_at), "said": facts.name}
     if facts.also:
         data["also"] = sorted(facts.also)
+    if facts.card_at is not None and facts.card:
+        data["card"] = {"at": _iso(facts.card_at), "mac": facts.card, "net": facts.card_net}
     return data
 
 
@@ -223,11 +230,16 @@ def _from_data(item: object) -> KeptFacts | None:
                     net=str(pc.get("net") or ""),
                 ),
             )
-        named, also = item.get("name"), item.get("also")
+        named, also, card = item.get("name"), item.get("also"), item.get("card")
         if isinstance(named, dict) and isinstance(named.get("said"), str) and named["said"]:
             facts = replace(facts, name_at=_time(named["at"]), name=named["said"])
         if isinstance(also, list):
             facts = replace(facts, also=frozenset(n for n in also if isinstance(n, str) and n))
+        mac = parse_mac(str(card.get("mac") or "")) if isinstance(card, dict) else ""
+        if isinstance(card, dict) and mac:
+            facts = replace(
+                facts, card_at=_time(card["at"]), card=mac, card_net=str(card.get("net") or "")
+            )
     except (KeyError, TypeError, ValueError):
         return None
     return facts

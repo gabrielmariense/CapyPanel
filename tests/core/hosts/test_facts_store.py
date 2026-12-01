@@ -60,6 +60,30 @@ def test_the_network_card_is_kept_and_an_older_file_reads_without_it(tmp_path: P
     assert kept is not None and (kept.mac, kept.net, kept.serial) == ("", "", "SAMPLE123")
 
 
+def test_a_card_heard_on_the_network_is_kept_and_the_newest_wins(tmp_path: Path) -> None:
+    where = _places(tmp_path)
+    heard = KeptFacts("192.0.2.11", card_at=NOON, card="00:1A:2B:3C:4D:5E", card_net="192.0.2.0/24")
+    facts_store.save(where, {"h1": heard})
+    facts_store.save(where, {"h1": _facts()})
+    kept = facts_store.load(where)["h1"]
+    assert (kept.card, kept.card_net, kept.card_at, kept.pc) == (
+        "00:1A:2B:3C:4D:5E",
+        "192.0.2.0/24",
+        NOON,
+        PC,
+    )
+    raw = json.loads(where.shared.read_bytes())["hosts"]["h1"]["card"]
+    assert raw == {"at": "2026-11-28T12:00:00+00:00", "mac": "00:1A:2B:3C:4D:5E",
+                   "net": "192.0.2.0/24"}  # fmt: skip
+    older = replace(heard, card_at=NOON - timedelta(hours=1), card="00:1A:2B:3C:4D:5F")
+    facts_store.save(where, {"h1": older})
+    assert facts_store.load(where)["h1"].card == "00:1A:2B:3C:4D:5E"
+    data = json.loads(where.shared.read_bytes())
+    data["hosts"]["h1"]["card"]["mac"] = "not a card"
+    where.shared.write_bytes(json.dumps(data).encode())
+    assert facts_store.load(where)["h1"].card_at is None
+
+
 def test_saving_nothing_new_writes_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     where = _places(tmp_path)
     facts_store.save(where, {"h1": _facts()})

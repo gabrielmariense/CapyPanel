@@ -53,6 +53,24 @@ def own_subnets(pairs: Iterable[tuple[str, str]]) -> list[str]:
     return found
 
 
+def subnet_of(ip: str, local: Sequence[str]) -> str:
+    try:
+        address = ipaddress.IPv4Address(ip)
+    except ValueError:
+        return ""
+    return next((net for net in local if address in ipaddress.IPv4Network(net)), "")
+
+
+def arp(ip: str) -> str:
+    """The card behind an address on this PC's own subnet: Windows' ARP table, else one ARP ask."""
+    found = (ctypes.c_ubyte * 8)()
+    size = wintypes.ULONG(len(found))
+    dest = int.from_bytes(socket.inet_aton(ip), "little")  # kept in network order
+    if ctypes.WinDLL("iphlpapi").SendARP(wintypes.DWORD(dest), 0, found, ctypes.byref(size)):
+        return ""
+    return parse_mac(bytes(found[: size.value]).hex()) if size.value == 6 else ""
+
+
 def reaches(card: tuple[str, str], address: str, local: Sequence[str]) -> bool:
     nets = [ipaddress.IPv4Network(net) for net in local]
     try:

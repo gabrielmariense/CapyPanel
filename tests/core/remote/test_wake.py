@@ -103,3 +103,11 @@ def test_this_pc_s_subnets_leave_out_loopback_and_links_that_reach_nothing_or_ev
 def test_this_pc_s_subnets_are_read_from_its_own_settings() -> None:
     found = wake.local_subnets()
     assert wake.own_subnets((net.split("/")[0], net.split("/")[1]) for net in found) == found
+
+
+def test_the_subnet_an_address_sits_on_is_one_of_this_pc_s() -> None:
+    local = ["192.0.2.0/24", "198.51.100.0/25"]
+    assert wake.subnet_of("198.51.100.9", local) == "198.51.100.0/25"
+    assert wake.subnet_of("198.51.100.200", local) == ""
+    assert wake.subnet_of("2001:db8::1", local) == ""
+    assert wake.subnet_of("desk-01.example.com", local) == ""
