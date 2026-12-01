@@ -1090,6 +1090,10 @@ msgid "Check who is logged on to {n} hosts?"
 msgstr "Verificar quem está logado em {n} hosts?"
 
 #, python-brace-format
+msgid "Checked between {first} and {last}."
+msgstr "Verificados entre {first} e {last}."
+
+#, python-brace-format
 msgid "Checked {n} host."
 msgid_plural "Checked {n} hosts."
 msgstr[0] "{n} host verificado."
@@ -1104,6 +1108,11 @@ msgstr[1] "{n} impressoras verificadas."
 #, python-brace-format
 msgid "Checked {when}."
 msgstr "Verificado em {when}."
+
+#, python-brace-format
+msgctxt "hosts"
+msgid "Checked {when}."
+msgstr "Verificados em {when}."
 
 msgid "Checking for updates…"
 msgstr "Procurando uma nova versão…"
@@ -1867,6 +1876,9 @@ msgstr "Todas as colunas das impressoras"
 msgid "Every command for this PC, in the Commands window"
 msgstr "Todos os comandos deste PC, na janela de comandos"
 
+msgid "Every command that runs on several hosts"
+msgstr "Todos os comandos que rodam em vários hosts"
+
 msgid "Every computer you look after, in one window."
 msgstr "Todos os computadores sob seus cuidados, em uma só janela."
 
@@ -2032,6 +2044,9 @@ msgstr "Livre em C:"
 #, python-brace-format
 msgid "Free software under the GPL-3.0, with no warranty: see {licenses}."
 msgstr "Software livre sob a GPL-3.0, sem garantia: veja {licenses}."
+
+msgid "From each host's last Refresh. A command's window reads them again before anything runs."
+msgstr "Do último Atualizar de cada host. A janela de um comando lê de novo antes de rodar qualquer coisa."
 
 msgid "From group"
 msgstr "Do grupo"
@@ -2212,6 +2227,14 @@ msgstr "Na lista aberta ele está definido em {hosts} e {groups}. Eles passarão
 
 msgid "In use"
 msgstr "Em uso"
+
+#, python-brace-format
+msgid "In {groups}"
+msgstr "Em {groups}"
+
+#, python-brace-format
+msgid "In {groups}: {names}"
+msgstr "Em {groups}: {names}"
 
 #, python-brace-format
 msgid "In {n} minute"
@@ -2651,6 +2674,10 @@ msgstr "Ninguém está conectado."
 msgid "No one logged on"
 msgstr "Ninguém logado"
 
+#, python-brace-format
+msgid "No one on {hosts}"
+msgstr "Ninguém em {hosts}"
+
 msgid "No output tray"
 msgstr "Saída ausente"
 
@@ -2724,6 +2751,10 @@ msgstr "Ainda não verificado: execute Status"
 
 msgid "Not checked: use Refresh"
 msgstr "Não verificado: use Atualizar"
+
+msgctxt "hosts"
+msgid "Not checked: use Refresh"
+msgstr "Não verificados: use Atualizar"
 
 msgid "Not counted"
 msgstr "Não contado"
@@ -2845,6 +2876,9 @@ msgstr "Um clique roda um comando no host escolhido. A primeira fileira está se
 
 msgid "One computer per line, by its name on the network. To show another name, use Name and address."
 msgstr "Um computador por linha, pelo nome dele na rede. Para mostrar outro nome, use Nome e endereço."
+
+msgid "One host at a time: select just one to use it."
+msgstr "Um host por vez: selecione só um para usar."
 
 msgid "One per user, named after the account."
 msgstr "Um por usuário, com o nome da conta."
@@ -3030,6 +3064,10 @@ msgstr "Aberto: {path}"
 #, python-brace-format
 msgid "Opens a folder on {host} in File Explorer, over file sharing."
 msgstr "Abre uma pasta de {host} no Explorador de Arquivos, pelo compartilhamento de arquivos."
+
+#, python-brace-format
+msgid "Opens a window on each host, the first {n}."
+msgstr "Abre uma janela em cada host, só nos {n} primeiros."
 
 msgid "Opens every command for the picked host. A right-click on a host has them too, under All commands. They run with your Windows account; if a PC refuses it, CapyPanel asks for another, kept in Settings › Hosts › Credentials."
 msgstr "Abre todos os comandos do host escolhido. O botão direito num host também tem, em Todos os comandos. Eles usam a sua conta do Windows; se um PC recusar, o CapyPanel pede outra, guardada em Configurações › Hosts › Credenciais."
@@ -5462,6 +5500,9 @@ msgstr "nome, endereço, grupo, marca, modelo, nº de série, patrimônio, conta
 msgid "name, address, group, tags, notes"
 msgstr "nome, endereço, grupo, tags, notas"
 
+msgid "not read"
+msgstr "não lido"
+
 msgid "not reported"
 msgstr "não informado"
 
@@ -5676,6 +5717,10 @@ msgstr "{hosts} em {groups}"
 #, python-brace-format
 msgid "{hosts} in {groups}: {names}"
 msgstr "{hosts} em {groups}: {names}"
+
+#, python-brace-format
+msgid "{hosts} with a pending restart"
+msgstr "{hosts} com reinicialização pendente"
 
 #, python-brace-format
 msgid "{host} didn't accept “{user}”. Type the password again, or use another account."
@@ -6077,6 +6122,12 @@ msgid "{n} not found"
 msgid_plural "{n} not found"
 msgstr[0] "{n} não encontrado"
 msgstr[1] "{n} não encontrados"
+
+#, python-brace-format
+msgid "{n} not read"
+msgid_plural "{n} not read"
+msgstr[0] "{n} não lido"
+msgstr[1] "{n} não lidos"
 
 #, python-brace-format
 msgid "{n} not run"

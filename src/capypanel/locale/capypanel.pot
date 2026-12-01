@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-30 18:16-0300\n"
+"POT-Creation-Date: 2026-12-01 17:38-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1132,6 +1132,10 @@ msgid "Check who is logged on to {n} hosts?"
 msgstr ""
 
 #, python-brace-format
+msgid "Checked between {first} and {last}."
+msgstr ""
+
+#, python-brace-format
 msgid "Checked {n} host."
 msgid_plural "Checked {n} hosts."
 msgstr[0] ""
@@ -1144,6 +1148,11 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-brace-format
+msgid "Checked {when}."
+msgstr ""
+
+#, python-brace-format
+msgctxt "hosts"
 msgid "Checked {when}."
 msgstr ""
 
@@ -1939,6 +1948,9 @@ msgstr ""
 msgid "Every command for this PC, in the Commands window"
 msgstr ""
 
+msgid "Every command that runs on several hosts"
+msgstr ""
+
 msgid "Every computer you look after, in one window."
 msgstr ""
 
@@ -2122,6 +2134,11 @@ msgstr ""
 
 #, python-brace-format
 msgid "Free software under the GPL-3.0, with no warranty: see {licenses}."
+msgstr ""
+
+msgid ""
+"From each host's last Refresh. A command's window reads them again before"
+" anything runs."
 msgstr ""
 
 msgid "From group"
@@ -2313,6 +2330,14 @@ msgid ""
 msgstr ""
 
 msgid "In use"
+msgstr ""
+
+#, python-brace-format
+msgid "In {groups}"
+msgstr ""
+
+#, python-brace-format
+msgid "In {groups}: {names}"
 msgstr ""
 
 #, python-brace-format
@@ -2779,6 +2804,10 @@ msgstr ""
 msgid "No one logged on"
 msgstr ""
 
+#, python-brace-format
+msgid "No one on {hosts}"
+msgstr ""
+
 msgid "No output tray"
 msgstr ""
 
@@ -2854,6 +2883,10 @@ msgstr ""
 msgid "Not checked yet: run Status"
 msgstr ""
 
+msgid "Not checked: use Refresh"
+msgstr ""
+
+msgctxt "hosts"
 msgid "Not checked: use Refresh"
 msgstr ""
 
@@ -2996,6 +3029,9 @@ msgstr ""
 msgid ""
 "One computer per line, by its name on the network. To show another name, "
 "use Name and address."
+msgstr ""
+
+msgid "One host at a time: select just one to use it."
 msgstr ""
 
 msgid "One per user, named after the account."
@@ -3191,6 +3227,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "Opens a folder on {host} in File Explorer, over file sharing."
+msgstr ""
+
+#, python-brace-format
+msgid "Opens a window on each host, the first {n}."
 msgstr ""
 
 msgid ""
@@ -5806,6 +5846,9 @@ msgstr ""
 msgid "name, address, group, tags, notes"
 msgstr ""
 
+msgid "not read"
+msgstr ""
+
 msgid "not reported"
 msgstr ""
 
@@ -6019,6 +6062,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "{hosts} in {groups}: {names}"
+msgstr ""
+
+#, python-brace-format
+msgid "{hosts} with a pending restart"
 msgstr ""
 
 #, python-brace-format
@@ -6445,6 +6492,12 @@ msgstr[1] ""
 #, python-brace-format
 msgid "{n} not found"
 msgid_plural "{n} not found"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{n} not read"
+msgid_plural "{n} not read"
 msgstr[0] ""
 msgstr[1] ""
 

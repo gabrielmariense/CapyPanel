@@ -2,7 +2,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from PySide6.QtCore import QLocale, QPoint, QSize, Qt, Signal
+import shiboken6
+from PySide6.QtCore import QLocale, QPoint, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPalette
 from PySide6.QtWidgets import (
     QFrame,
@@ -19,14 +20,25 @@ from PySide6.QtWidgets import (
 from capypanel.core import i18n
 from capypanel.core.hosts import commands as host_commands
 from capypanel.core.hosts.model import Host
+from capypanel.core.hosts.several import ON_SEVERAL, OPEN_TOOLS
 from capypanel.core.i18n import _, ngettext
 from capypanel.core.remote.access import Reason, RemoteError, code_text
 from capypanel.core.remote.inventory import PowerShellBlocked
 from capypanel.core.remote.sessions import Session
 from capypanel.core.remote.status import Status
 from capypanel.ui import checks as check_texts
+from capypanel.ui.at_once import AT_ONCE
 from capypanel.ui.hosts_tool import quick
 from capypanel.ui.hosts_tool.host_state import Facts, PendingPower
+from capypanel.ui.hosts_tool.several_details import (
+    HostsView,
+    SeveralDetails,
+    checked_line,
+    counts_html,
+    groups_line,
+    logged_on_lines,
+    pending_line,
+)
 from capypanel.ui.icons import dot_icon, tabler_icon
 from capypanel.ui.list_workspace.details import GAP, DetailsPanel
 from capypanel.ui.notes import Elided, escape
@@ -36,6 +48,7 @@ NOBODY_FOR = timedelta(minutes=10)
 ICON = 18
 PICKER_HEIGHT = 28
 GB = 1024**3
+SEVERAL = "several"
 
 
 @dataclass(frozen=True)
@@ -55,6 +68,7 @@ class HostDetails:
 
 class HostDetailsPanel(DetailsPanel):
     command_clicked = Signal(str)
+    several_clicked = Signal(str)
     commands_requested = Signal()
     session_menu_requested = Signal(object, QPoint)
     read_facts = Signal()
@@ -66,10 +80,16 @@ class HostDetailsPanel(DetailsPanel):
         self.account_menu = QMenu(self)
         self.users_menu = QMenu(self)
         self.power_menu = QMenu(self)
+        self.commands_menu = QMenu(self)
         self.buttons: dict[str, QToolButton] = {}
+        self.hosts_list: HostsView | None = None
 
     def show_host(
-        self, details: HostDetails | None, selected: int, summary: str = "", needle: str = ""
+        self,
+        details: HostDetails | SeveralDetails | None,
+        selected: int,
+        summary: str = "",
+        needle: str = "",
     ) -> None:
         self.show_item(details, selected, summary, needle)
 
@@ -80,9 +100,17 @@ class HostDetailsPanel(DetailsPanel):
         return _("Select a host to see its details.")
 
     def item_id(self, shown: object) -> str:
+        if isinstance(shown, SeveralDetails):
+            return SEVERAL
         return shown.host.id if isinstance(shown, HostDetails) else ""
 
     def build_page(self, layout: QVBoxLayout, shown: object, needle: str) -> None:
+        old = self.hosts_list
+        kept = old.verticalScrollBar().value() if old and shiboken6.isValid(old) else 0
+        self.hosts_list = None
+        if isinstance(shown, SeveralDetails):
+            self._several_page(layout, shown, kept)
+            return
         assert isinstance(shown, HostDetails)
         self.heading(layout, shown.host.name, shown.status)
         layout.addSpacing(6)
@@ -106,6 +134,100 @@ class HostDetailsPanel(DetailsPanel):
             self.section(layout, _("Notes"))
             layout.addWidget(self.notes(host.notes, needle) if host.notes else self.muted("—"))
         self.hidden_line(layout, len(hidden))
+
+    def _several_page(self, layout: QVBoxLayout, shown: SeveralDetails, kept: int) -> None:
+        title = QLabel(self.selected_text(len(shown.rows)))
+        title.setObjectName("severalTitle")
+        title.setWordWrap(True)
+        font = QFont(title.font())
+        font.setBold(True)
+        font.setPointSizeF(font.pointSizeF() * 1.25)
+        title.setFont(font)
+        layout.addWidget(title)
+        if shown.groups:
+            layout.addWidget(self.muted(groups_line(shown.groups)))
+        age = self.muted(checked_line(shown.rows))
+        age.setToolTip(_("From each host's last Refresh. A command's window reads them again "
+                         "before anything runs."))  # fmt: skip
+        layout.addWidget(age)
+        layout.addSpacing(6)
+        layout.addWidget(self._several_grid(shown))
+
+        self.section(layout, _("Status"))
+        muted = self.palette().color(QPalette.ColorRole.PlaceholderText)
+        counts = QLabel(counts_html(shown.rows, muted))
+        counts.setObjectName("severalCounts")
+        counts.setTextFormat(Qt.TextFormat.RichText)
+        counts.setWordWrap(True)
+        layout.addWidget(counts)
+        if pending := pending_line(shown.rows):
+            line = QLabel(pending)
+            line.setObjectName("severalPending")
+            line.setWordWrap(True)
+            line.setStyleSheet(f"color: {themes.status_color('attention')};")
+            layout.addWidget(line)
+
+        self.section(layout, _("Logged on"))
+        for text in logged_on_lines(shown.rows):
+            layout.addWidget(self.muted(text))
+
+        self.section(layout, _("Hosts"))
+        layout.addSpacing(4)
+        self.hosts_list = hosts = HostsView(shown.rows)
+        layout.addWidget(hosts, 1000)
+        if kept:
+            QTimer.singleShot(0, hosts, lambda: hosts.verticalScrollBar().setValue(kept))
+
+    def _several_grid(self, shown: SeveralDetails) -> QWidget:
+        widget = QWidget()
+        column = QVBoxLayout(widget)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(GAP + 4)
+        self.buttons = {}
+        text = self.palette().color(QPalette.ColorRole.Text)
+        amber = QColor(themes.status_color("attention"))
+        fixed, short = quick.fixed_labels(), quick.short_labels()
+        width, n = self._button_width(), len(shown.rows)
+
+        every = _("Re&fresh {n} hosts").format(n=n).replace("&", "")
+        refresh = self.word_button("refresh", text, fixed["refresh"], every)
+        refresh.clicked.connect(lambda: self.several_clicked.emit("refresh"))
+        refresh.setEnabled(shown.reachable and not shown.refreshing)
+        commands = self.word_button("bolt", text, fixed["commands"],
+                                    _("Every command that runs on several hosts"),
+                                    menu=self.commands_menu)  # fmt: skip
+        users = self.word_button("user-x", amber, fixed["users"],
+                                 _("Log off everyone on {n} hosts…").format(n=n).rstrip("…"),
+                                 risky=True, menu=self.users_menu)  # fmt: skip
+        power = self.word_button("power", amber, fixed["power"], _("Restart or shut down"),
+                                 risky=True, menu=self.power_menu)  # fmt: skip
+        for button in (commands, users, power):
+            button.setEnabled(shown.reachable)
+        self.buttons.update(refresh=refresh, commands=commands, users=users, power=power)
+        column.addLayout(self.button_rows([refresh, commands, users, power], width))
+
+        picked: list[QToolButton] = []
+        for command_id in shown.quick:
+            command = host_commands.command(command_id)
+            name = _(command.name).rstrip("…")
+            color = amber if command.risky else text
+            button = self.word_button(command.icon, color, short[command_id], name,
+                                      risky=command.risky)  # fmt: skip
+            if command_id in ON_SEVERAL:
+                button.setEnabled(shown.reachable)
+                button.clicked.connect(lambda _c=False, c=command_id: self.several_clicked.emit(c))
+                if command_id in OPEN_TOOLS:
+                    each = _("Opens a window on each host, the first {n}.").format(n=AT_ONCE)
+                    button.setToolTip(f"{name}\n{each}")
+            else:
+                button.setEnabled(False)
+                one = _("One host at a time: select just one to use it.")
+                button.setToolTip(f"{name}\n{one}")
+            self.buttons[f"quick:{command_id}"] = button
+            picked.append(button)
+        if picked:
+            column.addLayout(self.button_rows(picked, width))
+        return widget
 
     def _connection(self, layout: QVBoxLayout, shown: HostDetails) -> None:
         self.section(layout, _("Connection"))

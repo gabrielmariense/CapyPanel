@@ -29,6 +29,7 @@ from capypanel.core.hosts.commands import GROUP_NAMES
 from capypanel.core.hosts.commands import Group as CommandGroup
 from capypanel.core.hosts.document import OpenList, starter_list
 from capypanel.core.hosts.model import NO_GROUP, Group, Host, HostList, HostListRuleError
+from capypanel.core.hosts.several import OPEN_TOOLS
 from capypanel.core.i18n import _, ngettext, pgettext
 from capypanel.core.remote import access, checks
 from capypanel.core.remote.access import Account, Reason, RemoteError
@@ -56,6 +57,7 @@ from capypanel.ui.hosts_tool.result_strip import ResultStrip
 from capypanel.ui.hosts_tool.runner import HostTarget, Outcome, Report, Runner, folder_user
 from capypanel.ui.hosts_tool.settings import HostsSettings, SettingsPrefs
 from capypanel.ui.hosts_tool.several import SeveralDialog
+from capypanel.ui.hosts_tool.several_details import SeveralDetails, SeveralRow, status_counts
 from capypanel.ui.hosts_tool.table import Cells, HostTable, fact_cells, not_checked
 from capypanel.ui.hosts_tool.toolbar import HostsToolBar, RefreshPanel
 from capypanel.ui.icons import dot_icon, tabler_icon
@@ -81,10 +83,10 @@ COMMAND_SHORTCUTS = {
     "computer-management": "Ctrl+Shift+M",
 }
 RECENT_PATHS = 10
-OPEN_TOOLS = ("c-share", "startup", "path", "computer-management", "event-viewer", "services")
 QUICK_KEY = "quick_commands"
 NOTES_KEY = "notes_seen"
 FACTS_AFTER = 1_500  # ms
+SEVERAL_EVERY = 1_000  # ms
 WATCH_EVERY = 15_000  # ms
 WATCH_FOR = timedelta(minutes=20)
 PROFILE_CLEANUP = "profiles"  # its id, not its module: Profile cleanup imports this one
@@ -163,6 +165,10 @@ class HostsTool(ListWorkspace):
         self._facts_timer.setSingleShot(True)
         self._facts_timer.setInterval(FACTS_AFTER)
         self._facts_timer.timeout.connect(self._read_shown_facts)
+        self._several_timer = QTimer(self)
+        self._several_timer.setSingleShot(True)
+        self._several_timer.setInterval(SEVERAL_EVERY)
+        self._several_timer.timeout.connect(self._show_several)
         self._watch = QTimer(self)
         self._watch.setInterval(WATCH_EVERY)
         self._watch.timeout.connect(self._watch_power)
@@ -229,6 +235,8 @@ class HostsTool(ListWorkspace):
         details.users_menu.aboutToShow.connect(self._fill_users_menu)
         details.power_menu.aboutToShow.connect(self._fill_power_menu)
         details.commands_requested.connect(lambda: self.open_commands(self.selected_target()))
+        details.several_clicked.connect(self.run_on_several)
+        details.commands_menu.aboutToShow.connect(self._fill_several_commands_menu)
 
     def restore_layout(self) -> None:
         super().restore_layout()
@@ -1023,8 +1031,45 @@ class HostsTool(ListWorkspace):
             self.details.show_host(details, 1, needle=self._needle())
             if host.connect_address and self._unread(host.id) and not is_sample(host.id):
                 self._facts_timer.start()
+        elif len(items) > 1 and self._doc is not None:
+            self._facts_timer.stop()
+            self._several_timer.stop()
+            self.details.show_host(self._several_details(items), len(items))
         else:
             self.details.show_host(None, len(items), summary=self._summary())
+
+    def _several_details(self, items: Sequence[Host]) -> SeveralDetails:
+        assert self._doc is not None
+        host_list, now = self._doc.hosts, datetime.now(UTC)
+        rows: list[SeveralRow] = []
+        groups: list[str] = []
+        loose = False
+        for host in self.table.in_shown_order(items):
+            status, pending = self._status_found.get(host.id), self._pending.get(host.id)
+            rows.append(SeveralRow(
+                host.id, host.name, (status[0], status[1]) if status else None,
+                self._users_found.get(host.id),
+                pending if pending is not None and pending.at > now else None,
+            ))  # fmt: skip
+            group = host_list.group(host.group) if host.group else None
+            if group is None:
+                loose = True
+            elif group.name not in groups:
+                groups.append(group.name)
+        if groups and loose:
+            groups.append(_("No group"))
+        return SeveralDetails(
+            tuple(rows), tuple(groups), self.quick_commands(),
+            reachable=any(h.connect_address for h in items), refreshing=self._run is not None,
+        )  # fmt: skip
+
+    def _show_several(self) -> None:
+        if len(self.table.selected_ids()) > 1:
+            self.show_details(self.selected_items())
+
+    def _show_several_soon(self) -> None:
+        if not self._several_timer.isActive():
+            self._several_timer.start()
 
     def _profile_user(self, profile_id: str) -> str:
         try:
@@ -1054,20 +1099,9 @@ class HostsTool(ListWorkspace):
         shown = [item.data(0, ROLE_ID) for item in items if item is not None]
         if not shown:
             return ""
-        counts: dict[Status | None, int] = {}
-        for host_id in shown:
-            state = found[0] if (found := self._status_found.get(host_id)) else None
-            counts[state] = counts.get(state, 0) + 1
+        states = [found[0] if (found := self._status_found.get(i)) else None for i in shown]
         lines = [ngettext("{n} host shown", "{n} hosts shown", len(shown)).format(n=len(shown))]
-        texts: tuple[tuple[Status | None, Callable[[int], str]], ...] = (
-            (Status.ONLINE, lambda n: ngettext("{n} online", "{n} online", n)),
-            (Status.OFFLINE, lambda n: ngettext("{n} offline", "{n} offline", n)),
-            (Status.NOT_FOUND, lambda n: ngettext("{n} not found", "{n} not found", n)),
-            (None, lambda n: ngettext("{n} not checked", "{n} not checked", n)),
-        )  # literal texts, so the translation script finds them
-        for state, text in texts:
-            if n := counts.get(state, 0):
-                lines.append(text(n).format(n=n))
+        lines += [text for _state, text in status_counts(states)]
         return "\n".join(lines)
 
     def update_tool_state(self, writable: bool, selected: int) -> None:
@@ -1145,7 +1179,31 @@ class HostsTool(ListWorkspace):
         menu.addAction(a.remove)
 
     def _add_several_groups(self, menu: QMenu, n: int) -> None:
-        for group, lines in (
+        for group, lines in self._several_lines().items():
+            self._add_several_lines(menu.addMenu(_(GROUP_NAMES[group])), lines, n)
+
+    def _add_several_lines(self, menu: QMenu, lines: Sequence[tuple[str, str]], n: int) -> None:
+        for command_id, text in lines:
+            if host_commands.command(command_id).apart:
+                menu.addSeparator()
+            line = menu.addAction(text.format(n=n).replace("&", "&&"))
+            line.triggered.connect(lambda _c=False, c=command_id: self.run_on_several(c))
+
+    def run_on_several(self, command_id: str) -> None:
+        if command_id == "refresh":
+            self.check_hosts(self.selected_items(), status=True, users=True)
+        elif command_id in OPEN_TOOLS:
+            self.open_tools(command_id, self.selected_items())
+        else:
+            self.open_several(command_id, self.selected_items())
+
+    def _fill_several_commands_menu(self) -> None:
+        menu = self.details.commands_menu
+        menu.clear()
+        self._add_several_groups(menu, len(self.table.selected_ids()))
+
+    def _several_lines(self) -> dict[CommandGroup, tuple[tuple[str, str], ...]]:
+        return dict((
             (CommandGroup.FOLDERS, (
                 ("c-share", _("Open C$ on {n} hosts")),
                 ("startup", _("Open the Startup folder on {n} hosts")),
@@ -1167,16 +1225,7 @@ class HostsTool(ListWorkspace):
                 ("shut-down", _("Shut down {n} hosts…")),
                 ("cancel-restart", _("Cancel the pending restart on {n} hosts")),
             )),
-        ):  # fmt: skip
-            submenu = menu.addMenu(_(GROUP_NAMES[group]))
-            for command_id, text in lines:
-                if host_commands.command(command_id).apart:
-                    submenu.addSeparator()
-                line = submenu.addAction(text.format(n=n).replace("&", "&&"))
-                opens = self.open_tools if command_id in OPEN_TOOLS else self.open_several
-                line.triggered.connect(
-                    lambda _c=False, c=command_id, o=opens: o(c, self.selected_items())
-                )
+        ))  # fmt: skip
 
     def _add_open_in(self, menu: QMenu, items: Sequence[Host], tool_id: str, text: str) -> None:
         tool = self._shell.tool(tool_id)
@@ -1386,6 +1435,7 @@ class HostsTool(ListWorkspace):
         self._show_progress()
         self._stop_button.setEnabled(True)
         self._update_state()
+        self._show_several()
         self.checks_changed.emit()
         log.info(
             "Refresh: %d hosts (status=%s, users=%s, typed accounts=%d)",
@@ -1416,9 +1466,12 @@ class HostsTool(ListWorkspace):
         self._keep_found_facts(host_id, found, run.wanted.pc)
         self.table.show_cells(host_id, self._cells(host_id))
         self.host_changed.emit(host_id)
-        if self.table.selected_ids() in ([host_id], []):
+        selected = self.table.selected_ids()
+        if selected in ([host_id], []):
             self._selection_changed()
         else:
+            if len(selected) > 1:
+                self._show_several_soon()
             self._update_state()
         self._show_progress()
         self.checks_changed.emit()
@@ -1478,6 +1531,7 @@ class HostsTool(ListWorkspace):
         self._save_facts()
         self._show_progress()
         self._update_state()
+        self._show_several()
         self.checks_changed.emit()
         if run.wanted.pc:
             self._say_facts_read(run)
@@ -1730,6 +1784,9 @@ class HostsTool(ListWorkspace):
     def _fill_users_menu(self) -> None:
         menu = self.details.users_menu
         menu.clear()
+        if (n := len(self.table.selected_ids())) > 1:
+            self._add_several_lines(menu, self._several_lines()[CommandGroup.USERS], n)
+            return
         target = self.selected_target()
         if target is None:
             return
@@ -1757,6 +1814,9 @@ class HostsTool(ListWorkspace):
     def _fill_power_menu(self) -> None:
         menu = self.details.power_menu
         menu.clear()
+        if (n := len(self.table.selected_ids())) > 1:
+            self._add_several_lines(menu, self._several_lines()[CommandGroup.POWER], n)
+            return
         self._update_host_actions()
         amber = QColor(themes.status_color("attention"))
         text = self.palette().color(self.foregroundRole())
@@ -1958,8 +2018,11 @@ class HostsTool(ListWorkspace):
 
     def _result_changed(self, key: str) -> None:
         self.table.show_cells(key, self._cells(key))
-        if self.table.selected_ids() == [key]:
+        selected = self.table.selected_ids()
+        if selected == [key]:
             self._selection_changed()
+        elif len(selected) > 1:
+            self._show_several_soon()
         self.host_changed.emit(key)
 
     def _read_shown_facts(self) -> None:
