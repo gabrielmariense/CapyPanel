@@ -9,6 +9,7 @@ from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QDialog, QStackedWidget, QVBoxLayout, QWidget
 
+from capypanel.core.hosts import history
 from capypanel.core.i18n import N_, _, ngettext
 from capypanel.core.remote import user_profiles
 from capypanel.core.remote.access import Account, Reason, RemoteError
@@ -65,6 +66,7 @@ class Context:
     gap: int
     another_account: Callable[[HostTarget, BaseException, Callable[[], None]], None] | None
     cleaned: Callable[[HostTarget, datetime], bool] | None = None
+    ended: Callable[[HostTarget, Deleted, Account | None, str], None] | None = None
 
 
 class HostPage(QObject):
@@ -101,6 +103,7 @@ class HostPage(QObject):
         self._began = datetime.now().astimezone()
         self._ended = self._began
         self._run_shown = False
+        self._run_id = ""
         self._window: ProfileWindow | None = None
         self._window_ident = ""
         self._freed = 0
@@ -665,6 +668,7 @@ class HostPage(QObject):
         self._results, self._done, self._freed = {}, {}, 0
         self._began = self._now()
         self._run_shown = True
+        self._run_id = history.run_id()
         self.table.lock(True)
         for profile in profiles:
             self._set_result(profile, Result.QUEUED)
@@ -699,6 +703,8 @@ class HostPage(QObject):
         def done(ended: Deleted) -> None:
             size = self._sizes.get(profile.ident)
             self._done[profile.ident] = ended
+            if self._ctx.ended is not None:
+                self._ctx.ended(self.target, ended, account, self._run_id)
             if ended.outcome is Outcome.DELETED and size:
                 self._freed += size
             self._set_result(profile, rows.result_of(ended))

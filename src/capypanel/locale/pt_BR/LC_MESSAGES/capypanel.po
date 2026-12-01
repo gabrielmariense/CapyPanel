@@ -24,6 +24,11 @@ msgstr " %"
 msgid " and "
 msgstr " e "
 
+msgid " day"
+msgid_plural " days"
+msgstr[0] " dia"
+msgstr[1] " dias"
+
 msgid " lines"
 msgstr " linhas"
 
@@ -222,6 +227,9 @@ msgstr "&Importar impressoras…"
 
 msgid "&Install and restart"
 msgstr "&Instalar e reiniciar"
+
+msgid "&Keep the history for"
+msgstr "&Manter o histórico por"
 
 msgid "&Language"
 msgstr "&Idioma"
@@ -1840,6 +1848,9 @@ msgstr "Cada guia aparece de novo na próxima vez que a tela dele for aberta."
 
 msgid "Each line may run as a command."
 msgstr "Cada linha pode ser executada como um comando."
+
+msgid "Each person's history drops lines older than this. Everyone who can read the list's folder can read it, with the names of the people a command reached."
+msgstr "O histórico de cada pessoa descarta as linhas mais antigas que isso. Quem pode ler a pasta da lista pode lê-lo, com os nomes das pessoas que um comando alcançou."
 
 msgid "Edit connection profile"
 msgstr "Editar perfil de conexão"

@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from capypanel.core import settings
-from capypanel.core.hosts import facts_store, listfile
+from capypanel.core.hosts import facts_store, history, listfile
 from capypanel.core.hosts.model import NO_GROUP, HostList
 from capypanel.core.remote import user_profiles
 from capypanel.core.remote.access import Account, Reason, RemoteError
@@ -1342,6 +1342,13 @@ def test_ticked_rows_are_deleted_one_at_a_time_and_each_says_how_it_ended(
     tool.bar.delete_button.click()
     assert deletes.asked == [RUI.user, BIA.user, MARTA.user]
     assert deletes.log_files == {window.paths.user_profiles_log_file}
+    kept = history.read(window.hosts._history_places())
+    assert [(line.host, line.people, line.result) for line in kept] == [
+        ("DESK-03", (RUI.user,), history.Result.DONE),
+        ("DESK-03", (BIA.user,), history.Result.SKIPPED),
+        ("DESK-03", (MARTA.user,), history.Result.FAILED),
+    ]
+    assert {line.run for line in kept} == {kept[0].run} and kept[2].text == "Access is denied."
     states = _states(page)
     assert (states["EXAMPLE\\rui"], states["EXAMPLE\\bia"], states["marta.old  (unknown)"]) == (
         "Deleted", "Skipped", "Failed",

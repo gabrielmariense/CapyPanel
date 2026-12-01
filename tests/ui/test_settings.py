@@ -98,7 +98,7 @@ def test_settings_has_the_app_s_pages_then_each_tool_s(window: CapyWindow) -> No
 
     assert titles(dialog.general) == ["Appearance", "Startup and closing", "Updates"]
     hosts = dialog.group(HostsSettings)
-    assert titles(hosts.general) == ["Host lists", "Refresh", "Details panel"]
+    assert titles(hosts.general) == ["Host lists", "Refresh", "Details panel", "History"]
     assert titles(hosts.connections) == ["Connection profiles", "Remote tools"]
     assert titles(hosts.accounts_page) == ["Accounts", "Passwords"]
     printers = dialog.group(PrintersSettings).general

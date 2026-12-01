@@ -21,17 +21,19 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from capypanel.core.hosts import history
 from capypanel.core.hosts.model import NO_GROUP, Host
 from capypanel.core.i18n import _, ngettext
+from capypanel.core.remote.access import Account
 from capypanel.core.remote.status import Status
-from capypanel.core.remote.user_profiles import Kind, Profile, Scan, State
+from capypanel.core.remote.user_profiles import Deleted, Kind, Outcome, Profile, Scan, State
 from capypanel.ui import checks as check_texts
 from capypanel.ui.dialogs import run_modal
 from capypanel.ui.guides import Guide, Step
 from capypanel.ui.hosts import group_path
 from capypanel.ui.hosts_tool.accounts import windows_account
 from capypanel.ui.hosts_tool.command_windows import Question
-from capypanel.ui.hosts_tool.runner import HostTarget
+from capypanel.ui.hosts_tool.runner import HostTarget, Recorded
 from capypanel.ui.hosts_tool.tool import HostsTool
 from capypanel.ui.icons import tabler_icon
 from capypanel.ui.list_workspace.panels import (
@@ -1106,6 +1108,9 @@ class ProfilesTool(Tool):
             gap=self.inner.handleWidth(),
             another_account=hosts.runner.another_account,
             cleaned=hosts.keep_cleaned,
+            ended=lambda target, ended, account, run: _record_deleted(
+                hosts, target, ended, account, run
+            ),
         )
 
     def _save_shown(self) -> None:
@@ -1143,6 +1148,20 @@ def _sample_scan(host: str) -> Scan:
         for n, (user, folder, state, used) in enumerate(people)
     )
     return Scan(host=host, root=root, profiles=profiles)
+
+
+def _record_deleted(
+    hosts: HostsTool, target: HostTarget, ended: Deleted, account: Account | None, run: str
+) -> None:
+    result = {
+        Outcome.DELETED: history.Result.DONE,
+        Outcome.SKIPPED: history.Result.SKIPPED,
+    }.get(ended.outcome, history.Result.FAILED)
+    error = None
+    if result is history.Result.FAILED:
+        error = RuntimeError(ended.detail or (ended.why.value if ended.why else ""))
+    record = Recorded("delete-profile", (ended.profile.user,))
+    hosts.record([hosts.history_line(target, record, account, error, result=result, run=run)])
 
 
 def _target(host: Host) -> HostTarget:

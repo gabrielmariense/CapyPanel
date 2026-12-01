@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 19:21-0300\n"
+"POT-Creation-Date: 2026-12-01 19:32-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -22,6 +22,11 @@ msgstr ""
 
 msgid " and "
 msgstr ""
+
+msgid " day"
+msgid_plural " days"
+msgstr[0] ""
+msgstr[1] ""
 
 msgid " lines"
 msgstr ""
@@ -220,6 +225,9 @@ msgid "&Import printers…"
 msgstr ""
 
 msgid "&Install and restart"
+msgstr ""
+
+msgid "&Keep the history for"
 msgstr ""
 
 msgid "&Language"
@@ -1903,6 +1911,12 @@ msgid "Each guide shows again the next time its screen is opened."
 msgstr ""
 
 msgid "Each line may run as a command."
+msgstr ""
+
+msgid ""
+"Each person's history drops lines older than this. Everyone who can read "
+"the list's folder can read it, with the names of the people a command "
+"reached."
 msgstr ""
 
 msgid "Edit connection profile"

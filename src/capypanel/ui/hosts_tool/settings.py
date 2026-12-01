@@ -24,6 +24,7 @@ class SettingsPrefs:
     hidden_lists: list[Path]
     auto_status: tuple[bool, int] = (False, 5)  # every N minutes
     start_view: tuple[str, str] | None = None
+    history_days: int = 90
 
 
 class HostsSettings(SettingsGroup):
@@ -58,6 +59,7 @@ class HostsSettings(SettingsGroup):
             auto_status=tool.auto_status(),
             start_view=tool.start_view(),
             host_list=doc.hosts if doc else None,
+            history_days=tool.history_days(),
         )
         self.general.customize_requested.connect(
             lambda: tool.customize_details(0, parent=self.general.window())
@@ -98,6 +100,7 @@ class HostsSettings(SettingsGroup):
             hidden_lists=self.general.hidden(),
             auto_status=self.general.auto_status_choice(),
             start_view=self.general.show_first_choice(),
+            history_days=self.general.history_days.value(),
         )
 
     def _changed(self) -> None:

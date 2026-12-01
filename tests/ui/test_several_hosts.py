@@ -13,7 +13,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QLabel, QMenu
 
 from capypanel.core import settings
-from capypanel.core.hosts import facts_store, listfile
+from capypanel.core.hosts import facts_store, history, listfile
 from capypanel.core.hosts.model import HostList
 from capypanel.core.hosts.several import ThisPc
 from capypanel.core.remote import access, identity, places, power, services, sessions, wake
@@ -216,6 +216,12 @@ def test_the_delayed_run_can_be_cancelled_from_its_line(
     assert dialog.where.text().startswith("Cancelled on 2 of 2.<br>")
     assert "sent to" not in dialog.where.text()
     dialog.reject()
+    kept = history.read(window.hosts._history_places())  # noqa: SLF001
+    assert [(line.host, line.command, line.delay) for line in kept] == [
+        ("Desk 1", "restart", 5), ("Mine", "restart", 5),
+        ("Desk 1", "cancel-restart", 0), ("Mine", "cancel-restart", 0),
+    ]  # fmt: skip
+    assert kept[0].run == kept[1].run != kept[2].run == kept[3].run
 
 
 def test_shut_down_says_which_hosts_wake_can_bring_back(

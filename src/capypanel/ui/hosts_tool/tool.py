@@ -873,6 +873,7 @@ class HostsTool(ListWorkspace):
         )
         on, minutes = prefs.auto_status
         self.prefs["auto_status"] = {"on": on, "minutes": minutes}
+        self.prefs[HISTORY_DAYS_KEY] = history.clamp_days(prefs.history_days)
         self._apply_auto_status()
         self._save_prefs()
         self._update_state()

@@ -579,6 +579,7 @@ class HostsPage(AutoStatusPage):
         auto_status: tuple[bool, int] = (False, 5),
         start_view: tuple[str, str] | None = None,
         host_list: HostList | None = None,
+        history_days: int = 90,
     ) -> None:
         line = _("Only ping and ports, so no account is needed. "
                  "Refresh in the toolbar always works.")  # fmt: skip
@@ -610,6 +611,36 @@ class HostsPage(AutoStatusPage):
             ),
         )  # fmt: skip
         self.add_section(panel)
+        kept = Section(_("History"))
+        self.history_days = QSpinBox()
+        self.history_days.setRange(1, 3650)
+        self.history_days.setValue(history_days)
+        self._days_suffix(history_days)
+        self.history_days.valueChanged.connect(self._days_suffix)
+        self.history_days.valueChanged.connect(lambda _n: self.changed.emit())
+        add_rows(
+            kept.content,
+            SettingRow(
+                _("&Keep the history for"),
+                _("Each person's history drops lines older than this. Everyone who can read the "
+                  "list's folder can read it, with the names of the people a command reached."),
+                self.history_days,
+            ),
+        )  # fmt: skip
+        self.history_days.setFixedWidth(self._days_width())
+        self.add_section(kept)
+
+    def _days_suffix(self, n: int) -> None:
+        self.history_days.setSuffix(ngettext(" day", " days", n))
+
+    def _days_width(self) -> int:
+        box, shown = self.history_days, self.history_days.value()
+        box.setSuffix(ngettext(" day", " days", 2))
+        box.setValue(box.maximum())
+        width = box.sizeHint().width()
+        box.setValue(shown)
+        self._days_suffix(shown)
+        return width
 
 
 def every_text(minutes: int) -> str:

@@ -19,6 +19,7 @@ from capypanel.ui.hosts_tool import tool as tool_ui
 from capypanel.ui.hosts_tool.command_windows import MessageDialog, PowerDialog
 from capypanel.ui.hosts_tool.history_part import HistoryLine
 from capypanel.ui.hosts_tool.runner import HostTarget
+from capypanel.ui.hosts_tool.settings import HostsSettings
 
 ANA = Session("ana", "EXAMPLE", "console", "active", None, session_id=1)
 BIA = Session("bia", "EXAMPLE", "rdp", "active", None, session_id=2)
@@ -206,3 +207,17 @@ def test_the_history_part_can_be_hidden(window: CapyWindow) -> None:
     headings = [w.text() for w in window.hosts.details.findChildren(QLabel)]
     assert "History" not in headings
     assert "history" in [part.key for part in window.hosts.details_parts()]
+
+
+def test_the_setting_sets_how_long_each_persons_history_keeps_its_lines(
+    window: CapyWindow,
+) -> None:
+    assert window.hosts.history_days() == 90
+    page = window.settings_dialog().group(HostsSettings).general
+    page.history_days.setValue(30)
+    assert window.hosts.prefs["history_days"] == 30 and window.hosts.history_days() == 30
+    assert page.history_days.suffix() == " days"
+    page.history_days.setValue(1)
+    assert page.history_days.suffix() == " day"
+    window.hosts.prefs["history_days"] = "lots"
+    assert window.hosts.history_days() == 90

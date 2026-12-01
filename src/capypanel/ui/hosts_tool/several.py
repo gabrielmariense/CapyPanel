@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from capypanel.core.hosts import several
+from capypanel.core.hosts import history, several
 from capypanel.core.hosts.facts_store import KeptFacts
 from capypanel.core.hosts.several import ThisPc
 from capypanel.core.i18n import _, ngettext
@@ -44,7 +44,7 @@ from capypanel.ui.hosts_tool.command_windows import (
     risky_button,
     where_text,
 )
-from capypanel.ui.hosts_tool.runner import RETRY_REASONS, HostTarget, reason_text
+from capypanel.ui.hosts_tool.runner import RETRY_REASONS, HostTarget, Recorded, reason_text
 from capypanel.ui.notes import escape, hint
 from capypanel.ui.tables import fit_menu
 
@@ -239,6 +239,7 @@ class SeveralDialog(QDialog):
         self._fill_rows: list[Row] = []
         self.run_keys: list[str] = []
         self._ran = False
+        self._run = ""
         self._reading: Work | None = None
         self._running: Work | None = None
         self._asked = datetime.now(UTC)
@@ -739,6 +740,7 @@ class SeveralDialog(QDialog):
 
     def _start(self, rows: Sequence[Row], *, fresh: bool = False) -> None:
         self._ran = True
+        self._run = history.run_id()
         keys = [r.key for r in rows]
         kept = [] if fresh else [k for k in self.run_keys if k not in keys]
         self.run_keys = kept + keys
@@ -780,11 +782,19 @@ class SeveralDialog(QDialog):
         if not self._alive():
             return
         row = self._rows_by_key[key]
-        if isinstance(error, BaseException):
-            self.results[key] = Result(self._failed_text(row, error), error)
+        failed = error if isinstance(error, BaseException) else None
+        if failed is not None:
+            self.results[key] = Result(self._failed_text(row, failed), failed)
         else:
             self.results[key] = Result(self._done_text(row, value), value=value)
             self._tell_tool(row, value)
+        if failed is not None or self.doing != "cancel-restart" or value:
+            people = (row.person.user,) if row.person is not None else ()
+            minutes = -(-self._sent_delay // 60) if self.doing in POWER else 0
+            record = Recorded(self.doing, people, minutes)
+            account = self._accounts.get(row.target.key)
+            line = self.tool.history_line(row.target, record, account, failed, run=self._run)
+            self.tool.record([line])
         self._fill()
 
     def _done_text(self, row: Row, value: object) -> str:
