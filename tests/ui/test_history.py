@@ -1,5 +1,6 @@
 import time
 from collections.abc import Callable, Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -154,7 +155,7 @@ def test_a_failed_command_says_why_and_a_typed_password_is_never_kept(
         "Print Spooler restarted", "Couldn't restart the Print Spooler",
     ]  # fmt: skip
     assert shown[0][1].endswith(" as EXAMPLE\\admin")
-    assert shown[1][2] == "access denied. It needs an admin account on that PC."
+    assert shown[1][2] == "Access denied. It needs an admin account on that PC."
     assert SECRET.encode() not in _files(window)
     lines = window.hosts.details.findChildren(HistoryLine)
     assert lines[1].reason is not None and lines[0].reason is None
@@ -221,3 +222,15 @@ def test_the_setting_sets_how_long_each_persons_history_keeps_its_lines(
     assert page.history_days.suffix() == " day"
     window.hosts.prefs["history_days"] = "lots"
     assert window.hosts.history_days() == 90
+
+
+def test_a_reason_on_its_own_row_starts_with_a_capital_unless_it_starts_with_the_host(
+    qapp: QApplication,
+) -> None:
+    when = datetime(2026, 11, 28, 12, 0, tzinfo=UTC)
+    fields = {"at": when, "by": "EXAMPLE\ana", "host_id": "h1", "host": "PC-1",
+              "address": "192.0.2.1", "command": "restart", "result": Result.FAILED}  # fmt: skip
+    timed_out = HistoryLine(history.Line(**fields, reason="timeout"))  # type: ignore[arg-type]
+    named = HistoryLine(history.Line(**fields, reason="error", text="PC-1 said no"))  # type: ignore[arg-type]
+    assert timed_out.reason is not None and timed_out.reason.text() == "It took too long to answer."
+    assert named.reason is not None and named.reason.text() == "PC-1 said no."

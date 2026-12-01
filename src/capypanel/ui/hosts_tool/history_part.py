@@ -115,6 +115,8 @@ class HistoryLine(QWidget):
         self.reason: QLabel | None = None
         if failed:
             words = reason_words(line)
+            if not words.startswith(line.host):
+                words = words[:1].upper() + words[1:]
             self.reason = hint(words)
             self.reason.setToolTip(words)
             rows = self.reason.fontMetrics().lineSpacing() * REASON_ROWS

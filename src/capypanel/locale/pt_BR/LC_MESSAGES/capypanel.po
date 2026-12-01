@@ -359,7 +359,7 @@ msgid "&Program:"
 msgstr "&Programa:"
 
 msgid "&Quick commands"
-msgstr "Comandos &rápidos"
+msgstr "&Comandos rápidos"
 
 msgid "&Quit"
 msgstr "&Sair"
@@ -3632,6 +3632,9 @@ msgstr "Motivo"
 msgid "Recent"
 msgstr "Recentes"
 
+msgid "Recent commands, by whom and when"
+msgstr "Comandos recentes, de quem e quando"
+
 msgid "Refresh"
 msgstr "Atualizar"
 
@@ -5333,9 +5336,6 @@ msgstr "Página web"
 
 msgid "Welcome to CapyPanel"
 msgstr "Boas-vindas ao CapyPanel"
-
-msgid "What CapyPanel last did on this host"
-msgstr "O que o CapyPanel fez por último neste host"
 
 msgid "What Connect opens, and the login it uses. Refresh's logged-on users and the commands use the account under it."
 msgstr "O que o Conectar abre, e o login que ele usa. Os usuários logados do Atualizar e os comandos usam a conta abaixo."

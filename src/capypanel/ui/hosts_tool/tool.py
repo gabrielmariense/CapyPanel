@@ -1293,7 +1293,7 @@ class HostsTool(ListWorkspace):
         return [
             Part("connection", _("Connection"), _("Address, profile, account")),
             Part("users", _("Logged-on users"), _("Who is signed in now")),
-            Part("history", _("History"), _("What CapyPanel last did on this host")),
+            Part("history", _("History"), _("Recent commands, by whom and when")),
             Part("facts", _("PC facts"), _("Model, Windows, memory, disk")),
             Part("tags", _("Tags"), _("The host's tags")),
             Part("notes", _("Notes"), _("The host's notes")),
