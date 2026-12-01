@@ -21,6 +21,8 @@ class SshTable(ItemTable):
     HIDDEN = ("port",)
     SEARCHED = frozenset({0, ADDRESS, PORT, LOGIN, STATUS, TAGS})
     ICONS = frozenset({STATUS})
+    FIXED = frozenset({"status"})
+    GIVES_WAY = (ADDRESS, STATUS)
 
     def __init__(self) -> None:
         self._cells: Callable[[str], Cell] = lambda _id: not_checked()

@@ -637,6 +637,8 @@ class ItemTable(QTreeWidget):
     EMPTY: dict[int, int] = {}
     ICONS: frozenset[int] = frozenset()
     OFF: frozenset[str] = frozenset()
+    FIXED: frozenset[str] = frozenset()
+    GIVES_WAY: tuple[int, int] | None = None
     columns_changed = Signal()
 
     def __init__(self) -> None:
@@ -646,7 +648,8 @@ class ItemTable(QTreeWidget):
         self._rows: dict[str, SortedRow] = {}
         self._widths: dict[str, int] = {}
         self._sizing = False
-        self._marker = MatchMarker(self, columns=set(self.SEARCHED))
+        middle = {self.GIVES_WAY[0]} if self.GIVES_WAY is not None else set()
+        self._marker = MatchMarker(self, columns=set(self.SEARCHED), middle=middle)
         self.setItemDelegate(self._marker)
         self.retranslate()
         for index, key in enumerate(self.COLUMNS):
@@ -822,8 +825,11 @@ class ItemTable(QTreeWidget):
         hidden = set(keys) if isinstance(keys, list) else set()
         hidden |= self.OFF - self._ticked
         for index, key in enumerate(self.COLUMNS):
-            self.setColumnHidden(index, index > 0 and key in hidden)
+            self.setColumnHidden(index, not self.fixed(index) and key in hidden)
         self._place_columns()
+
+    def fixed(self, index: int) -> bool:
+        return index == 0 or self.COLUMNS[index] in self.FIXED
 
     def _columns_menu(self, position: QPoint) -> None:
         menu = QMenu(self)
@@ -832,10 +838,13 @@ class ItemTable(QTreeWidget):
 
     def fill_columns_menu(self, menu: QMenu) -> None:
         header = self.headerItem()
-        for index in range(1, len(self.COLUMNS)):
+        for index in range(len(self.COLUMNS)):
             item = menu.addAction(header.text(index))
             item.setCheckable(True)
             item.setChecked(not self.isColumnHidden(index))
+            if self.fixed(index):
+                item.setEnabled(False)
+                continue
             item.toggled.connect(lambda shown, i=index: self._show_column(i, shown))
         menu.addSeparator()
         menu.addAction(_("&Fit columns to content"), self.fit_columns)
@@ -929,7 +938,25 @@ class ItemTable(QTreeWidget):
             if not header.isSectionHidden(header.logicalIndex(v))
         ]  # fmt: skip
 
+    def _give_way(self) -> None:
+        if self.GIVES_WAY is None:
+            return
+        gives, keeps = self.GIVES_WAY
+        header = self.header()
+        if self.isColumnHidden(gives) or self.isColumnHidden(keeps):
+            return
+        own = self._widths.get(self.COLUMNS[gives], header.sectionSize(gives))
+        if header.visualIndex(gives) < header.visualIndex(keeps):
+            right = header.sectionPosition(keeps) + header.sectionSize(keeps)
+            spare = self.viewport().width() - (right - header.sectionSize(gives) + own)
+            own = max(own + min(spare, 0), min(own, self.minimum_width(gives)))
+        if header.sectionSize(gives) != own:
+            self._sizing = True
+            header.resizeSection(gives, own)
+            self._sizing = False
+
     def _fill_last_column(self) -> None:
+        self._give_way()
         shown = self._shown()
         if not shown:
             return
@@ -954,7 +981,7 @@ class ItemTable(QTreeWidget):
 
     def natural_width(self) -> int:
         shown, header = self._shown(), self.header()
-        width = sum(header.sectionSize(c) for c in shown[:-1])
+        width = sum(self._widths.get(self.COLUMNS[c], header.sectionSize(c)) for c in shown[:-1])
         if shown:
             width += self._widths.get(self.COLUMNS[shown[-1]], self.minimum_width(shown[-1]))
         bar = self.verticalScrollBar()
@@ -996,10 +1023,18 @@ class ItemTable(QTreeWidget):
 class MatchMarker(QStyledItemDelegate):
     COLOR = QColor(255, 196, 0, 96)
 
-    def __init__(self, parent: QWidget, columns: set[int]) -> None:
+    def __init__(self, parent: QWidget, columns: set[int], middle: set[int] | None = None) -> None:
         super().__init__(parent)
         self.needle = ""
         self._columns = columns
+        self._middle = middle or set()
+
+    def initStyleOption(
+        self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
+    ) -> None:
+        super().initStyleOption(option, index)
+        if index.column() in self._middle:
+            option.textElideMode = Qt.TextElideMode.ElideMiddle  # type: ignore[attr-defined]
 
     def paint(
         self,

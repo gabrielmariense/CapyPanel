@@ -94,7 +94,7 @@ def test_the_fact_columns_are_off_until_ticked_and_a_saved_choice_stays(
     menu = QMenu()
     table.fill_columns_menu(menu)
     titles = [a.text() for a in menu.actions() if a.isCheckable()]
-    assert titles[3:11] == [
+    assert titles[4:12] == [
         "Serial", "Model", "Windows", "Memory", "BIOS", "Free on C:", "Last restart", "Facts read",
     ]  # fmt: skip
     assert titles[-1] == "Tags"
@@ -106,6 +106,25 @@ def test_the_fact_columns_are_off_until_ticked_and_a_saved_choice_stays(
     assert again.hosts.table.isColumnHidden(_column(again, "model"))
     assert again.hosts.table.isColumnHidden(again.hosts.table.USER)
     again.close()
+    win.close()
+
+
+def test_name_and_status_stay_greyed_and_ticked_and_a_saved_hide_skips_them(
+    qapp: QApplication, folder: Path
+) -> None:
+    win = _open(folder, {"schema": 1, "hidden_columns": ["status", "address"]})
+    table = win.hosts.table
+    assert not table.isColumnHidden(table.STATUS) and table.isColumnHidden(table.ADDRESS)
+    menu = QMenu()
+    table.fill_columns_menu(menu)
+    picks = {a.text(): a for a in menu.actions() if a.isCheckable()}
+    assert list(picks)[:3] == ["Name", "Address", "Status"]
+    for title in ("Name", "Status"):
+        assert picks[title].isChecked() and not picks[title].isEnabled()
+    assert picks["Address"].isEnabled() and not picks["Address"].isChecked()
+    picks["Status"].toggle()
+    assert not table.isColumnHidden(table.STATUS)
+    assert "status" not in table.hidden_columns()
     win.close()
 
 

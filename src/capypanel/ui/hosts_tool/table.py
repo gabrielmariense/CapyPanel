@@ -72,6 +72,8 @@ class HostTable(ItemTable):
     EMPTY = {USER: 24, **dict(zip(FACT_COLUMNS, (14, 24, 36, 8, 12, 20, 18, 18), strict=True))}
     ICONS = frozenset({STATUS})
     OFF = frozenset(FACTS)
+    FIXED = frozenset({"status"})
+    GIVES_WAY = (ADDRESS, STATUS)
 
     def __init__(self) -> None:
         self._cells: Mapping[str, Cells] = {}
@@ -98,6 +100,7 @@ class HostTable(ItemTable):
             _("Not checked"),
             _("Restart at {when}").format(when=late),
             _("Shutdown at {when}").format(when=late),
+            _("Wake sent {when}").format(when=late),
         )
 
     def decorate(self, row: QTreeWidgetItem, item: Host) -> None:

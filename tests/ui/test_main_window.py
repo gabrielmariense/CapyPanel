@@ -10,7 +10,15 @@ from capywindow import CapyWindow
 from PySide6.QtCore import QCoreApplication, QEvent, QPoint, Qt
 from PySide6.QtGui import QAction, QPalette
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QDialog, QMenu, QSplitter, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QMenu,
+    QSplitter,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
+    QWidget,
+)
 
 from capypanel import __version__
 from capypanel.core import settings
@@ -230,7 +238,8 @@ def _fit_view(qapp: QApplication, table: HostTable, view: int) -> None:
 def test_the_first_start_fits_every_column_to_its_full_text(qapp: QApplication) -> None:
     long = "a." * 150 + "example.internal"
     table = _table(qapp, _hosts(("Reception 01", long)))
-    assert table.columnWidth(table.ADDRESS) >= table.sizeHintForColumn(table.ADDRESS)
+    assert table.widths()["address"] >= table.sizeHintForColumn(table.ADDRESS)
+    assert table.columnWidth(table.ADDRESS) < table.widths()["address"]
     assert table.columnWidth(table.USER) > table.minimum_width(table.USER)
     table.close()
 
@@ -245,6 +254,26 @@ def test_status_starts_wide_enough_for_everything_it_can_say(qapp: QApplication)
         row.setText(table.STATUS, words)
         assert table.sizeHintForColumn(table.STATUS) <= first, words
     assert {"Not checked", "Host not found", "Online"} <= set(table.longest_texts(table.STATUS))
+    assert any(t.startswith("Wake sent ") for t in table.longest_texts(table.STATUS))
+    table.close()
+
+
+def test_a_narrow_window_narrows_address_cut_in_the_middle_and_keeps_status_whole(
+    qapp: QApplication,
+) -> None:
+    table = _table(qapp, _hosts(("Reception 01", "reception-01.ward.example.com")))
+    table.set_widths({"computer": 120, "address": 260, "status": 150})
+    _fit_view(qapp, table, 120 + 120 + 150)
+    assert table.columnWidth(table.STATUS) == 150
+    assert table.columnWidth(table.ADDRESS) == 120
+    _fit_view(qapp, table, 120 + 20 + 150)
+    assert table.columnWidth(table.ADDRESS) == table.minimum_width(table.ADDRESS)
+    _fit_view(qapp, table, 900)
+    assert table.columnWidth(table.ADDRESS) == 260 and table.widths()["address"] == 260
+    option, delegate = QStyleOptionViewItem(), table.itemDelegate()
+    assert isinstance(delegate, QStyledItemDelegate)
+    delegate.initStyleOption(option, table.model().index(0, table.ADDRESS))
+    assert option.textElideMode == Qt.TextElideMode.ElideMiddle  # type: ignore[attr-defined]
     table.close()
 
 
