@@ -66,6 +66,8 @@ class PcFacts:
     serial: str
     bios: str
     memory: int
+    mac: str = ""
+    net: str = ""
     unread: Mapping[str, RemoteError] = field(default_factory=dict)
 
 
@@ -106,8 +108,11 @@ def last_restart(host: str, account: Account | None = None) -> datetime:
 
 
 def pc_facts(host: str, account: Account | None = None) -> PcFacts:
+    from capypanel.core.remote.wake import network_card
+
     check_reachable(host)
     found = run_cim(_FACTS, host, account)
+    mac, net = network_card(found.get("cards"), host)
     return PcFacts(
         windows=str(found["caption"] or "").removeprefix("Microsoft ").strip(),
         release=str(found["release"] or ""),
@@ -118,6 +123,8 @@ def pc_facts(host: str, account: Account | None = None) -> PcFacts:
         serial=str(found["serial"] or "").strip(),
         bios=str(found["bios"] or "").strip(),
         memory=int(found["memory"] or 0),
+        mac=mac,
+        net=net,
         unread=dict(found.get("unread") or {}),
     )  # fmt: skip
 
@@ -256,11 +263,18 @@ try {
   $system = Get-CimInstance -CimSession $session Win32_ComputerSystem
   $bios = Get-CimInstance -CimSession $session Win32_BIOS
   $os = Get-CimInstance -CimSession $session Win32_OperatingSystem
-  $key = 'SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+  $cards = @()
+  try {
+    $cards = @(Get-CimInstance -CimSession $session Win32_NetworkAdapterConfiguration `
+      -Filter 'IPEnabled = TRUE' | ForEach-Object {
+        @{mac = $_.MACAddress; ips = @($_.IPAddress); masks = @($_.IPSubnet)
+          gateway = @($_.DefaultIPGateway)} })
+  } catch { }
+  $key ='SOFTWARE\Microsoft\Windows NT\CurrentVersion'
   Send @{caption = $os.Caption; release = (Reg GetStringValue $key DisplayVersion).sValue
          build = $os.BuildNumber; patch = (Reg GetDWORDValue $key UBR).uValue
          maker = $system.Manufacturer; model = $system.Model; memory = $system.TotalPhysicalMemory
-         serial = $bios.SerialNumber; bios = $bios.SMBIOSBIOSVersion}
+         serial = $bios.SerialNumber; bios = $bios.SMBIOSBIOSVersion; cards = $cards}
 } catch { Send @{error = [int64]$_.Exception.HResult}; exit 1 }
 finally { Remove-CimSession $session }
 """
@@ -321,6 +335,16 @@ def _facts_direct(wmi: Any, _values: Mapping[str, str]) -> dict[str, Any]:
         wmi.dword(HKLM, _VERSION_KEY, "UBR")))  # fmt: skip
     if len(failed) == 4:
         raise next(iter(failed.values()))
+    try:
+        cards = [
+            {"mac": row.MACAddress, "ips": list(row.IPAddress or ()),
+             "masks": list(row.IPSubnet or ()), "gateway": list(row.DefaultIPGateway or ())}
+            for row in wmi.rows("SELECT MACAddress, IPAddress, IPSubnet, DefaultIPGateway FROM "
+                                "Win32_NetworkAdapterConfiguration WHERE IPEnabled = TRUE")
+        ]  # fmt: skip
+    except RemoteError as e:
+        log.warning("PC facts on %s: the network cards couldn't be read: %s", wmi.host, e)
+        cards = []
     unread: dict[str, RemoteError] = {}
     for name, rows in (("Win32_OperatingSystem", ("windows",)),
                        ("Win32_ComputerSystem", ("model", "memory")),
@@ -334,6 +358,7 @@ def _facts_direct(wmi: Any, _values: Mapping[str, str]) -> dict[str, Any]:
         "memory": getattr(system, "TotalPhysicalMemory", None),
         "serial": getattr(bios, "SerialNumber", None),
         "bios": getattr(bios, "SMBIOSBIOSVersion", None),
+        "cards": cards,
         "unread": unread,
     }  # fmt: skip
 

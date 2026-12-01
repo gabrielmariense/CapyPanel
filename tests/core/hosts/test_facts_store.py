@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -43,6 +44,20 @@ def test_what_was_read_comes_back_after_a_restart(tmp_path: Path) -> None:
     raw = where.shared.read_bytes()
     assert b"\r\n" not in raw and raw.endswith(b"\n")
     assert json.loads(raw)["schema"] == 1
+
+
+def test_the_network_card_is_kept_and_an_older_file_reads_without_it(tmp_path: Path) -> None:
+    where = _places(tmp_path)
+    carded = replace(_facts(), pc=replace(PC, mac="00:1A:2B:3C:4D:5E", net="192.0.2.0/24"))
+    facts_store.save(where, {"h1": carded})
+    data = json.loads(where.shared.read_bytes())
+    assert data["hosts"]["h1"]["pc"]["mac"] == "00:1A:2B:3C:4D:5E"
+    assert facts_store.load(where)["h1"] == carded
+    data["hosts"]["h1"]["pc"].pop("mac")
+    data["hosts"]["h1"]["pc"].pop("net")
+    where.shared.write_bytes(json.dumps(data).encode())
+    kept = facts_store.load(where)["h1"].pc
+    assert kept is not None and (kept.mac, kept.net, kept.serial) == ("", "", "SAMPLE123")
 
 
 def test_saving_nothing_new_writes_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

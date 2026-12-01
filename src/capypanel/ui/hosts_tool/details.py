@@ -497,6 +497,8 @@ class HostDetailsPanel(DetailsPanel):
                  pc_pending),
                 ("memory", _("Memory"), memory_text(facts), pc_error, pc_pending),
                 ("bios", _("BIOS"), facts.pc.bios if facts.pc else None, pc_error, pc_pending),
+                ("mac", _("MAC address"), facts.pc.mac if facts.pc else None, pc_error,
+                 pc_pending),
             ]  # fmt: skip
             failed = [
                 e for e, kept in ((facts.quick_error, facts.quick_kept),

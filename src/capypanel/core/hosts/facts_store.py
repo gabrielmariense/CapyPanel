@@ -11,6 +11,7 @@ from typing import Any
 
 from capypanel.core import files
 from capypanel.core.remote.inventory import DiskSpace, PcFacts
+from capypanel.core.remote.wake import parse_mac
 
 log = logging.getLogger(__name__)
 SCHEMA = 1
@@ -173,6 +174,7 @@ def _to_data(facts: KeptFacts) -> dict[str, Any]:
     if facts.pc_at is not None and facts.pc is not None:
         pc: dict[str, Any] = {name: getattr(facts.pc, name) for name in _PC_TEXTS}
         data["pc"] = {"at": _iso(facts.pc_at), **pc, "memory": facts.pc.memory}
+        data["pc"].update({k: v for k, v in (("mac", facts.pc.mac), ("net", facts.pc.net)) if v})
     if facts.name_at is not None and facts.name:
         data["name"] = {"at": _iso(facts.name_at), "said": facts.name}
     if facts.also:
@@ -217,6 +219,8 @@ def _from_data(item: object) -> KeptFacts | None:
                     serial,
                     bios,
                     memory if isinstance(memory, int) else 0,
+                    mac=parse_mac(str(pc.get("mac") or "")),
+                    net=str(pc.get("net") or ""),
                 ),
             )
         named, also = item.get("name"), item.get("also")

@@ -148,7 +148,7 @@ def test_a_pc_that_did_not_answer_says_so_once(qapp: QApplication) -> None:
     pane.show_host(replace(_details(status=(Status.ONLINE, now)), facts=half), 1)
     texts = _texts(pane)
     assert "Last restart" in texts and "Model" in texts
-    assert texts.count("Couldn't read: it took too long to answer") == 5
+    assert texts.count("Couldn't read: it took too long to answer") == 6
 
 
 def test_kept_facts_stay_on_screen_through_a_new_read_and_a_failed_one(qapp: QApplication) -> None:
@@ -161,7 +161,7 @@ def test_kept_facts_stay_on_screen_through_a_new_read_and_a_failed_one(qapp: QAp
     pane = HostDetailsPanel()
     pane.show_host(replace(_details(), facts=kept), 1)
     texts = _texts(pane)
-    assert "SAMPLE7Q2X" in texts and "Reading…" not in texts and texts.count("—") == 5
+    assert "SAMPLE7Q2X" in texts and "Reading…" not in texts and texts.count("—") == 6
     assert not any(t == "PC facts · reading…" for t in texts)
     pane.show_host(replace(_details(), facts=replace(kept, quick_reading=True, pc_reading=True)), 1)
     texts = _texts(pane)
@@ -170,7 +170,7 @@ def test_kept_facts_stay_on_screen_through_a_new_read_and_a_failed_one(qapp: QAp
     failed = replace(kept, quick_error=gone, pc_error=gone)
     pane.show_host(replace(_details(status=(Status.ONLINE, now)), facts=failed), 1)
     texts = _texts(pane)
-    assert "SAMPLE7Q2X" in texts and texts.count(why) == 1 and texts.count("—") == 5
+    assert "SAMPLE7Q2X" in texts and texts.count(why) == 1 and texts.count("—") == 6
     assert pane.shown_value("facts_error") == why
     offline = _details(status=(Status.OFFLINE, now), users=(None, gone, now))
     pane.show_host(replace(offline, facts=replace(kept, pc_error=gone)), 1)
