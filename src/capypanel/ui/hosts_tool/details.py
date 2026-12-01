@@ -29,7 +29,7 @@ from capypanel.core.remote.status import Status
 from capypanel.ui import checks as check_texts
 from capypanel.ui.at_once import AT_ONCE
 from capypanel.ui.hosts_tool import quick
-from capypanel.ui.hosts_tool.host_state import Facts, PendingPower
+from capypanel.ui.hosts_tool.host_state import Facts, PendingPower, Woken
 from capypanel.ui.hosts_tool.several_details import (
     HostsView,
     SeveralDetails,
@@ -61,6 +61,7 @@ class HostDetails:
     users: tuple[Sequence[Session] | None, RemoteError | None, datetime] | None = None
     facts: Facts | None = None
     pending: PendingPower | None = None
+    woken: Woken | None = None
     commands_as: tuple[str, bool, str] = ("", False, "")
     profile_user: str = ""
     quick: tuple[str, ...] = host_commands.QUICK
@@ -119,6 +120,9 @@ class HostDetailsPanel(DetailsPanel):
         if shown.pending is not None and shown.pending.at > datetime.now(UTC):
             layout.addSpacing(8)
             layout.addWidget(self._pending_strip(shown.pending))
+        elif shown.woken is not None:
+            layout.addSpacing(8)
+            layout.addWidget(self._woken_strip(shown.woken))
 
         host, hidden = shown.host, shown.hidden
         said = shown.status is not None and shown.status[0] is not Status.ONLINE
@@ -341,6 +345,23 @@ class HostDetailsPanel(DetailsPanel):
         grid.addWidget(heading, 0, 1)
         grid.addWidget(about, 1, 1)
         grid.addWidget(cancel, 2, 1, Qt.AlignmentFlag.AlignRight)
+        grid.setColumnStretch(1, 1)
+        return strip
+
+    def _woken_strip(self, woken: Woken) -> QFrame:
+        strip = QFrame()
+        strip.setObjectName("attentionStrip")
+        grid = QGridLayout(strip)
+        grid.setContentsMargins(10, 6, 6, 6)
+        icon = QLabel()
+        amber = QColor(themes.status_color("attention"))
+        icon.setPixmap(tabler_icon("sunrise", amber, 16).pixmap(16, 16))
+        heading = _("Wake sent {when}").format(when=check_texts.clock_text(woken.at))
+        about = QLabel(_("Sent doesn't mean it's on: CapyPanel says when the PC answers."))
+        about.setWordWrap(True)
+        grid.addWidget(icon, 0, 0, Qt.AlignmentFlag.AlignTop)
+        grid.addWidget(QLabel(f"<b>{escape(heading)}</b>"), 0, 1)
+        grid.addWidget(about, 1, 1)
         grid.setColumnStretch(1, 1)
         return strip
 

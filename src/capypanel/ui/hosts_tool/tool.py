@@ -1023,6 +1023,7 @@ class HostsTool(ListWorkspace):
                 users=self._users_found.get(host.id),
                 facts=self.facts_of(host.id),
                 pending=self._pending.get(host.id),
+                woken=self._woken.get(host.id),
                 profile_user=self._profile_user(
                     host_list.profile_of(host, self._profile_exists)[0]
                 ),
@@ -1672,7 +1673,7 @@ class HostsTool(ListWorkspace):
             status_cell = (
                 _("Wake sent {when}").format(when=when),
                 _("Sent doesn't mean it's on: CapyPanel says when the PC answers."),
-                tabler_icon("bell", QColor(themes.status_color("attention")), 14),
+                tabler_icon("sunrise", QColor(themes.status_color("attention")), 14),
                 False,
             )
         user_cell: tuple[str, str, Any, bool] = blank.user

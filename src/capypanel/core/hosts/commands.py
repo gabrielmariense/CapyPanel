@@ -133,7 +133,7 @@ COMMANDS: tuple[HostCommand, ...] = (
     HostCommand(
         "wake", Group.POWER, N_("Wake"),
         N_("Sends the signal that turns on a PC that's off. Nothing is installed or run on it."),
-        "bell", Need.WAKE,
+        "sunrise", Need.WAKE,
     ),
     HostCommand(
         "restart", Group.POWER, N_("Restart…"),

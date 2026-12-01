@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 from capywindow import CapyWindow
-from PySide6.QtWidgets import QApplication, QMenu
+from PySide6.QtWidgets import QApplication, QFrame, QLabel, QMenu
 
 from capypanel.core import settings
 from capypanel.core.hosts import listfile
@@ -128,6 +128,30 @@ def test_a_pc_that_answers_is_back_online_and_one_that_doesn_t_is_told_why(
     assert tool._status_found[ids["Desk 1"]][0] is Status.ONLINE  # noqa: SLF001
     assert told[-1][0] == "Desk 1 is back online"
     assert not tool._woken  # noqa: SLF001
+
+
+def _strip_texts(win: CapyWindow) -> list[str]:
+    strips = win.hosts.details.findChildren(QFrame, "attentionStrip")
+    return [label.text() for strip in strips for label in strip.findChildren(QLabel)]
+
+
+def test_one_host_s_details_say_the_wake_until_the_pc_answers(
+    window: CapyWindow, sent: list[tuple[str, str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tool, ids = window.hosts, _ids(window)
+    _card(window, "Desk 1", "00:1A:2B:3C:4D:01")
+    tool.table.select_ids([ids["Desk 1"]])
+    assert _strip_texts(window) == []
+    tool.runner.run("wake", _target(window, "Desk 1"), lambda _c, _o: None)
+    when = check_texts.clock_text(tool._woken[ids["Desk 1"]].at)  # noqa: SLF001
+    assert [t for t in _strip_texts(window) if t] == [
+        f"<b>Wake sent {when}</b>",
+        "Sent doesn't mean it's on: CapyPanel says when the PC answers.",
+    ]
+    monkeypatch.setattr(access, "check_reachable", lambda address: None)
+    tool._watch_power()  # noqa: SLF001
+    _wait(lambda: ids["Desk 1"] not in tool._woken)  # noqa: SLF001
+    assert _strip_texts(window) == []
 
 
 def test_wake_is_first_in_the_power_menus_for_one_host_and_several(
