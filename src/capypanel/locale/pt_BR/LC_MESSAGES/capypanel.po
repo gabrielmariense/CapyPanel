@@ -2362,7 +2362,7 @@ msgstr "Última verificação"
 msgid "Last cleaned"
 msgstr "Última limpeza"
 
-msgid "Last cleaned is kept on this PC only: the list's folder can't be written."
+msgid "Last cleaned is kept on this PC only: CapyPanel can't write to the list's folder."
 msgstr "A última limpeza fica só neste PC: o CapyPanel não consegue gravar na pasta da lista."
 
 msgid "Last restart"

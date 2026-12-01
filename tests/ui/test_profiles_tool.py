@@ -1416,7 +1416,7 @@ def test_last_cleaned_fills_only_when_a_profile_was_deleted_and_comes_back_with_
     tool.bar.delete_button.click()
     assert deletes.asked[-1] == MARTA.user
     assert window.statusBar().currentMessage() == (
-        "Last cleaned is kept on this PC only: the list's folder can't be written."
+        "Last cleaned is kept on this PC only: CapyPanel can't write to the list's folder."
     )
     assert where.own.is_file()
 

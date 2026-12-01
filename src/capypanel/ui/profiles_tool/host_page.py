@@ -717,9 +717,10 @@ class HostPage(QObject):
         deleted = any(d.outcome is Outcome.DELETED for d in self._done.values())
         cleaned = self._ctx.cleaned
         if deleted and cleaned is not None and not cleaned(self.target, self._ended):
-            self._ctx.message(
-                _("Last cleaned is kept on this PC only: the list's folder can't be written.")
+            only_here = _(
+                "Last cleaned is kept on this PC only: CapyPanel can't write to the list's folder."
             )
+            self._ctx.message(only_here)
         self.table.lock(False)
         self._show_side()
         self._changed()
