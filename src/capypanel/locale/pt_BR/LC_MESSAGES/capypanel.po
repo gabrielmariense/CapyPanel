@@ -2739,8 +2739,8 @@ msgstr "Nenhum deles pode ser despertado depois."
 msgid "None: your SSH config, then your Windows user name"
 msgstr "Nenhum: config do SSH ou seu usuário do Windows"
 
-msgid "Not a MAC address: type six pairs of letters and digits, such as 00-1A-2B-3C-4D-5E"
-msgstr "Não é um endereço MAC: digite seis pares de letras e dígitos, como 00-1A-2B-3C-4D-5E"
+msgid "Not a MAC address: use the form 00:1A:2B:3C:4D:5E"
+msgstr "Não é um endereço MAC: use o formato 00:1A:2B:3C:4D:5E"
 
 msgid "Not a computer name or IP address"
 msgstr "Não é um nome de computador nem um endereço IP"

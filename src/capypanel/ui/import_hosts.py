@@ -237,6 +237,9 @@ class ImportDialog(QDialog):
     def read_rows(self, text: str, *, file: bool) -> Parsed:
         return parse(text, file=file)
 
+    def kept_row(self, row: ImportRow) -> ImportRow:
+        return row
+
     def plan_rows(self, rows: list[ImportRow], group_id: str) -> Plan:
         return plan(self._hosts, rows, group_id)
 
@@ -267,7 +270,7 @@ class ImportDialog(QDialog):
     def _parse(self) -> None:
         self._parse_timer.stop()
         parsed = self.read_rows(self.text.toPlainText(), file=self._from_file)
-        self._rows = list(parsed.rows)
+        self._rows = [self.kept_row(row) for row in parsed.rows]
         self._ignored = parsed.ignored
         if parsed.needs_header:
             self.problem.setText(self.needs_header())
@@ -382,7 +385,7 @@ class ImportDialog(QDialog):
         elif key in dict(self.MORE):
             cells = {**dict(row.more), key: text}
             row = replace(row, more=tuple((k, cells[k]) for k, _t in self.MORE if cells.get(k)))
-        self._rows[index] = row
+        self._rows[index] = self.kept_row(row)
         self._write_back()
 
     def _write_back(self) -> None:
@@ -489,6 +492,9 @@ class HostsImportDialog(ImportDialog):
 
     def read_rows(self, text: str, *, file: bool) -> Parsed:
         return bulk.parse(text, file=file, more={**card.MORE, **ssh_bulk.MORE})
+
+    def kept_row(self, row: ImportRow) -> ImportRow:
+        return card.kept_form(row)
 
     def plan_rows(self, rows: list[ImportRow], group_id: str) -> Plan:
         planned = bulk.plan(

@@ -155,7 +155,9 @@ def test_a_mac_column_comes_in_with_each_host_and_a_wrong_one_is_turned_down(
     )
     plan = dialog.plan_rows(list(dialog._rows), NO_GROUP)  # noqa: SLF001
     assert [i.verdict for i in plan.items] == [Verdict.ADD, Verdict.BAD, Verdict.ADD, Verdict.ADD]
-    assert plan.items[1].reason.startswith("Not a MAC address: type six pairs")
+    assert plan.items[1].reason == "Not a MAC address: use the form 00:1A:2B:3C:4D:5E"
+    shown = [dict(r.more).get(card.KEY, "") for r in dialog._rows]  # noqa: SLF001
+    assert shown == ["00:1A:2B:3C:4D:01", "not a card", "00:1A:2B:3C:4D:41", ""]
     macs = {h.name: card.mac_of(h) for h in plan.result.hosts}
     assert macs == {"DESK-01": "00:1A:2B:3C:4D:01", "nas-01": "00:1A:2B:3C:4D:41", "DESK-03": ""}
     nas = next(h for h in plan.result.hosts if h.name == "nas-01")

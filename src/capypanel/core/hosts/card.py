@@ -25,11 +25,18 @@ def with_mac(host: Host, mac: str) -> Host:
 def problem(row: ImportRow) -> str | None:
     typed = dict(row.more).get(KEY, "").strip()
     if typed and not parse_mac(typed):
-        return _("Not a MAC address: type six pairs of letters and digits, such as "
-                 "00-1A-2B-3C-4D-5E")  # fmt: skip
+        return _("Not a MAC address: use the form 00:1A:2B:3C:4D:5E")
     return None
 
 
 def with_row(host: Host, row: ImportRow) -> Host:
     mac = parse_mac(dict(row.more).get(KEY, ""))
     return with_mac(host, mac) if mac else host
+
+
+def kept_form(row: ImportRow) -> ImportRow:
+    cells = dict(row.more)
+    mac = parse_mac(cells.get(KEY, ""))
+    if not mac:
+        return row
+    return replace(row, more=tuple((k, mac if k == KEY else v) for k, v in row.more))
