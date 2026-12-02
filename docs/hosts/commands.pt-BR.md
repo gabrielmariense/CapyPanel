@@ -307,6 +307,8 @@ A janela lista cada PC em **Host**, **Logados** e **Mesmo PC**: primeiro as pess
 tela, depois os PCs com alguém conectado, depois os que o CapyPanel não conseguiu confirmar, e o
 seu próprio PC por último. De início, todo PC que pode ser marcado está marcado.
 
+![A janela reiniciando cinco hosts: Desk 1 com pessoas conectadas, um host de fora porque responde como outro PC, um que o CapyPanel não conseguiu confirmar, um inacessível, e este PC por último, com Em 5 minutos e uma mensagem](../images/several-hosts-dark-pt-BR.png)
+
 ??? note "Mesmo PC: é o PC que você queria?"
 
     Um endereço pode acabar em outro PC, então, antes de qualquer coisa rodar, o CapyPanel pergunta

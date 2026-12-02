@@ -278,6 +278,8 @@ The window lists each PC under **Host**, **Logged on** and **Same PC**: people a
 first, then the PCs with someone signed in, then the ones CapyPanel couldn't confirm, and your own
 PC last. Every PC that can be ticked is, to begin with.
 
+![The window restarting five hosts: Desk 1 with people signed in, one host left out because it answers as another PC, one CapyPanel couldn't confirm, one unreachable, and this PC last, with In 5 minutes and a message](../images/several-hosts-dark.png)
+
 ??? note "Same PC: is it the PC you meant?"
 
     An address can end up on another PC, so before anything runs, CapyPanel asks each PC its own
