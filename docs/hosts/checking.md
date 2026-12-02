@@ -190,6 +190,36 @@ keeps the facts it had.
     Both ways ask the other PC the same questions and get the same answers; only what starts on
     your own PC changes.
 
+## See several hosts at once <a id="hosts-checking-see-several-hosts-at-once"></a>
+
+Select several hosts and the Details panel sums them up from what CapyPanel already knows, so you
+can see what a command will reach before you run it:
+
+- "12 hosts selected", with the groups they're in under it, as in "In 2 groups: Lab A, No group".
+- When they were checked, as in "Checked between 9:02 AM and 9:20 AM.": "From each host's last
+  Refresh. A command's window reads them again before anything runs."
+- **Status**: "9 online, 2 offline, 1 not checked". Each host counts once, so the counts add up to
+  the heading. An amber line counts the hosts with a pending restart.
+- **Logged on**: "7 people on 5 hosts: 5 active, 2 disconnected.", then "No one on 4 hosts; 3 not
+  read." A host whose users weren't read counts as not read, never as no one.
+- **Hosts**: every selected host, one line each, with its status, its name, who is signed in, or
+  "not read", and a pending restart's time. People at their screens come first, then the hosts
+  with someone signed in, then the ones offline or not checked, then the rest. A click on a line
+  leaves the selection as it is.
+
+The buttons on top are one host's, in the same places: **Refresh**, **Commands**, **Users** and
+**Power**, then your quick commands, each running on every host selected (see
+[Run a command on several hosts](commands.md#commands-run-a-command-on-several-hosts)). A quick
+command that works on one host at a time is greyed: "One host at a time: select just one to use
+it."
+
+??? note "More about several hosts"
+
+    - Selecting reads nothing from the PCs: **Refresh** brings it up to date. While a Refresh runs,
+      the panel catches up about once a second.
+    - Before any check it says "Not checked: use Refresh".
+    - From more than three groups, the line gives only how many, as in "In 5 groups".
+
 ## Messages you may see <a id="hosts-checking-messages-you-may-see"></a>
 
 | Message | What it means | What to do |

@@ -55,6 +55,7 @@ em amarelo, e as configurações funcionam ali mesmo.
 | Configuração | O que faz | De início |
 |---|---|---|
 | **Tema** | O visual: Windows (seguir o sistema, escuro, claro), CapyPanel (escuro, claro), Graphite ou Paper | Windows, seguir o tema do sistema |
+| **Linhas** | **Normais** ou **Compactas**. "Compactas tiram cerca de um quarto da altura das linhas das tabelas e aproximam as linhas do painel de detalhes, para caber mais na tela. Botões e campos mantêm o tamanho." Hosts, Impressoras, SSH e Limpeza de perfis | Normais |
 | **Idioma** | English ou Português (Brasil). "O idioma do aplicativo. Muda na hora.", inclusive nas Configurações | O idioma em que o Windows aparece: Português (Brasil) para qualquer português, English para os outros |
 | **Abrir ao iniciar** | O que a janela mostra ao iniciar: a **Página inicial**, **A última ferramenta usada** ou uma ferramenta pelo nome | Página inicial |
 | **Ao fechar** | O que o **✕** da janela faz: **Perguntar sempre**, **Manter aberto na bandeja** ou **Sair** (veja [Primeiros passos](getting-started.pt-BR.md#fechar-o-capypanel-ou-deixa-lo-na-bandeja)) | Perguntar sempre |
@@ -128,6 +129,7 @@ o **Restaurar padrão** devolve a que ele tinha de início.
 | **Mostrar primeiro** | O que a lista aberta mostra quando abre: **Todos os hosts**, **Onde parei** ou **Um grupo escolhido ▸**. "Para a lista aberta agora; cada lista guarda a sua." | Todos os hosts |
 | **Atualizar o status sozinho** | Verifica o status dos hosts exibidos **a cada minuto**, a cada **5**, **15** ou **30 minutos**, ou num intervalo **Personalizado…** de 1 a 120 (veja [Verificando hosts](hosts/checking.pt-BR.md#verificar-o-status-sozinho)) | Desligado |
 | **Comandos rápidos > Escolher…** | "Os botões no topo do painel de detalhes de um host; os quatro primeiros também ficam no menu do botão direito. Seus, neste PC." (veja [Escolher os seus comandos rápidos](hosts/commands.pt-BR.md#escolher-os-seus-comandos-rapidos)) | Compartilhamento C$, Pasta do usuário, Gerenciamento do Computador, Enviar uma mensagem… |
+| **Histórico > Manter o histórico por** | De 1 a 3650 dias. "O histórico de cada pessoa descarta as linhas mais antigas que isso. Quem pode ler a pasta da lista pode lê-lo, com os nomes das pessoas que um comando alcançou." (veja [O histórico](hosts/commands.pt-BR.md#commands-the-history)) | 90 dias |
 
 ## Hosts > Conexão <a id="settings-hosts-connecting"></a>
 
@@ -250,6 +252,7 @@ privada por usuário:
 | Suas configurações, entre elas as suas contas para outros PCs | `users\<você@DOMÍNIO>\` |
 | Suas próprias listas, uma pasta por tipo | `users\<você@DOMÍNIO>\lists\hosts\`, `…\lists\printers\` |
 | Os dados do PC de uma lista de hosts | Ao lado da lista, com o nome dela e `.facts` (`Clinic.facts` ao lado de `Clinic.json`); em `users\<você@DOMÍNIO>\facts\` enquanto você não pode gravar na pasta da lista |
+| O histórico de uma lista de hosts, um arquivo por usuário | Ao lado da lista, numa pasta com o nome dela e `.history` (`Clinic.history\<você@DOMÍNIO>.history`); em `users\<você@DOMÍNIO>\history\` enquanto você não pode gravar na pasta da lista |
 | Logs, um arquivo por usuário | `logs\<você@DOMÍNIO>.log` |
 | Todo perfil de usuário que você excluiu, ou tentou excluir | `logs\<você@DOMÍNIO>.user-profiles.log` |
 | Definições de visualizadores embutidas e os perfis iniciais | Dentro do app |
@@ -270,11 +273,17 @@ Enquanto uma atualização roda, os arquivos de trabalho dela ficam em
       resultado de cada verificação de login e, a cada início, o jeito como o CapyPanel lê outros
       PCs. O log de perfis de usuário guarda, para cada exclusão, quando, em qual PC, de quem era o
       perfil e como terminou.
-    - **Os dados do PC não têm nome de ninguém nem erros.** Para cada host: o endereço de onde
-      foram lidos, o espaço livre e o total em C:, a última reinicialização, Windows, modelo,
-      número de série, BIOS e memória, cada um com a hora em que foi lido. Uma lista em cuja pasta
-      você não pode gravar, como uma compartilhada, guarda as suas leituras na sua própria pasta, e
-      elas vão para o lado da lista quando você puder.
+    - **O arquivo .facts não tem nome de ninguém nem erros.** Para cada host: o endereço de onde
+      os dados foram lidos, o espaço livre e o total em C:, a última reinicialização, Windows,
+      modelo, número de série, BIOS e memória, cada um com a hora em que foi lido; o endereço MAC
+      e a sub-rede da placa de rede; o nome que o PC deu quando perguntado, e qualquer segundo
+      nome confirmado com **É o mesmo PC**; e quando o CapyPanel excluiu perfis nele pela última
+      vez. Uma lista em cuja pasta você não pode gravar, como uma compartilhada, guarda as suas
+      leituras na sua própria pasta, e elas vão para o lado da lista quando você puder.
+    - **O histórico tem nomes de pessoas.** Cada linha guarda a conta do Windows que rodou um
+      comando, a conta usada no PC e as pessoas que um comando alcançou; nunca uma senha nem as
+      palavras de uma mensagem. Quem pode ler a pasta da lista pode lê-lo, e as linhas mais antigas
+      que o **Manter o histórico por** são descartadas.
     - O CapyPanel cria essas pastas no primeiro início. Listas de uma versão anterior são copiadas
       para dentro delas uma vez, sozinhas: os arquivos `hosts.json` de antes da 0.19 e as listas que
       a 0.19 guardava direto em `lists\`. Os arquivos antigos ficam onde estão, para uma versão mais

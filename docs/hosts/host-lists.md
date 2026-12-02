@@ -23,7 +23,8 @@ many it holds. A new list starts with one group, **Default group**.
     - Right-click a group > **Move to** lists **Groups** (the top level), then every group this one
       can go into, drawn as a tree; where it is now is ticked. For hosts, **Move to** lists **No
       group** first, then the same tree.
-    - A group you collapsed stays collapsed, and moving a group into a collapsed one opens the way
+    - A group you collapsed stays collapsed, the next time CapyPanel starts too: each list keeps
+      its own, in your own settings. Moving a group into a collapsed one opens the way
       to it, so what you moved stays in sight.
     - **Inventory > Manage groups…** shows the whole tree in a window, with **Move to**, **Move
       up**, **Move down** and **Sort A–Z** (a one-time sort you can rearrange after). Dragging
@@ -114,7 +115,7 @@ Four shapes are understood, and **Formats…** shows each one with an example:
 |---|---|
 | **Hostnames** | One computer name per line |
 | **Name and address** | A name, then the computer's name or IP address, separated by a comma, or two columns copied from Excel |
-| **CSV with headers** | A first line naming the columns: `name, address, group, SSH port, SSH login, tags, notes` |
+| **CSV with headers** | A first line naming the columns: `name, address, group, MAC address, SSH port, SSH login, tags, notes` |
 | **SSH servers** | The same, with **SSH port** and **SSH login** filled in for the servers you reach over SSH. "An empty cell uses the default: for the name, the group's Log in as if it has one; otherwise ssh.exe's own settings." |
 
 A host already in your list is skipped, never overwritten.
@@ -132,13 +133,17 @@ A host already in your list is skipped, never overwritten.
       **Log in as**; never by port, user or login alone, which a list of PCs may use for a switch
       port or the person at the desk. A row with a port or a name ssh.exe can't take says why, as
       in "Not an SSH port: type a number from 1 to 65535", and stays out.
+    - A **MAC address** column (also `mac`, `Physical address`, `Endereço MAC` or `Endereço
+      físico`) gives [Wake](commands.md#commands-wake-a-pc) the PC's network card address, for a
+      PC CapyPanel hasn't read yet. It's kept as `00:1A:2B:3C:4D:5E`, however it was written; one
+      that isn't a MAC says "Not a MAC address: use the form 00:1A:2B:3C:4D:5E".
     - A list with more than a name and an address but no header row can't be read: CapyPanel won't
       guess which column is which.
 
 ??? note "Fixing rows in the preview"
 
-    The preview shows **Name**, **Address**, a **Warning**, **Group**, **SSH port**, **SSH
-    login**, **Tags** and **Notes** for every row. Right-click a row:
+    The preview shows **Name**, **Address**, a **Warning**, **Group**, **MAC address**, **SSH
+    port**, **SSH login**, **Tags** and **Notes** for every row. Right-click a row:
 
     - **Edit cell** (F2) changes the value under the pointer; a double-click does the same.
     - **Put in group ▸** puts the selected rows in a group, picked from the tree.
@@ -167,10 +172,12 @@ read-only one too.
 
 ??? note "More about the Report"
 
-    - **Columns** come in three boxes: **Host** (Name, Address, Group, SSH port, SSH login), **Tags
-      and notes** and **Last check** (Status, Logged-on users). Each has **All · None**. Ticks are
-      kept as soon as you change them. Keep your own set with **Save as preset…**; ticks matching no
-      preset read **Custom**.
+    - **Columns** come in three boxes: **Host** (Name, Address, MAC address, Group, SSH port, SSH
+      login), **Tags and notes** and **Last check** (Status, Logged-on users). Each has **All ·
+      None**. Ticks are kept as soon as you change them. Keep your own set with **Save as
+      preset…**; ticks matching no preset read **Custom**.
+    - **MAC address** is the one [Wake](commands.md#commands-wake-a-pc) would use: read from the
+      PC, or else the one imported.
     - **Last check** comes from the last refresh, with its time beside the box's name. A host
       nobody has checked shows **Not checked** in the preview, and an empty cell in the file. A
       button under the ticks checks these hosts again now, named after how many there are

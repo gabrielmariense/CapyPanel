@@ -20,6 +20,32 @@ The changes in each release that you'll notice. The
 - After you quit with SSH connections open, SSH names them in a strip the next time you open it.
   Click a name to connect to it again. See [When a connection
   ends](ssh/ssh.md#ssh-when-a-connection-ends).
+- Commands run on several hosts at once: select them and right-click, or use Details' buttons, to
+  restart, shut down, cancel a pending restart, log everyone off, send a message, or restart the
+  Print Spooler or a pinned service. A window lists every PC with who is signed in, and checks
+  that each one is the PC you meant before anything runs. See [Run a command on several
+  hosts](hosts/commands.md#commands-run-a-command-on-several-hosts).
+- With several hosts selected, Details shows how many are online, who is signed in, and every host
+  in a list, from their last Refresh. See [See several hosts at
+  once](hosts/checking.md#hosts-checking-see-several-hosts-at-once).
+- **Wake**, under **Power**, turns on a PC that's off, for one host or many. CapyPanel learns each
+  PC's MAC address when it reads its facts, and a list you import can bring them in a **MAC
+  address** column. See [Wake a PC](hosts/commands.md#commands-wake-a-pc).
+- **Restart a service…**, in **Admin tools**, lists a PC's services to restart or start one, and
+  **Pin…** makes one a quick command. See [Restart a
+  service](hosts/commands.md#commands-restart-a-service).
+- **View > History…** (Ctrl+H) shows what was done on the list's PCs, by whom and when: restarts,
+  shutdowns, wakes, log offs, messages, services and deleted profiles. See [The
+  history](hosts/commands.md#commands-the-history).
+- Profile cleanup's hosts table has a **Last cleaned** column, the same for everyone who opens the
+  list.
+- In Hosts, Printers and SSH, the name and **Status** always show, and **Status** is never cut:
+  in a narrow window **Address** narrows first. Drag a column's title to put the columns in your
+  own order.
+- **Settings > CapyPanel > General > Rows** can make the tables' rows **Compact**, so more fit on
+  the screen.
+- A group you close stays closed the next time CapyPanel starts.
+- A greyed button now looks faded, so it's easy to tell from the ones you can click.
 - Settings › Hosts › Connecting's **Read PC data with** is now **Read other PCs with**.
 - **Last restart** gives the time alone for a restart today, like every other time. Before, it said
   "Today 8:43 AM".

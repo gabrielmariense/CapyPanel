@@ -21,6 +21,34 @@ As mudanças de cada versão que você vai notar. As
 - Depois que você sai com conexões do SSH abertas, o SSH as nomeia numa faixa da próxima vez que
   você o abrir. Clique num nome para se conectar a ele de novo. Veja [Quando uma conexão
   termina](ssh/ssh.pt-BR.md#ssh-when-a-connection-ends).
+- Comandos rodam em vários hosts de uma vez: selecione-os e use o botão direito, ou os botões dos
+  detalhes, para reiniciar, desligar, cancelar uma reinicialização pendente, fazer logoff de todos,
+  enviar uma mensagem, ou reiniciar o Spooler de Impressão ou um serviço fixado. Uma janela lista
+  todos os PCs com quem está conectado e confere que cada um é o PC que você queria antes de
+  qualquer coisa rodar. Veja [Executar um comando em vários
+  hosts](hosts/commands.pt-BR.md#commands-run-a-command-on-several-hosts).
+- Com vários hosts selecionados, os detalhes mostram quantos estão online, quem está conectado e
+  todos os hosts numa lista, do último Atualizar deles. Veja [Ver vários hosts de uma
+  vez](hosts/checking.pt-BR.md#hosts-checking-see-several-hosts-at-once).
+- O **Despertar**, em **Energia**, liga um PC desligado, para um host ou muitos. O CapyPanel
+  descobre o endereço MAC de cada PC quando lê os dados dele, e uma lista que você importa pode
+  trazê-los numa coluna **Endereço MAC**. Veja [Despertar um
+  PC](hosts/commands.pt-BR.md#commands-wake-a-pc).
+- O **Reiniciar um serviço…**, em **Ferramentas administrativas**, lista os serviços de um PC para
+  reiniciar ou iniciar um, e o **Fixar…** transforma um deles em comando rápido. Veja [Reiniciar um
+  serviço](hosts/commands.pt-BR.md#commands-restart-a-service).
+- O **Exibir > Histórico…** (Ctrl+H) mostra o que foi feito nos PCs da lista, por quem e quando:
+  reinicializações, desligamentos, sinais para despertar, logoffs, mensagens, serviços e perfis
+  excluídos. Veja [O histórico](hosts/commands.pt-BR.md#commands-the-history).
+- A tabela de hosts da Limpeza de perfis tem uma coluna **Última limpeza**, a mesma para todos que
+  abrem a lista.
+- No Hosts, no Impressoras e no SSH, o nome e o **Status** sempre aparecem, e o **Status** nunca é
+  cortado: numa janela estreita, o **Endereço** estreita primeiro. Arraste o título de uma coluna
+  para pôr as colunas na sua própria ordem.
+- O **Configurações > CapyPanel > Geral > Linhas** pode deixar as linhas das tabelas
+  **Compactas**, para caber mais na tela.
+- Um grupo que você fecha continua fechado da próxima vez que o CapyPanel abre.
+- Um botão esmaecido agora parece apagado, então é fácil diferenciá-lo dos que você pode clicar.
 - O **Ler dados dos PCs com** de Configurações › Hosts › Conexão agora é **Ler outros PCs com**.
 - A **Última reinicialização** mostra só a hora para uma reinicialização de hoje, como todas as
   outras horas. Antes, dizia "Hoje 08:43".

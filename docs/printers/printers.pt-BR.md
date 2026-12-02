@@ -207,7 +207,13 @@ predefinição que vem pronta é **Todos os detalhes**.
 
     - As colunas são **Nome**, **Endereço**, **Status**, **Toner**, **Marca**, **Modelo**, **Nº de
       série**, **Patrimônio** e **Tags**, nessa ordem. Marca, Nº de série e Patrimônio começam
-      escondidas: clique com o botão direito nos títulos das colunas para mostrá-las.
+      escondidas: clique com o botão direito nos títulos das colunas para mostrá-las. O **Nome** e
+      o **Status** sempre aparecem: nesse menu eles ficam marcados e esmaecidos.
+    - Arraste o título de uma coluna para mudá-la de lugar; o **Nome** fica sempre em primeiro. O
+      **Restaurar a ordem das colunas**, no mesmo menu, as põe de volta. A sua ordem fica nas suas
+      configurações, separada da do Hosts.
+    - Quando a janela fica estreita demais para as colunas, o **Endereço** estreita primeiro,
+      cortado no meio para as duas pontas aparecerem, e o **Status** fica com a largura inteira.
     - O **Modelo** põe a marca na frente, como em "ZEBRA ZD421", a não ser que o modelo já comece
       com ela.
     - Antes de uma atualização, o **Status** diz **Não verificado** em cinza, e essas impressoras
@@ -217,15 +223,16 @@ predefinição que vem pronta é **Todos os detalhes**.
       baixo**; a dica, o painel de detalhes e as notificações trazem as palavras completas.
     - Clique no título de uma coluna para ordenar por ela, e de novo para inverter. Números dentro
       dos nomes são ordenados como números, então "P2" vem antes de "P10"; maiúsculas e minúsculas
-      não importam, e empates ficam em ordem de nome. As colunas não podem ser arrastadas para outra
-      posição, em nenhuma das duas ferramentas.
+      não importam, e empates ficam em ordem de nome.
+    - Com **Configurações > CapyPanel > Geral > Linhas** em **Compactas**, as linhas ficam cerca de
+      um quarto mais baixas, as barras de toner também, e as linhas dos detalhes, mais próximas.
 
 ??? note "Menus do botão direito"
 
     O menu de uma impressora tem **Abrir página web** em negrito (é o que o clique duplo faz),
     **Atualizar impressora** (ou **Atualizar 3 impressoras** com várias selecionadas), **Copiar
     ▸**, **Editar selecionado…** para uma impressora, **Mover para ▸**, **Tags ▸** e **Remover**. O
-    **Copiar ▸** lista as colunas na ordem da tabela. O menu de um grupo termina com **Atualizar
+    **Copiar ▸** lista as colunas na ordem da tela. O menu de um grupo termina com **Atualizar
     grupo**, que lê as impressoras dele e as dos grupos de dentro.
 
 ??? note "O painel de detalhes"

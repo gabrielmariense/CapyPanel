@@ -2,8 +2,10 @@
 
 Os comandos de um host são as tarefas de todo dia que você faria por um console: abrir o disco C:
 de um PC, ver o que está instalado, mandar uma mensagem para quem o está usando ou fazer logoff
-dessa pessoa, reiniciá-lo ou destravar a impressão dele. Eles funcionam em um host por vez. Nada é
-instalado no outro PC: todo comando usa as próprias funções remotas do Windows.
+dessa pessoa, reiniciá-lo, desligá-lo ou despertá-lo, reiniciar um serviço dele ou destravar a
+impressão dele. Muitos também rodam em vários hosts de uma vez (veja [Executar um comando em vários
+hosts](#commands-run-a-command-on-several-hosts)). Nada é instalado no outro PC: todo comando usa as
+próprias funções remotas do Windows.
 
 ![O painel de detalhes: a fileira fixa de botões, os comandos rápidos embaixo dela, e depois Conexão, Logados e Dados do PC](../images/commands-details-dark-pt-BR.png)
 
@@ -25,8 +27,10 @@ vêm depois, quatro por fileira.
       primeiros comandos rápidos, **Todos os comandos…**, **Abrir na Limpeza de perfis** e **Abrir
       no SSH**, e depois **Copiar ▸**, **Editar…**, **Mover para ▸**, **Tags ▸** e **Remover**. Com
       vários hosts selecionados, o menu traz o que funciona em todos eles: **Conectar**, **Atualizar
-      3 hosts**, **Abrir 3 hosts na Limpeza de perfis**, **Abrir 3 hosts no SSH**, **Comandos
-      como ▸**, **Copiar ▸**, **Mover para ▸**, **Tags ▸** e **Remover**. O **Abrir na Limpeza de
+      3 hosts**, **Ler dados do PC de 3 hosts**, os comandos para vários hosts nos grupos deles
+      (**Pastas**, **Ferramentas administrativas**, **Usuários**, **Impressoras** e **Energia**),
+      **Abrir 3 hosts na Limpeza de perfis**, **Abrir 3 hosts no SSH**, **Comandos como ▸**,
+      **Copiar ▸**, **Mover para ▸**, **Tags ▸** e **Remover**. O **Abrir na Limpeza de
       perfis** escaneia os hosts na [Limpeza de
       perfis](../profiles/user-profiles.pt-BR.md#escanear-os-perfis-de-um-pc), e o **Abrir no SSH**
       abre cada um numa aba de conexão da [ferramenta SSH](../ssh/ssh.pt-BR.md#conectar), com a
@@ -80,10 +84,10 @@ também ficam no menu do botão direito do host.
       primeiros marcados também ficam no menu do botão direito de um host."
     - Qualquer um destes pode ser um comando rápido: Status, Usuários logados, Dados do PC,
       Programas instalados, Compartilhamento C$, Pasta do usuário, Pasta Inicializar, Abrir um
-      caminho…, Gerenciamento do Computador, Visualizador de Eventos, Serviços, Enviar uma
-      mensagem…, Unidades mapeadas, Impressoras deste PC e Reiniciar o Spooler de Impressão….
-      "Reiniciar, Desligar, Fazer logoff e Desconectar não podem ser comandos rápidos: eles
-      interrompem alguém."
+      caminho…, Gerenciamento do Computador, Visualizador de Eventos, Serviços, cada serviço que
+      você [fixou](#commands-restart-a-service), Enviar uma mensagem…, Unidades mapeadas,
+      Impressoras deste PC e Reiniciar o Spooler de Impressão…. "Comandos rápidos nunca reiniciam
+      ou desligam o PC, nem fazem logoff ou desconectam alguém: isso interrompe quem está no PC."
 
 ## Abrir as pastas e as ferramentas administrativas de um PC <a id="commands-open-a-pcs-folders-and-admin-tools"></a>
 
@@ -99,6 +103,9 @@ Estes abrem algo no *seu* PC, apontado para o outro:
 | **Visualizador de Eventos** | Os logs de eventos do PC |
 | **Serviços** | Os serviços do Windows no PC |
 
+O **Reiniciar um serviço…**, depois de **Serviços**, reinicia um serviço dentro do CapyPanel (veja
+[Reiniciar um serviço](#commands-restart-a-service)).
+
 ??? note "Mais sobre pastas e caminhos"
 
     - Uma pasta espera o PC responder antes de o Explorador de Arquivos abrir, porque o próprio
@@ -113,6 +120,44 @@ Estes abrem algo no *seu* PC, apontado para o outro:
       executado, no seu próprio PC.
     - Abrir uma pasta diz "Aberto: \\DESK-02\C$" na barra de status.
 
+## Reiniciar um serviço <a id="commands-restart-a-service"></a>
+
+1. **Ferramentas administrativas > Reiniciar um serviço…** abre "Reiniciar um serviço em DESK-02":
+   os serviços do PC com **Nome**, **Estado**, **Tipo de inicialização** e **Nome do serviço**. O
+   **Pesquisar serviços** acha um por qualquer um dos dois nomes.
+2. Escolha um serviço e clique em **Reiniciar…** para um em execução, ou em **Iniciar…** para um
+   parado.
+3. A pergunta nomeia o que mais ele afeta; clique em **Reiniciar** ou **Iniciar**.
+
+Os serviços que dependem dele, e estão em execução, param antes e iniciam de novo depois dele, e a
+pergunta os nomeia. A lista é lida de novo quando termina. "Reiniciar e Iniciar perguntam antes.
+Não há Parar aqui: parar o serviço errado pode quebrar um PC."
+
+Para reiniciar sempre o mesmo serviço, escolha-o e clique em **Fixar…**, e digite a palavra que o
+botão dele mostra, com até nove letras. O serviço fixado vira o comando rápido **Reiniciar Windows
+Update…**: um botão nos detalhes, em **Ferramentas administrativas** depois de **Reiniciar um
+serviço…**, e no menu do botão direito quando está entre os seus quatro primeiros. Ele faz a mesma
+pergunta antes de rodar. O **Desafixar** o tira de todos os lugares.
+
+??? note "Mais sobre serviços"
+
+    - Um serviço desativado não pode ser iniciado aqui: "o CapyPanel não muda o tipo de
+      inicialização."
+    - Um serviço que ainda está parando depois de 30 segundos não é iniciado de novo, e o resultado
+      avisa: tente outra vez daqui a um minuto. Um serviço que dependia dele e não iniciou de novo é
+      nomeado, com o motivo.
+    - Num host cujo **Conectar com** é um visualizador VNC, o servidor VNC do PC vem primeiro, num
+      título próprio, e depois **Todos os serviços**. Reiniciar qualquer serviço com VNC no nome
+      avisa que "Quem estiver conectado a DESK-02 por ele perde a conexão e precisa conectar de
+      novo."
+    - A linha de contagem diz quando a lista foi lida, como em "112 serviços em DESK-02 · lido às
+      14:32". O **Ler de novo** a lê outra vez.
+    - Fixar o Spooler de Impressão marca o **Reiniciar o Spooler de Impressão…** que já vem no app.
+      Um serviço fixado que você desmarca nos comandos rápidos continua fixado e listado lá.
+    - Com vários hosts selecionados, as **Ferramentas administrativas** têm **Reiniciar Windows
+      Update em 12 hosts…** para cada serviço fixado (veja [Executar um comando em vários
+      hosts](#commands-run-a-command-on-several-hosts)).
+
 ## Mandar mensagem, fazer logoff ou desconectar alguém <a id="commands-message-log-off-or-disconnect-someone"></a>
 
 - O **Enviar uma mensagem…** aparece na tela de todos que estão conectados no PC até clicarem em
@@ -124,6 +169,10 @@ Estes abrem algo no *seu* PC, apontado para o outro:
 
 Os dois perguntam antes, nomeando a pessoa e onde ela está conectada. O Fazer logoff avisa que "O
 que não foi salvo se perde."; o Desconectar mantém os programas dela abertos para a próxima vez.
+
+Para mandar mensagem ou fazer logoff de todos em vários PCs de uma vez, selecione-os e use o
+**Usuários ▾** (veja [Executar um comando em vários
+hosts](#commands-run-a-command-on-several-hosts)).
 
 ??? note "Mais sobre mensagens e usuários"
 
@@ -166,6 +215,35 @@ notificação do Windows diz "{host} está online de novo".
       clique seleciona o host. O CapyPanel para de procurar 20 minutos depois do horário da
       reinicialização.
 
+## Despertar um PC <a id="commands-wake-a-pc"></a>
+
+O **Energia ▾ > Despertar** envia o sinal que liga um PC desligado (Wake on LAN). Ele não pergunta
+antes, porque despertar um PC não interrompe ninguém. A coluna **Status** diz "Sinal enviado 14:32"
+até o PC responder, e então uma notificação do Windows diz "DESK-02 está online de novo". "Enviado
+não quer dizer que ligou: o CapyPanel avisa quando o PC responder."
+
+O Despertar precisa do endereço da placa de rede do PC, o MAC. O CapyPanel o descobre quando lê os
+dados do PC com ele ligado, e o mostra nos detalhes como **Endereço MAC**. Um PC cujo MAC não é
+conhecido não pode ser despertado: "leia os dados do PC uma vez com ele ligado".
+
+??? note "Mais sobre o Despertar"
+
+    - O sinal é um "pacote mágico" na porta UDP 9, enviado ao endereço de broadcast da sua rede e
+      ao da sub-rede do PC. Nada é instalado ou executado no PC.
+    - O CapyPanel procura o PC a cada 15 segundos. Depois de 5 minutos sem resposta, a célula se
+      apaga e a barra de status diz que o PC não respondeu, e por que isso pode ter acontecido.
+    - O MAC também vem de uma verificação de status que encontra o PC na sua própria sub-rede (o
+      CapyPanel pergunta ao seu PC, que já o conhece), ou de uma coluna **Endereço MAC** quando você
+      [adiciona hosts de uma planilha](host-lists.pt-BR.md#host-lists-add-hosts-from-a-spreadsheet).
+      Vale o MAC lido mais recente; o importado, só quando nenhum foi lido.
+    - O Windows desperta da suspensão e da hibernação. De um desligamento completo, que é o que o
+      **Desligar** faz, ele só desperta se o firmware do PC mantiver a placa de rede ligada: o Wake
+      on LAN ligado na BIOS dele e, em alguns PCs, uma opção de sono profundo desligada.
+    - Um PC em outra sub-rede só desperta se os roteadores no caminho repassarem o sinal. O
+      **Desligar** em vários hosts diz quais podem ser despertados depois.
+    - Com vários hosts selecionados, é **Energia > Despertar 12 hosts**. O Despertar não fica no
+      menu do botão direito de um host e não pode ter tecla.
+
 ## Consertar a impressão de um PC <a id="commands-fix-a-pcs-printing"></a>
 
 ![As impressoras instaladas num host: impressora, driver, porta, status e trabalhos, com Limpar fila e Reiniciar o Spooler de Impressão](../images/commands-printers-dark-pt-BR.png)
@@ -203,6 +281,104 @@ um servidor de impressão, nem as impressoras de rede da
     - As unidades mapeadas são lidas da parte de cada pessoa no registro do PC, pelo WMI; nada é
       executado no PC. Uma pessoa sem nenhuma aparece como "Nenhuma unidade salva". O **Copiar
       lista** põe as linhas na área de transferência.
+
+## Executar um comando em vários hosts <a id="commands-run-a-command-on-several-hosts"></a>
+
+1. Selecione os hosts na tabela (Ctrl+clique ou Shift+clique). O painel de detalhes mostra quem e o
+   que eles são (veja [Ver vários hosts de uma
+   vez](checking.pt-BR.md#hosts-checking-see-several-hosts-at-once)).
+2. Clique com o botão direito neles, ou use os botões dos detalhes, e escolha um comando no grupo
+   dele: **Pastas**, **Ferramentas administrativas**, **Usuários**, **Impressoras** ou **Energia**.
+   Cada linha diz quantos, como em **Reiniciar 12 hosts…**.
+3. Reiniciar, desligar, cancelar a reinicialização pendente, fazer logoff de todos, enviar uma
+   mensagem e reiniciar o Spooler de Impressão ou um serviço fixado abrem uma janela que lista
+   todos os PCs antes de qualquer coisa rodar. Marque aqueles em que ele deve rodar e clique no
+   botão âmbar, como em **Reiniciar 12 hosts agora**.
+
+As pastas e os consoles do Windows abrem em cada host: "Só os 10 primeiros abrem de uma vez."; o
+**Abrir um caminho em 12 hosts…** pede o caminho uma vez só. O **Despertar 12 hosts** envia na
+hora, sem janela.
+
+A janela lista cada PC em **Host**, **Logados** e **Mesmo PC**: primeiro as pessoas na frente da
+tela, depois os PCs com alguém conectado, depois os que o CapyPanel não conseguiu confirmar, e o
+seu próprio PC por último. De início, todo PC que pode ser marcado está marcado.
+
+??? note "Mesmo PC: é o PC que você queria?"
+
+    Um endereço pode acabar em outro PC, então, antes de qualquer coisa rodar, o CapyPanel pergunta
+    a cada PC o nome dele, sem entrar nele, e compara com o nome do host.
+
+    - **Confirmado**: o nome bate.
+    - "O endereço de DESK-02 responde como DESK-09": outro PC tem esse endereço agora. Ele fica de
+      fora e o CapyPanel nunca entra nele. Se for o mesmo PC com um segundo nome, selecione-o e
+      clique em **É o mesmo PC**: o CapyPanel guarda o nome e lê esse PC de novo.
+    - "Não foi possível confirmar que é DESK-02: a rede não deixou o CapyPanel ler o nome dele.":
+      ele continua marcado se o CapyPanel consegue ler quem está conectado nele, e a linha de cima
+      o conta.
+    - Um host dado pelo endereço IP é comparado com o nome que deu da última vez.
+
+??? note "Mais sobre a janela"
+
+    - **Reiniciar** e **Desligar** começam em **Em 5 minutos**, com uma mensagem para as pessoas
+      conectadas ("Este PC reinicia em 5 minutos. Salve o seu trabalho."); um host sozinho começa
+      em **Agora**. O **Fazer logoff** não tem espera nem mensagem: "o que não foi salvo se perde."
+    - A partir de 10 marcados, você digita o número para confirmar, como em "Digite 12 para
+      confirmar. Depois de enviado, não pode ser interrompido.": no **Desligar** sempre, no
+      **Reiniciar** com **Agora**, e no **Fazer logoff**, que conta pessoas. O Fazer logoff marca
+      pessoas, não PCs.
+    - O **Enviar uma mensagem** tem uma caixa **Mensagem**, e o **Enviar para 12 hosts** fica
+      esmaecido até algo ser digitado. "Só quem está na frente da tela agora recebe. A mensagem não
+      fica guardada para quem voltar depois." Cada linha diz "Enviada para bruno" ou "Ninguém na
+      frente da tela".
+    - O **Desligar** acrescenta uma coluna **Despertar depois**, com **Sim**, **Não: outra
+      sub-rede** ou **Não: MAC não lido**, e com **Agora** uma linha como "12 hosts desligam agora.
+      9 deles podem ser despertados depois." (veja [Despertar um PC](#commands-wake-a-pc)).
+    - Enquanto roda, a linha de cima diz "Executando: 3 de 12 concluídos…", as linhas esperando
+      resposta dizem "Aguardando…", e o **Cancelar o restante** para as que não começaram.
+    - O **Resultado** de cada linha diz o que aconteceu; um PC deixado de fora diz "Ficou de fora".
+      Uma linha conta tudo, como em "9 de 12 reiniciam às 14:37. 2 não responderam; 1 falhou." Uma
+      reinicialização ou um desligamento com espera acrescenta "· Cancelar", que o desfaz nesses
+      PCs.
+    - O **Copiar** copia o resumo e todas as linhas. O **Tentar de novo** roda as linhas que não
+      deram certo nos PCs que foram lidos; o **Tentar outra conta…** pede uma conta para os PCs que
+      recusaram a sua, ou onde ela não é administradora. Depois que um PC recusa uma conta, os PCs
+      que faltam não são tentados com ela.
+    - Fechar a janela deixa o resumo na barra de status.
+    - Hosts selecionados escondidos pela pesquisa ou por um grupo fechado ficam de fora, e uma
+      linha diz quantos. Hosts sem endereço são pulados.
+    - Todo PC que um comando alcança ganha uma linha no [histórico](#commands-the-history).
+
+## O histórico <a id="commands-the-history"></a>
+
+O **Exibir > Histórico…** (Ctrl+H) abre o histórico da lista aberta: cada reinicialização,
+desligamento, reinicialização cancelada, sinal para despertar, logoff, desconexão, mensagem, serviço
+ou spooler reiniciado e perfil excluído pelo CapyPanel, por qualquer pessoa que usa a lista, do mais
+novo para o mais velho, sob títulos de dia.
+
+1. Leia a **Hora**, o **PC**, o **O quê**, o **Resultado** e o **Por** de cada linha.
+2. Filtre com o **Pesquisar no histórico**, um PC (**Todos os PCs**), um comando (**Todos os
+   comandos**) ou um período (**Qualquer data**, **Hoje**, **Últimos 7 dias**, **Últimos 30
+   dias**). A contagem à direita diz "12 de 340 linhas".
+3. O **Copiar** copia as linhas que você escolheu, ou todas as exibidas, prontas para colar no
+   Excel.
+
+??? note "Mais sobre o histórico"
+
+    - Cada linha guarda quando, o PC e o endereço dele, o que foi feito e como terminou, e quem: a
+      sua conta do Windows, com "como" e a conta usada no PC quando não era a sua. Uma mensagem
+      guarda as pessoas que alcançou, nunca as palavras dela. Nada guarda senha.
+    - Ele fica numa pasta ao lado da lista, `Clinic.history` ao lado de `Clinic.json`, um arquivo
+      por pessoa, então todos que usam a lista veem todas as linhas. Quem pode ler a pasta da lista
+      pode lê-lo, com os nomes das pessoas que um comando alcançou.
+    - Enquanto você não pode gravar na pasta da lista, o seu fica neste PC, e a janela diz "O
+      histórico fica só neste PC: o CapyPanel não consegue gravar na pasta da lista." Ele vai para
+      o lado da lista quando você puder.
+    - O **Configurações > Hosts > Geral > Histórico > Manter o histórico por** começa em 90 dias,
+      de 1 a 3650. O arquivo de cada pessoa descarta as linhas mais antigas na próxima vez que é
+      gravado.
+    - A janela fica aberta ao lado da principal, ganha linhas conforme as coisas acontecem e fecha
+      quando você troca de lista. O **Abrir o histórico** da Limpeza de perfis a abre em **Excluir
+      perfis**.
 
 ## A janela Comandos <a id="commands-the-commands-window"></a>
 

@@ -53,6 +53,7 @@ settings work right there.
 | Setting | What it does | To begin with |
 |---|---|---|
 | **Theme** | The look: Windows (follow system, dark, light), CapyPanel (dark, light), Graphite or Paper | Windows, follow system |
+| **Rows** | **Normal** or **Compact**. "Compact takes about a quarter off the height of table rows and brings the Details panel's lines closer together, so more fit on the screen. Buttons and fields keep their size." Hosts, Printers, SSH and Profile cleanup | Normal |
 | **Language** | English or Português (Brasil). "The app's language. Changes at once.", Settings included | The language Windows is shown in: Português (Brasil) for any Portuguese, English for the rest |
 | **Open on startup** | What the window shows at start: the **Home page**, **The last used tool**, or a tool by name | Home page |
 | **When closing** | What the window's **✕** does: **Ask each time**, **Keep running in the tray** or **Quit** (see [Getting started](getting-started.md#close-capypanel-or-keep-it-in-the-tray)) | Ask each time |
@@ -122,6 +123,7 @@ and **Restore default** gives back the one it came with.
 | **Show first** | What the open list shows when it opens: **All hosts**, **Where I left off**, or **A chosen group ▸**. "For the list open now; each list keeps its own." | All hosts |
 | **Refresh status by itself** | Checks the status of the hosts shown every **minute**, **5**, **15** or **30 minutes**, or a **Custom…** interval from 1 to 120 (see [Checking hosts](hosts/checking.md#have-status-checked-on-its-own)) | Off |
 | **Quick commands > Choose…** | "The buttons on top of a host's Details panel; the first four are also in its right-click menu. Yours, on this PC." (see [Choose your quick commands](hosts/commands.md#choose-your-quick-commands)) | C$ share, User's folder, Computer Management, Send a message… |
+| **History > Keep the history for** | From 1 to 3650 days. "Each person's history drops lines older than this. Everyone who can read the list's folder can read it, with the names of the people a command reached." (see [The history](hosts/commands.md#commands-the-history)) | 90 days |
 
 ## Hosts > Connecting <a id="settings-hosts-connecting"></a>
 
@@ -244,6 +246,7 @@ folder per user:
 | Your settings, your accounts for other PCs among them | `users\<you@DOMAIN>\` |
 | Your own lists, a folder per kind | `users\<you@DOMAIN>\lists\hosts\`, `…\lists\printers\` |
 | The PC facts of a host list | Beside the list, with its name and `.facts` (`Clinic.facts` beside `Clinic.json`); in `users\<you@DOMAIN>\facts\` while you can't write the list's folder |
+| The history of a host list, one file per user | Beside the list, in a folder with its name and `.history` (`Clinic.history\<you@DOMAIN>.history`); in `users\<you@DOMAIN>\history\` while you can't write the list's folder |
 | Logs, one file per user | `logs\<you@DOMAIN>.log` |
 | Every user profile you deleted, or tried to | `logs\<you@DOMAIN>.user-profiles.log` |
 | Built-in viewer definitions, and the starter profiles | Inside the app |
@@ -261,10 +264,16 @@ deleted once the new version is running (see [Update CapyPanel](download.md#upda
     - **Logs never contain passwords.** They record which viewer started for which address, the
       result of each login check, and, at each start, which way CapyPanel reads other PCs. The user
       profiles log keeps, for each delete, when, on which PC, whose profile and how it ended.
-    - **PC facts hold no one's name and no errors.** For each host: the address they were read
-      from, the free and total space on C:, the last restart, Windows, model, serial, BIOS and
-      memory, each with when it was read. A list whose folder you can't write, such as a shared
+    - **The .facts file holds no one's name and no errors.** For each host: the address they were
+      read from, the free and total space on C:, the last restart, Windows, model, serial, BIOS
+      and memory, each with when it was read; the network card's MAC address and subnet; the name
+      the PC gave when asked, and any second name confirmed with **It's the same PC**; and when
+      CapyPanel last deleted profiles there. A list whose folder you can't write, such as a shared
       one, keeps your reads in your own folder, and they move beside the list once you can.
+    - **The history holds people's names.** Each line keeps the Windows account that ran a
+      command, the account used on the PC, and the people a command reached; never a password or
+      a message's words. Anyone who can read the list's folder can read it, and lines older than
+      **Keep the history for** are dropped.
     - CapyPanel makes these folders at its first start. Lists from an earlier version are copied
       into them once, by themselves: the `hosts.json` files of before 0.19, and the lists that 0.19
       kept directly in `lists\`. The older files are left where they are, so an older version still

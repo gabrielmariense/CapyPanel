@@ -43,10 +43,15 @@ contam.
 ??? note "Mais sobre a aba Hosts e as abas"
 
     - A tabela mostra **Nome**, **Endereço**, **Status**, **Perfis**, **Podem ser excluídos**
-      (**Excluíveis** quando estreita) e **Escaneamento**, que diz quando um host foi escaneado ou
-      em que pé está o escaneamento dele ("escaneando…", "excluindo 2 de 3", "não respondeu"). A
-      caixa **Pesquisar nome, endereço** procura em todos os hosts da lista, seja qual for o grupo.
-      A aba nunca escaneia sozinha.
+      (**Excluíveis** quando estreita), **Última limpeza** (**Limpeza** quando estreita) e
+      **Escaneamento**, que diz quando um host foi escaneado ou em que pé está o escaneamento dele
+      ("escaneando…", "excluindo 2 de 3", "não respondeu"). A caixa **Pesquisar nome,
+      endereço** procura em todos os hosts da lista, seja qual for o grupo. A aba nunca escaneia
+      sozinha.
+    - A **Última limpeza** é quando o CapyPanel excluiu perfis no host pela última vez: a hora,
+      hoje; a data, antes disso. Ela fica ao lado da lista, então todos que abrem a lista veem a
+      mesma data, e fica vazia para um host que o CapyPanel nunca limpou. Enquanto você não pode
+      gravar na pasta da lista, ela fica neste PC, e a barra de status avisa.
     - **Clique do meio** num host, ou **Ctrl+Enter**, para abri-lo numa aba por trás e ficar na
       lista. O botão direito num host oferece **Abrir**, **Escanear**, **Atualizar host**, **Copiar
       nome** e **Copiar endereço**. O **Atualizar todos** verifica se cada host exibido responde,
@@ -145,10 +150,13 @@ junto: não há lixeira nem cópia."
 
 ??? note "O histórico"
 
-    Cada exclusão, feita ou não, vai para um histórico próprio, um arquivo por usuário do Windows:
-    `logs\<você@DOMÍNIO>.user-profiles.log` na pasta do CapyPanel (veja
+    Cada perfil excluído, ignorado ou que falhou vai para o histórico da lista, ao lado da lista,
+    com quando, em qual PC, de quem era o perfil, quem o excluiu e como terminou. O **Abrir o
+    histórico**, no cartão do fim, o abre em **Excluir perfis**; o **Exibir > Histórico…** do Hosts
+    (Ctrl+H) o mostra com todos os outros comandos (veja
+    [O histórico](../hosts/commands.pt-BR.md#commands-the-history)). O CapyPanel continua gravando
+    o próprio log, `logs\<você@DOMÍNIO>.user-profiles.log` na pasta dele (veja
     [Configurações e arquivos](../settings-and-files.pt-BR.md#onde-o-capypanel-guarda-os-arquivos)).
-    Ele diz quando, em qual PC, de quem era o perfil e como terminou.
 
 ??? note "Como os perfis são lidos e excluídos"
 

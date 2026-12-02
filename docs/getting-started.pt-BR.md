@@ -95,15 +95,16 @@ Veja [Verificando hosts](hosts/checking.pt-BR.md), [Conectando](hosts/connecting
     | **Barra de ferramentas** (topo) | Os botões da ferramenta aberta. Para o Hosts: **Conectar**, **Atualizar todos**, **Ler dados dos PCs**, **Comandos**, **Inventário** e **Relatório** |
     | **Painel de grupos** (esquerda) | O nome da lista aberta no topo, como um menu que troca de lista. Depois "Todos os hosts", com quantos hosts a lista tem, e "Sem grupo", com quantos não estão em nenhum. Depois **Grupos**, com um botão **+** para adicionar um, e **Tags**; arraste a linha acima de Tags para dar mais espaço a um dos dois, e isso fica guardado |
     | **Painel de hosts** (meio) | A caixa de pesquisa acima dos hosts do grupo ou da tag selecionada, com **Status** e **Usuário** |
-    | **Painel de detalhes** (direita) | O host selecionado: o nome e o status dele, uma grade de botões para os [comandos](hosts/commands.pt-BR.md) dele, depois **Conexão**, quem está **logado**, os **dados do PC**, as **tags** e as **notas**. Clique em qualquer valor para copiá-lo. Sem nada selecionado, quantos hosts estão exibidos e quantos estão online, offline, não encontrados ou não verificados |
+    | **Painel de detalhes** (direita) | O host selecionado: o nome e o status dele, uma grade de botões para os [comandos](hosts/commands.pt-BR.md) dele, depois **Conexão**, quem está **logado**, os **dados do PC**, as **tags** e as **notas**. Clique em qualquer valor para copiá-lo. Sem nada selecionado, quantos hosts estão exibidos e quantos estão online, offline, não encontrados ou não verificados; com vários, quem e o que eles são (veja [Ver vários hosts de uma vez](hosts/checking.pt-BR.md#hosts-checking-see-several-hosts-at-once)) |
     | **Barra de status** | A lista aberta e as contagens dela, como em "Compartilhada · Clínica · 8 hosts · 3 online · 1 selecionado". Deixe o mouse sobre ela para ver o caminho do arquivo da lista; um clique o copia |
 
     A barra de menus é a mesma em toda ferramenta. **Arquivo** abre as **Configurações…** (Ctrl+,) e
     o **Sair** (Ctrl+Q). **Exibir** leva ao **Início** e a cada ferramenta, e depois mostra ou
     esconde os painéis, a **Barra de ferramentas** e a **Barra de status**; no Hosts ele também
-    guarda **Personalizar o painel de detalhes…** e **Mostrar domínio dos usuários**. No Hosts, no
-    Impressoras e no SSH ele também tem **Classificar por** e **Colunas** para a tabela da
-    ferramenta, e a Limpeza de perfis tem **Classificar por** para a aba da frente. Ele fica
+    guarda **Personalizar o painel de detalhes…**, **Mostrar domínio dos usuários** e
+    **Histórico…** (Ctrl+H, veja [O histórico](hosts/commands.pt-BR.md#commands-the-history)). No
+    Hosts, no Impressoras e no SSH ele também tem **Classificar por** e **Colunas** para a tabela
+    da ferramenta, e a Limpeza de perfis tem **Classificar por** para a aba da frente. Ele fica
     aberto enquanto você marca. **Ajuda** tem **Guia desta tela**, **Mostrar todos os guias de
     novo**, **Ajuda desta tela**, **Documentação**, **Relatar um problema**, **Procurar nova
     versão…** e **Sobre o CapyPanel**. Quando sai uma versão mais nova, um botão **Nova versão**
@@ -115,9 +116,18 @@ Veja [Verificando hosts](hosts/checking.pt-BR.md), [Conectando](hosts/connecting
     - Arraste a borda entre dois painéis para movê-la, ou dê um **clique duplo** na borda direita
       do **painel de grupos** ou do **painel de hosts** para ajustar esse painel ao que tem dentro.
     - Clique com o botão direito nos títulos das colunas da tabela de hosts, ou use **Exibir >
-      Colunas**, para escolher quais
-      aparecem, ou em **Ajustar colunas ao conteúdo** para ajustar todas ao texto delas; um clique
-      duplo na borda de uma coluna ajusta só ela.
+      Colunas**, para escolher quais aparecem, ou em **Ajustar colunas ao conteúdo** para ajustar
+      todas ao texto delas; um clique duplo na borda de uma coluna ajusta só ela. O nome e o
+      **Status** sempre aparecem: lá eles ficam marcados e esmaecidos.
+    - Arraste o título de uma coluna para mudá-la de lugar; o nome fica sempre em primeiro. O
+      **Restaurar a ordem das colunas**, no mesmo menu, as põe de volta. O **Classificar por** e o
+      **Copiar ▸** seguem a ordem da tela. Cada ferramenta guarda a sua ordem, nas suas
+      configurações.
+    - Quando a janela fica estreita demais para as colunas, o **Endereço** estreita primeiro,
+      cortado no meio para as duas pontas aparecerem, e o **Status** fica com a largura inteira.
+    - Com **Configurações > CapyPanel > Geral > Linhas** em **Compactas**, as linhas das tabelas
+      ficam cerca de um quarto mais baixas e as linhas dos detalhes, mais próximas, para caber
+      mais na tela.
     - As larguras são salvas para a próxima vez, e nada as redimensiona por trás, nem uma
       atualização nem trocar de lista.
 

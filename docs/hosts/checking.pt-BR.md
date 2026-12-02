@@ -202,6 +202,36 @@ detalhes e mantém os dados que já tinha.
     Os dois jeitos fazem as mesmas perguntas ao outro PC e recebem as mesmas respostas; só muda o que
     abre no seu próprio PC.
 
+## Ver vários hosts de uma vez <a id="hosts-checking-see-several-hosts-at-once"></a>
+
+Selecione vários hosts e o painel de detalhes os resume com o que o CapyPanel já sabe, para você ver
+o que um comando vai alcançar antes de rodá-lo:
+
+- "12 hosts selecionados", com os grupos deles embaixo, como em "Em 2 grupos: Lab A, Sem grupo".
+- Quando foram verificados, como em "Verificados entre 09:02 e 09:20.": "Do último Atualizar de
+  cada host. A janela de um comando lê de novo antes de rodar qualquer coisa."
+- **Status**: "9 online, 2 offline, 1 não verificado". Cada host conta uma vez, então as contagens
+  somam o número do título. Uma linha âmbar conta os hosts com reinicialização pendente.
+- **Logados**: "7 pessoas em 5 hosts: 5 ativas, 2 desconectadas.", depois "Ninguém em 4 hosts; 3
+  não lidos." Um host cujos usuários não foram lidos conta como não lido, nunca como ninguém.
+- **Hosts**: todos os hosts selecionados, um por linha, com o status, o nome, quem está conectado,
+  ou "não lido", e a hora de uma reinicialização pendente. As pessoas na frente da tela vêm
+  primeiro, depois os hosts com alguém conectado, depois os offline ou não verificados, e então o
+  resto. Um clique numa linha deixa a seleção como está.
+
+Os botões de cima são os de um host, nos mesmos lugares: **Atualizar**, **Comandos**, **Usuários** e
+**Energia**, e depois os seus comandos rápidos, cada um rodando em todos os hosts selecionados (veja
+[Executar um comando em vários hosts](commands.pt-BR.md#commands-run-a-command-on-several-hosts)).
+Um comando rápido que funciona em um host por vez fica esmaecido: "Um host por vez: selecione só um
+para usar."
+
+??? note "Mais sobre vários hosts"
+
+    - Selecionar não lê nada dos PCs: o **Atualizar** põe tudo em dia. Enquanto um Atualizar roda,
+      o painel acompanha mais ou menos uma vez por segundo.
+    - Antes de qualquer verificação, ele diz "Não verificados: use Atualizar".
+    - De mais de três grupos, a linha dá só quantos, como em "Em 5 grupos".
+
 ## Mensagens que você pode ver <a id="hosts-checking-messages-you-may-see"></a>
 
 | Mensagem | O que significa | O que fazer |
