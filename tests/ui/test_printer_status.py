@@ -336,6 +336,36 @@ def test_a_list_that_can_t_be_written_isn_t_changed_by_refresh(
     assert _lab_info(printers).from_printer == frozenset()
 
 
+def test_a_list_another_pc_saved_meanwhile_is_read_again_and_keeps_its_change(
+    printers: PrintersTool, lab: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    theirs = listfile.load(lab, "printers")
+    no_answer = next(h for h in theirs.hosts.hosts if h.name == "NO-ANSWER")
+    listfile.save(lab, theirs.hosts.update_host(replace(no_answer, notes="moved to 2F")),
+                  expected=theirs.stamp, kind="printers")  # fmt: skip
+    _refresh(printers, monkeypatch, COLOUR)
+    saved = {h.name: h for h in listfile.load(lab, "printers").hosts.hosts}
+    assert saved["NO-ANSWER"].notes == "moved to 2F"
+    assert info_of(saved["3F-LAB-01"]).from_printer == {"model"}
+    assert _lab_info(printers).from_printer == {"model"}
+    assert printers.commands.refresh_shown.isEnabled()
+
+
+def test_a_save_that_fails_leaves_the_list_and_refresh_ready_again(
+    printers: PrintersTool, lab: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    before = lab.read_bytes()
+
+    def refused(*_args: object, **_kwargs: object) -> None:
+        raise PermissionError("SAMPLE refused")
+
+    monkeypatch.setattr(listfile, "save", refused)
+    _refresh(printers, monkeypatch, COLOUR)
+    assert lab.read_bytes() == before
+    assert _lab_info(printers).from_printer == frozenset()
+    assert printers.commands.refresh_shown.isEnabled()
+
+
 def test_the_printers_guide_points_at_the_real_controls(
     printers: PrintersTool, tmp_path: Path
 ) -> None:

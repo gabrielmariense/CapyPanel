@@ -2449,8 +2449,8 @@ msgstr "Inventário"
 msgid "Inventory › Add host needs a name and an address. The port and Log in as are optional: without them, ssh.exe uses port 22 and its own settings."
 msgstr "Inventário › Adicionar host pede um nome e um endereço. A porta e o campo Entrar como são opcionais: sem eles, o ssh.exe usa a porta 22 e as configurações dele."
 
-msgid "Inventory › Add printer only needs a name and the address. A Refresh reads the toner, and Details shows the brand, model and serial number the printer reports, ready to copy in with Use this."
-msgstr "Em Inventário › Adicionar impressora, basta o nome e o endereço. Uma atualização lê o toner, e Detalhes mostra a marca, o modelo e o número de série que a impressora informa, para copiar com Usar este."
+msgid "Inventory › Add printer only needs a name and the address. A Refresh reads the toner and fills in the brand, model and serial number the printer reports."
+msgstr "Em Inventário › Adicionar impressora, basta o nome e o endereço. Uma atualização lê o toner e preenche a marca, o modelo e o número de série que a impressora informa."
 
 msgid "It can be deleted: nobody is signed in to it, it isn't one of Windows' own, and it's in the Users folder."
 msgstr "Pode ser excluído: ninguém está conectado com ele, não é do Windows e fica na pasta Users."

@@ -8,7 +8,7 @@ from PySide6.QtGui import QAction, QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import QDialog, QLabel, QMenu, QToolButton, QVBoxLayout, QWidget
 
 from capypanel.core.hosts.document import OpenList, starter_list
-from capypanel.core.hosts.listfile import HostListFileError
+from capypanel.core.hosts.listfile import HostListChangedError, HostListFileError
 from capypanel.core.hosts.model import NO_GROUP, Group, Host, HostListRuleError
 from capypanel.core.i18n import _, ngettext, npgettext, pgettext
 from capypanel.core.printers.printer import DOC360, info_of, keep_current, with_info
@@ -301,8 +301,8 @@ class PrintersTool(ListWorkspace):
                          tag=sample_tag()), lambda: self.nav.tags),
                 Step(_("Add printers"),
                      _("Inventory › Add printer only needs a name and the address. A Refresh "
-                       "reads the toner, and Details shows the brand, model and serial number the "
-                       "printer reports, ready to copy in with Use this."),
+                       "reads the toner and fills in the brand, model and serial number the "
+                       "printer reports."),
                      lambda: bar.inventory_button),
                 Step(_("Your printers"),
                      _("The list's printers are here. Pick one to see everything about it in "
@@ -868,15 +868,28 @@ class PrintersTool(ListWorkspace):
             for printer_id in read
             if (c := self._checked.get(printer_id)) is not None and c.reading is not None
         }
-        new = keep_current(doc.hosts, given)
-        if new is doc.hosts:
-            return
-        try:
-            doc.commit(new)
-        except (HostListFileError, OSError) as e:
-            log.info("Refresh: the printers' own values weren't saved: %s", e)
-            return
-        self._owner().refresh()
+        changed = False
+        for _attempt in range(2):
+            new = keep_current(doc.hosts, given)
+            if new is doc.hosts:
+                break
+            try:
+                doc.commit(new)
+            except HostListChangedError:
+                try:
+                    doc.reload()
+                except (HostListFileError, OSError) as e:
+                    log.info("Refresh: the printers' own values weren't saved: %s", e)
+                    break
+                changed = True
+                continue
+            except (HostListFileError, OSError) as e:
+                log.info("Refresh: the printers' own values weren't saved: %s", e)
+                break
+            changed = True
+            break
+        if changed:
+            self._owner().refresh()
 
     def _set_doc360_account(self) -> None:
         if change_doc360_account(self.details):
