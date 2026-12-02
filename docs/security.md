@@ -206,6 +206,7 @@ CapyPanel writes nothing to the registry of the admin's PC, and nothing starts w
 | Passes an SSH address or login that ssh.exe would read as an option | `test_an_address_ssh_exe_would_misread_is_refused`, `test_a_login_or_port_ssh_exe_would_misread_is_refused` (`tests/core/test_ssh_launch.py`) |
 | Writes what you type in an SSH terminal to the log | `test_typed_pasted_and_shown_text_never_reaches_the_log` (`tests/ui/test_ssh_terminal.py`) |
 | Splits an address into more than one viewer argument | `test_an_address_is_one_argument_never_split_into_more` (`tests/core/tools/test_definitions.py`) |
+| Looks in the current folder to find a viewer: neither an install record with no folder nor Windows' PATH search can point there | `test_an_uninstall_command_without_a_folder_never_means_the_current_one` (`tests/core/tools/test_detect.py`) |
 
 ## Not measured <a id="security-not-measured"></a>
 

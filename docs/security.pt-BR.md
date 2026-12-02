@@ -215,6 +215,7 @@ O CapyPanel não grava nada no registro do PC do administrador, e nada abre junt
 | Passa um endereço ou login SSH que o ssh.exe leria como opção | `test_an_address_ssh_exe_would_misread_is_refused`, `test_a_login_or_port_ssh_exe_would_misread_is_refused` (`tests/core/test_ssh_launch.py`) |
 | Grava no log o que você digita num terminal SSH | `test_typed_pasted_and_shown_text_never_reaches_the_log` (`tests/ui/test_ssh_terminal.py`) |
 | Divide um endereço em mais de um argumento do visualizador | `test_an_address_is_one_argument_never_split_into_more` (`tests/core/tools/test_definitions.py`) |
+| Procura um visualizador na pasta atual: nem um registro de instalação sem pasta nem a busca no PATH do Windows podem apontar para lá | `test_an_uninstall_command_without_a_folder_never_means_the_current_one` (`tests/core/tools/test_detect.py`) |
 
 ## Não medido <a id="security-not-measured"></a>
 
