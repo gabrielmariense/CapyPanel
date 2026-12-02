@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 from capywindow import CapyWindow
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QIcon
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QFrame, QLabel, QMenu, QWidget
 
@@ -21,6 +22,7 @@ from capypanel.ui.hosts_tool.host_state import PendingPower
 from capypanel.ui.list_workspace.details import MENU_GAP, MENU_ICON
 from capypanel.ui.printers_tool.details import PrinterDetailsPanel
 from capypanel.ui.ssh_tool.details import SshDetailsPanel
+from capypanel.ui.themes import engine as themes
 
 ANA = Session("ana", "", "console", "active", None, session_id=1, locked=False)
 BRUNO = Session("bruno", "", "rdp", "disconnected", None, session_id=2)
@@ -174,6 +176,24 @@ def test_the_grid_runs_the_menu_s_commands_on_the_selected_hosts(
     assert isinstance(printers, QMenu)
     printers.actions()[0].trigger()
     assert ran[-1][0] == "spooler"
+
+
+def test_a_greyed_button_s_icon_takes_the_faded_ink_of_its_words(window: CapyWindow) -> None:
+    _select_all(window)
+    buttons = window.hosts.details.buttons
+    share, folder = buttons["quick:c-share"], buttons["quick:user-folder"]
+    assert share.isEnabled() and not folder.isEnabled()
+    faded = themes.faded_ink().name()
+
+    def inks(mode: QIcon.Mode) -> set[str]:
+        image = folder.icon().pixmap(folder.iconSize(), mode).toImage()
+        pixels = (
+            image.pixelColor(x, y) for x in range(image.width()) for y in range(image.height())
+        )
+        return {p.name() for p in pixels if p.alpha() == 255}
+
+    assert faded in inks(QIcon.Mode.Disabled)
+    assert faded not in inks(QIcon.Mode.Normal)
 
 
 def test_buttons_keep_one_host_s_widths_and_its_menus_come_back(window: CapyWindow) -> None:

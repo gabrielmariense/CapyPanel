@@ -30,6 +30,7 @@ from capypanel.ui import keyboard
 from capypanel.ui.icons import tabler_icon
 from capypanel.ui.menus import popup
 from capypanel.ui.rows import gap as row_gap
+from capypanel.ui.themes import engine as themes
 
 LONG_WORD = 24  # longer runs of letters may break anywhere, so they never widen the panel
 MARK = "rgba(255, 196, 0, 0.38)"
@@ -166,7 +167,7 @@ class DetailsPanel(QWidget):
         button.setText(word.replace("&", "&&"))
         button.setToolTip(tip)
         button.setCursor(Qt.CursorShape.PointingHandCursor)
-        button.setIcon(tabler_icon(icon, color, BUTTON_ICON))
+        button.setIcon(tabler_icon(icon, color, BUTTON_ICON, greyed=themes.faded_ink()))
         button.setIconSize(QSize(BUTTON_ICON, BUTTON_ICON))
         if menu is not None:
             button.setMenu(menu)

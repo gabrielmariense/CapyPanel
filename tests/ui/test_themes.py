@@ -673,6 +673,28 @@ def test_enabled_disabled_and_hover_read_apart(theme: themes.Theme) -> None:
     assert ratio(c["accent"], c["border"]) >= 1.5, theme.id
 
 
+def test_greyed_buttons_fade_words_and_edge_the_same_everywhere() -> None:
+    registry = themes.Registry()
+    inks = {"capypanel-dark": "#6e7585", "capypanel-light": "#a0a3a9"}
+    for theme_id, ink in inks.items():
+        tokens = themes._card_tokens(registry.find(theme_id).colors)  # noqa: SLF001
+        assert (tokens["faded"], tokens["faded_edge"]) == (ink, tokens["row_line"]), theme_id
+    native = {scheme: themes._card_tokens(themes.NATIVE_TOKENS[scheme])["faded"]  # noqa: SLF001
+              for scheme in ("dark", "light")}  # fmt: skip
+    assert native == {"dark": "#818181", "light": "#999999"}
+    dark = registry.find("capypanel-dark")
+    edge = themes._card_tokens(dark.colors)["faded_edge"]  # noqa: SLF001
+    sheet = re.sub(r"/[*].*?[*]/", "", themes.stylesheet(dark), flags=re.DOTALL)
+    for selector in (
+        "QPushButton:disabled", "QToolButton#commandButton:disabled",
+        'QPushButton#risky:disabled, QToolButton[risky="true"]:disabled',
+    ):  # fmt: skip
+        rule = _rule(sheet, selector)
+        assert "color: #6e7585" in rule and f"border-color: {edge}" in rule, selector
+    assert "color: #6e7585" in _rule(sheet, "QPushButton:default:disabled")
+    assert "color: %(faded)s" in _rule(themes._NATIVE_QSS, "QPushButton:disabled")  # noqa: SLF001
+
+
 def test_headings_come_in_two_styles() -> None:
     sheets = [themes.stylesheet(themes.Registry().find(i)) for i in ("capypanel-dark", "paper")]
     for sheet in (*sheets, themes._NATIVE_QSS):
