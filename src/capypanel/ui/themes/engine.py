@@ -48,6 +48,7 @@ TOKENS = {
 }  # fmt: skip
 STATUS_KEYS = ("online", "offline", "attention", "stopped", "working")
 INK_KEYS = ("ink_black", "ink_cyan", "ink_magenta", "ink_yellow", "ink_yellow_edge", "ink_other")
+FADED = 0.4  # a greyed button's words and icon: this much text, the rest card
 TEXT_CONTRAST, MARK_CONTRAST = 4.5, 3.0  # WCAG AA: for text; for dots, icons and bars
 NATIVE_TOKENS = {
     "light": {"bg": "#e3e3e3", "card": "#ffffff", "chrome": "#d0d0d0", "border": "#aeaeae",
@@ -329,6 +330,14 @@ def ring_inks() -> tuple[QColor, QColor]:
     return QColor(_current.colors["accent"]), QColor(_current.colors["text"])
 
 
+def faded_ink() -> QColor:
+    if _current.engine == "native":
+        tokens = NATIVE_TOKENS[native_scheme()]
+        return QColor(_mix(QColor(tokens["text"]), QColor(tokens["card"]), FADED))
+    colors = _current.colors
+    return QColor(_mix(QColor(colors["text"]), QColor(colors["card"]), FADED))
+
+
 def menu_mark() -> QColor:
     if _current.engine == "native":
         tokens = NATIVE_TOKENS[native_scheme()]
@@ -345,6 +354,8 @@ def _card_tokens(colors: Mapping[str, str]) -> dict[str, str]:
         "section_edge": _mix(QColor(colors["border"]), bg, 0.3),
         "pages_line": _mix(QColor(colors["border"]), bg, 0.5),
         "row_line": _mix(QColor(colors["border"]), QColor(colors["card"]), 0.5),
+        "faded": _mix(QColor(colors["text"]), QColor(colors["card"]), FADED),
+        "faded_edge": _mix(QColor(colors["border"]), QColor(colors["card"]), 0.5),
     }
 
 
@@ -561,7 +572,7 @@ QToolBar { background: %(bg)s; border: none; border-bottom: 1px solid %(border)s
 QToolBar QToolButton { padding: 3px 9px; border: 1px solid %(border)s; background: %(raised)s;
                        color: %(text2)s; }
 QToolBar QToolButton:hover { background: %(hover)s; color: %(text)s; }
-QToolBar QToolButton:disabled { color: %(text3)s; }
+QToolBar QToolButton:disabled { color: %(faded)s; }
 /* A tool's tab bar: its two scroll arrows as one pair of buttons, and ▾ after them, edged like
    the toolbar's. Qt splits the scroller's width between the two arrows. */
 QTabBar#toolTabs::scroller { width: 56px; }
@@ -603,7 +614,7 @@ QLabel#menuSection { color: %(text3)s; padding: 6px 12px 2px 12px; font-size: 8p
 QLineEdit, QPlainTextEdit, QSpinBox { background: %(card)s; border: 1px solid %(border)s;
                             border-radius: %(r2)spx; padding: 5px 7px;
                             selection-background-color: %(accent)s; }
-QLineEdit:disabled { color: %(text3)s; background: %(raised)s; }
+QLineEdit:disabled, QPlainTextEdit:disabled { color: %(text3)s; background: %(raised)s; }
 /* Styling a spin box drops Fusion's arrows, leaving empty squares: draw our own. */
 QSpinBox::up-button, QSpinBox::down-button { subcontrol-origin: border; width: 20px;
     border: none; border-left: 1px solid %(border)s; background: transparent; }
@@ -654,6 +665,7 @@ QFrame#card { background: %(card)s; border: 1px solid %(border)s; border-radius:
 QFrame#guideCard { background: %(card)s; border: 1px solid %(accent)s; border-radius: %(r)spx; }
 /* Lists inside a card (the groups pane): the card is their only frame. */
 QTreeView#flat { border: none; background: transparent; padding: 0 2px; }
+QListView#severalHosts { border: none; background: transparent; padding: 0; }
 /* The search box above the host table: a small pane, with the panes' corners. */
 QLineEdit#paneSearch { border-radius: %(r)spx; padding: 6px 8px; }
 /* A cell being edited: the fields' usual padding would cut its text off at the row's height. */
@@ -700,16 +712,17 @@ QFrame#resultStrip[hint="true"] { border-left-color: %(accent)s; }
 /* Commands that disturb whoever uses the PC are amber, wherever they show. */
 QPushButton#risky, QToolButton[risky="true"] { color: %(attention)s;
                                                border-color: %(attention)s; }
-QPushButton#risky:disabled, QToolButton[risky="true"]:disabled { color: %(text3)s;
-                                                                border-color: %(border)s; }
+QPushButton#risky:disabled, QToolButton[risky="true"]:disabled { color: %(faded)s;
+                                                                border-color: %(faded_edge)s; }
 QLabel#warningText { color: %(attention)s; }
 /* The Details panel's command buttons: icons in the app's button look. */
 QToolButton#commandButton { background: %(card)s; border: 1px solid %(border)s;
                             border-radius: %(r2)spx; padding: 0; }
 QToolButton#commandButton:hover { background: %(raised)s; }
-QToolButton#commandButton:disabled { background: transparent; }
+QToolButton#commandButton:disabled { background: transparent; color: %(faded)s;
+                                     border-color: %(faded_edge)s; }
 QToolButton#commandButton[risky="true"] { color: %(attention)s; }
-QToolButton#commandButton[risky="true"]:disabled { color: %(text3)s; }
+QToolButton#commandButton[risky="true"]:disabled { color: %(faded)s; }
 QToolButton#commandButton[popupMode="2"] { padding-right: 12px; }
 QToolButton#commandButton::menu-indicator { width: 8px; height: 5px; right: 5px; }
 QToolButton#commandButton[arrow="false"] { padding-right: 0; }
@@ -773,11 +786,12 @@ QSplitter#navSplit::handle { background: transparent; }
 QPushButton { background: %(card)s; border: 1px solid %(border)s; border-radius: %(r2)spx;
               padding: 6px 20px; }
 QPushButton:hover { background: %(raised)s; }
-/* Greyed: faint text on no fill, clearly unlike a button that works. */
-QPushButton:disabled { color: %(text3)s; background: transparent; }
+/* Greyed: words and edge faded toward the card, clearly unlike a button that works. */
+QPushButton:disabled { color: %(faded)s; background: transparent; border-color: %(faded_edge)s; }
 QPushButton:default { background: %(button)s; border-color: %(button)s; color: #ffffff; }
 QPushButton:default:hover { background: %(button_hover)s; }
-QPushButton:default:disabled { background: %(raised)s; border-color: %(border)s; color: %(text3)s; }
+QPushButton:default:disabled { background: %(raised)s; border-color: %(faded_edge)s;
+                               color: %(faded)s; }
 /* Enter presses it, but it isn't the window's main action (Cancel before something risky, a
    lone Close): plain, with the ring that marks where Enter goes. */
 QPushButton#quietDefault:default { background: %(card)s; border-color: %(accent)s;
@@ -908,14 +922,15 @@ QFrame#resultStrip[ended="true"] { border-left-color: %(offline)s; }
 QFrame#resultStrip[hint="true"] { border-left-color: %(accent)s; }
 QPushButton#risky, QToolButton[risky="true"] { color: %(attention)s;
                                                border-color: %(attention)s; }
-QPushButton#risky:disabled, QToolButton[risky="true"]:disabled { color: %(text2)s;
-                                                                border-color: %(border)s; }
+QPushButton#risky:disabled, QToolButton[risky="true"]:disabled { color: %(faded)s;
+                                                                border-color: %(faded_edge)s; }
 QLabel#warningText { color: %(attention)s; }
 QToolButton#commandButton { background: %(card)s; border: 1px solid %(border)s; padding: 0; }
 QToolButton#commandButton:hover { background: %(hover)s; }
-QToolButton#commandButton:disabled { background: transparent; }
+QToolButton#commandButton:disabled { background: transparent; color: %(faded)s;
+                                     border-color: %(faded_edge)s; }
 QToolButton#commandButton[risky="true"] { color: %(attention)s; }
-QToolButton#commandButton[risky="true"]:disabled { color: %(text2)s; }
+QToolButton#commandButton[risky="true"]:disabled { color: %(faded)s; }
 QToolButton#commandButton[popupMode="2"] { padding-right: 12px; }
 QToolButton#commandButton::menu-indicator { width: 8px; height: 5px; right: 5px; }
 QToolButton#commandButton[arrow="false"] { padding-right: 0; }
@@ -959,6 +974,8 @@ QLabel#paneTitle[dropTarget="true"] { color: %(accent_drop)s; background: %(sel)
 QToolBar#main QToolButton { color: %(text2)s; background: %(card)s; border: 1px solid %(border)s;
                             border-radius: 0; padding: 3px 9px; }
 QToolBar#main QToolButton:hover { background: %(hover)s; color: %(text)s; }
+QToolBar#main QToolButton:disabled { color: %(faded)s; }
+QPushButton:disabled { color: %(faded)s; }
 QToolBar#main QToolButton[popupMode="1"] { padding-right: 29px; }
 QToolBar#main QToolButton[popupMode="2"] { padding-right: 24px; }
 QToolBar#main QToolButton::menu-button { border: none; border-left: 1px solid %(border)s;

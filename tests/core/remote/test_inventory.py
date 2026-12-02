@@ -92,11 +92,14 @@ def test_facts_join_the_build_and_its_patch_level(
         "caption": "Microsoft Windows 11 Pro", "release": "25H2", "build": "26200", "patch": 9168,
         "maker": "SAMPLE ", "model": "Desk 3000", "serial": "SAMPLE123", "bios": "1.2.3",
         "memory": 4 * 2**30,
+        "cards": [{"mac": "00:1A:2B:3C:4D:5E", "ips": ["192.0.2.10"], "masks": ["255.255.255.0"],
+                   "gateway": [None]}],
     }  # fmt: skip
     monkeypatch.setattr(inventory.subprocess, "run", FakePowerShell(answer))
     facts = inventory.pc_facts("192.0.2.10")
     assert (facts.windows, facts.release, facts.build) == ("Windows 11 Pro", "25H2", "26200.9168")
     assert facts.maker == "SAMPLE" and facts.memory == 4 * 2**30
+    assert (facts.mac, facts.net) == ("00:1A:2B:3C:4D:5E", "192.0.2.0/24")
 
 
 @pytest.mark.parametrize(

@@ -2,7 +2,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from PySide6.QtCore import QLocale, QPoint, QSize, Qt, Signal
+import shiboken6
+from PySide6.QtCore import QLocale, QPoint, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPalette
 from PySide6.QtWidgets import (
     QFrame,
@@ -19,23 +20,37 @@ from PySide6.QtWidgets import (
 from capypanel.core import i18n
 from capypanel.core.hosts import commands as host_commands
 from capypanel.core.hosts.model import Host
+from capypanel.core.hosts.several import OPEN_TOOLS, on_several
 from capypanel.core.i18n import _, ngettext
 from capypanel.core.remote.access import Reason, RemoteError, code_text
 from capypanel.core.remote.inventory import PowerShellBlocked
 from capypanel.core.remote.sessions import Session
 from capypanel.core.remote.status import Status
 from capypanel.ui import checks as check_texts
+from capypanel.ui.at_once import AT_ONCE
 from capypanel.ui.hosts_tool import quick
-from capypanel.ui.hosts_tool.host_state import Facts, PendingPower
+from capypanel.ui.hosts_tool.host_state import Facts, PendingPower, Woken
+from capypanel.ui.hosts_tool.several_details import (
+    HostsView,
+    SeveralDetails,
+    checked_line,
+    counts_html,
+    groups_line,
+    logged_on_lines,
+    pending_line,
+)
 from capypanel.ui.icons import dot_icon, tabler_icon
-from capypanel.ui.list_workspace.details import GAP, DetailsPanel
+from capypanel.ui.list_workspace.details import GAP, MENU_GAP, MENU_ICON, DetailsPanel
 from capypanel.ui.notes import Elided, escape
+from capypanel.ui.rows import gap as row_gap
 from capypanel.ui.themes import engine as themes
 
 NOBODY_FOR = timedelta(minutes=10)
 ICON = 18
 PICKER_HEIGHT = 28
 GB = 1024**3
+SEVERAL = "several"
+MENU_ROOM = 2  # the chevron draws inside its icon's box, so a pixel a side is enough
 
 
 @dataclass(frozen=True)
@@ -47,6 +62,8 @@ class HostDetails:
     users: tuple[Sequence[Session] | None, RemoteError | None, datetime] | None = None
     facts: Facts | None = None
     pending: PendingPower | None = None
+    woken: Woken | None = None
+    mac: str = ""
     commands_as: tuple[str, bool, str] = ("", False, "")
     profile_user: str = ""
     quick: tuple[str, ...] = host_commands.QUICK
@@ -55,6 +72,7 @@ class HostDetails:
 
 class HostDetailsPanel(DetailsPanel):
     command_clicked = Signal(str)
+    several_clicked = Signal(str)
     commands_requested = Signal()
     session_menu_requested = Signal(object, QPoint)
     read_facts = Signal()
@@ -66,10 +84,16 @@ class HostDetailsPanel(DetailsPanel):
         self.account_menu = QMenu(self)
         self.users_menu = QMenu(self)
         self.power_menu = QMenu(self)
+        self.commands_menu = QMenu(self)
         self.buttons: dict[str, QToolButton] = {}
+        self.hosts_list: HostsView | None = None
 
     def show_host(
-        self, details: HostDetails | None, selected: int, summary: str = "", needle: str = ""
+        self,
+        details: HostDetails | SeveralDetails | None,
+        selected: int,
+        summary: str = "",
+        needle: str = "",
     ) -> None:
         self.show_item(details, selected, summary, needle)
 
@@ -80,9 +104,17 @@ class HostDetailsPanel(DetailsPanel):
         return _("Select a host to see its details.")
 
     def item_id(self, shown: object) -> str:
+        if isinstance(shown, SeveralDetails):
+            return SEVERAL
         return shown.host.id if isinstance(shown, HostDetails) else ""
 
     def build_page(self, layout: QVBoxLayout, shown: object, needle: str) -> None:
+        old = self.hosts_list
+        kept = old.verticalScrollBar().value() if old and shiboken6.isValid(old) else 0
+        self.hosts_list = None
+        if isinstance(shown, SeveralDetails):
+            self._several_page(layout, shown, kept)
+            return
         assert isinstance(shown, HostDetails)
         self.heading(layout, shown.host.name, shown.status)
         layout.addSpacing(6)
@@ -90,6 +122,9 @@ class HostDetailsPanel(DetailsPanel):
         if shown.pending is not None and shown.pending.at > datetime.now(UTC):
             layout.addSpacing(8)
             layout.addWidget(self._pending_strip(shown.pending))
+        elif shown.woken is not None:
+            layout.addSpacing(8)
+            layout.addWidget(self._woken_strip(shown.woken))
 
         host, hidden = shown.host, shown.hidden
         said = shown.status is not None and shown.status[0] is not Status.ONLINE
@@ -98,7 +133,7 @@ class HostDetailsPanel(DetailsPanel):
         if "users" not in hidden:
             self.users(layout, shown.users, said=said)
         if "facts" not in hidden:
-            self.facts(layout, shown.facts, said=said)
+            self.facts(layout, shown.facts, said=said, mac=shown.mac)
         if "tags" not in hidden:
             self.section(layout, _("Tags"))
             layout.addWidget(self.chips(host.tags) if host.tags else self.muted("—"))
@@ -107,6 +142,100 @@ class HostDetailsPanel(DetailsPanel):
             layout.addWidget(self.notes(host.notes, needle) if host.notes else self.muted("—"))
         self.hidden_line(layout, len(hidden))
 
+    def _several_page(self, layout: QVBoxLayout, shown: SeveralDetails, kept: int) -> None:
+        title = QLabel(self.selected_text(len(shown.rows)))
+        title.setObjectName("severalTitle")
+        title.setWordWrap(True)
+        font = QFont(title.font())
+        font.setBold(True)
+        font.setPointSizeF(font.pointSizeF() * 1.25)
+        title.setFont(font)
+        layout.addWidget(title)
+        if shown.groups:
+            layout.addWidget(self.muted(groups_line(shown.groups)))
+        age = self.muted(checked_line(shown.rows))
+        age.setToolTip(_("From each host's last Refresh. A command's window reads them again "
+                         "before anything runs."))  # fmt: skip
+        layout.addWidget(age)
+        layout.addSpacing(6)
+        layout.addWidget(self._several_grid(shown))
+
+        self.section(layout, _("Status"))
+        muted = self.palette().color(QPalette.ColorRole.PlaceholderText)
+        counts = QLabel(counts_html(shown.rows, muted))
+        counts.setObjectName("severalCounts")
+        counts.setTextFormat(Qt.TextFormat.RichText)
+        counts.setWordWrap(True)
+        layout.addWidget(counts)
+        if pending := pending_line(shown.rows):
+            line = QLabel(pending)
+            line.setObjectName("severalPending")
+            line.setWordWrap(True)
+            line.setStyleSheet(f"color: {themes.status_color('attention')};")
+            layout.addWidget(line)
+
+        self.section(layout, _("Logged on"))
+        for text in logged_on_lines(shown.rows):
+            layout.addWidget(self.muted(text))
+
+        self.section(layout, _("Hosts"))
+        layout.addSpacing(4)
+        self.hosts_list = hosts = HostsView(shown.rows)
+        layout.addWidget(hosts, 1000)
+        if kept:
+            QTimer.singleShot(0, hosts, lambda: hosts.verticalScrollBar().setValue(kept))
+
+    def _several_grid(self, shown: SeveralDetails) -> QWidget:
+        widget = QWidget()
+        column = QVBoxLayout(widget)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(GAP + 4)
+        self.buttons = {}
+        text = self.palette().color(QPalette.ColorRole.Text)
+        amber = QColor(themes.status_color("attention"))
+        fixed = quick.fixed_labels()
+        width, n = self._button_width(), len(shown.rows)
+
+        every = _("Re&fresh {n} hosts").format(n=n).replace("&", "")
+        refresh = self.word_button("refresh", text, fixed["refresh"], every)
+        refresh.clicked.connect(lambda: self.several_clicked.emit("refresh"))
+        refresh.setEnabled(shown.reachable and not shown.refreshing)
+        commands = self.word_button("bolt", text, fixed["commands"],
+                                    _("Every command that runs on several hosts"),
+                                    menu=self.commands_menu)  # fmt: skip
+        users = self.word_button("user-x", amber, fixed["users"],
+                                 _("Log off everyone on {n} hosts…").format(n=n).rstrip("…"),
+                                 risky=True, menu=self.users_menu)  # fmt: skip
+        power = self.word_button("power", amber, fixed["power"], _("Restart or shut down"),
+                                 risky=True, menu=self.power_menu)  # fmt: skip
+        for button in (commands, users, power):
+            button.setEnabled(shown.reachable)
+        self.buttons.update(refresh=refresh, commands=commands, users=users, power=power)
+        column.addLayout(self.button_rows([refresh, commands, users, power], width))
+
+        picked: list[QToolButton] = []
+        for command_id in shown.quick:
+            command = host_commands.command(command_id)
+            name = quick.command_name(command).rstrip("…")
+            color = amber if command.risky else text
+            button = self.word_button(command.icon, color, quick.short_label(command_id), name,
+                                      risky=command.risky)  # fmt: skip
+            if on_several(command_id):
+                button.setEnabled(shown.reachable)
+                button.clicked.connect(lambda _c=False, c=command_id: self.several_clicked.emit(c))
+                if command_id in OPEN_TOOLS:
+                    each = _("Opens a window on each host, the first {n}.").format(n=AT_ONCE)
+                    button.setToolTip(f"{name}\n{each}")
+            else:
+                button.setEnabled(False)
+                one = _("One host at a time: select just one to use it.")
+                button.setToolTip(f"{name}\n{one}")
+            self.buttons[f"quick:{command_id}"] = button
+            picked.append(button)
+        if picked:
+            column.addLayout(self.button_rows(picked, width))
+        return widget
+
     def _connection(self, layout: QVBoxLayout, shown: HostDetails) -> None:
         self.section(layout, _("Connection"))
         host = shown.host
@@ -114,7 +243,7 @@ class HostDetailsPanel(DetailsPanel):
         self.account_button = self._account_picker(*shown.commands_as)
         grid = QGridLayout()
         grid.setHorizontalSpacing(12)
-        grid.setVerticalSpacing(6)
+        grid.setVerticalSpacing(row_gap(6))
         grid.setColumnStretch(1, 1)
         rows: tuple[tuple[str, QWidget], ...] = (
             (_("Address"), self.value("address", host.address) if host.address
@@ -139,7 +268,7 @@ class HostDetailsPanel(DetailsPanel):
         text = self.palette().color(QPalette.ColorRole.Text)
         amber = QColor(themes.status_color("attention"))
         reachable = bool(details.host.connect_address)
-        fixed, short = quick.fixed_labels(), quick.short_labels()
+        fixed = quick.fixed_labels()
         width = self._button_width()
 
         refresh = self.word_button("refresh", text, fixed["refresh"],
@@ -166,7 +295,7 @@ class HostDetailsPanel(DetailsPanel):
         picked: list[QToolButton] = []
         for command_id in details.quick:
             command = host_commands.command(command_id)
-            name = _(command.name)
+            name = quick.command_name(command)
             enabled = reachable
             if command.needs_user and nobody:
                 name = _("{command} (nobody signed in)").format(command=name.rstrip("…"))
@@ -174,7 +303,7 @@ class HostDetailsPanel(DetailsPanel):
             elif command_id == "user-folder" and who:
                 name = _("{command} ({user})").format(command=name, user=who)
             color = amber if command.risky else text
-            button = self.word_button(command.icon, color, short[command_id],
+            button = self.word_button(command.icon, color, quick.short_label(command_id),
                                       name.rstrip("…"), risky=command.risky)  # fmt: skip
             button.setEnabled(enabled)
             button.clicked.connect(lambda _c=False, c=command_id: self.command_clicked.emit(c))
@@ -186,9 +315,11 @@ class HostDetailsPanel(DetailsPanel):
 
     def _button_width(self) -> int:
         fixed = quick.fixed_labels()
-        menus = ("users", "power")
+        menus = ("commands", "users", "power")
         words = [word for key, word in fixed.items() if key not in menus]
-        return self.grid_width([*words, *quick.short_labels().values()], [fixed[k] for k in menus])
+        advance = self.fontMetrics().horizontalAdvance
+        menu = max(advance(fixed[key]) for key in menus) + MENU_GAP + MENU_ICON + MENU_ROOM
+        return max(self.grid_width([*words, *quick.words()]), menu)
 
     def minimum_width(self) -> int:
         return self.grid_minimum(self._button_width())
@@ -216,6 +347,23 @@ class HostDetailsPanel(DetailsPanel):
         grid.addWidget(heading, 0, 1)
         grid.addWidget(about, 1, 1)
         grid.addWidget(cancel, 2, 1, Qt.AlignmentFlag.AlignRight)
+        grid.setColumnStretch(1, 1)
+        return strip
+
+    def _woken_strip(self, woken: Woken) -> QFrame:
+        strip = QFrame()
+        strip.setObjectName("attentionStrip")
+        grid = QGridLayout(strip)
+        grid.setContentsMargins(10, 6, 6, 6)
+        icon = QLabel()
+        amber = QColor(themes.status_color("attention"))
+        icon.setPixmap(tabler_icon("sunrise", amber, 16).pixmap(16, 16))
+        heading = _("Wake sent {when}").format(when=check_texts.clock_text(woken.at))
+        about = QLabel(_("Sent doesn't mean it's on: CapyPanel says when the PC answers."))
+        about.setWordWrap(True)
+        grid.addWidget(icon, 0, 0, Qt.AlignmentFlag.AlignTop)
+        grid.addWidget(QLabel(f"<b>{escape(heading)}</b>"), 0, 1)
+        grid.addWidget(about, 1, 1)
         grid.setColumnStretch(1, 1)
         return strip
 
@@ -347,31 +495,48 @@ class HostDetailsPanel(DetailsPanel):
         *,
         button: bool = True,
         said: bool = False,
+        mac: str = "",
     ) -> None:
+        other_mac = "" if facts is not None and facts.pc is not None and facts.pc.mac else mac
         if facts is None:
             self.section(layout, _("PC facts"))
             layout.addWidget(self.muted(_("Not read yet")))
         else:
-            when = check_texts.clock_text(facts.when)
+            when = check_texts.clock_text(facts.read)
             heading = (
                 _("PC facts · reading…") if facts.reading
                 else _("PC facts · {when}").format(when=when)
             )  # fmt: skip
             self.section(layout, heading)
-            quick_pending = facts.space is None and facts.quick_error is None
-            pc_pending = facts.pc is None and facts.pc_error is None
+            quick_pending = facts.quick_reading and not facts.quick_kept
+            pc_pending = facts.pc_reading and facts.pc is None
+            quick_error = None if facts.quick_kept else facts.quick_error
+            pc_error = None if facts.pc is not None else facts.pc_error
             rows: list[tuple[str, str, str | None, BaseException | None, bool]] = [
                 ("restarted", _("Last restart"), restart_text(facts.restarted),
-                 facts.quick_error, quick_pending),
-                ("space", _("Free on C:"), space_text(facts), facts.quick_error, quick_pending),
-                ("windows", _("Windows"), windows_text(facts), facts.pc_error, pc_pending),
-                ("model", _("Model"), model_text(facts), facts.pc_error, pc_pending),
-                ("serial", _("Serial"), facts.pc.serial if facts.pc else None, facts.pc_error,
+                 quick_error, quick_pending),
+                ("space", _("Free on C:"), space_text(facts), quick_error, quick_pending),
+                ("windows", _("Windows"), windows_text(facts), pc_error, pc_pending),
+                ("model", _("Model"), model_text(facts), pc_error, pc_pending),
+                ("serial", _("Serial"), facts.pc.serial if facts.pc else None, pc_error,
                  pc_pending),
-                ("memory", _("Memory"), memory_text(facts), facts.pc_error, pc_pending),
-                ("bios", _("BIOS"), facts.pc.bios if facts.pc else None, facts.pc_error,
-                 pc_pending),
+                ("memory", _("Memory"), memory_text(facts), pc_error, pc_pending),
+                ("bios", _("BIOS"), facts.pc.bios if facts.pc else None, pc_error, pc_pending),
             ]  # fmt: skip
+            if not other_mac:
+                rows.append(("mac", _("MAC address"), facts.pc.mac if facts.pc else None,
+                             pc_error, pc_pending))  # fmt: skip
+            failed = [
+                e for e, kept in ((facts.quick_error, facts.quick_kept),
+                                  (facts.pc_error, facts.pc is not None))
+                if e is not None and kept and not (said and _unreached(e))
+            ]  # fmt: skip
+            told = list(dict.fromkeys(facts_error_text(e) for e in failed))
+            for why in told:
+                layout.addWidget(self._warning("facts_error", why))
+            if told:
+                shown = _("Showing what was read {when}.").format(when=when)
+                layout.addWidget(self._indented(self.muted(shown)))
             unread = facts.pc.unread if facts.pc is not None else {}
             errors = [error or unread.get(key) for key, _l, _v, error, _p in rows]
             whys = {facts_error_text(e) for e in errors if e is not None}
@@ -387,12 +552,15 @@ class HostDetailsPanel(DetailsPanel):
                 layout.addWidget(self.muted(label))
                 if pending:
                     layout.addWidget(self._indented(self.muted(_("Reading…"))))
-                elif error is not None:
+                elif error is not None and facts_error_text(error) not in told:
                     layout.addWidget(self._warning(f"{key}_error", facts_error_text(error)))
                 elif value:
                     layout.addWidget(self.value(key, value))
                 else:
                     layout.addWidget(self._indented(self.muted("—")))
+        if other_mac:
+            layout.addWidget(self.muted(_("MAC address")))
+            layout.addWidget(self.value("mac", other_mac))
         if not button:
             return
         again = QPushButton(_("Read again") if facts is not None else _("Read"))
@@ -435,12 +603,7 @@ def _folder_user(details: HostDetails) -> str:
 
 
 def restart_text(when: datetime | None) -> str | None:
-    if when is None:
-        return None
-    local = check_texts.local(when)
-    if local.date() == datetime.now().astimezone().date():
-        return _("Today {time}").format(time=check_texts.clock_text(when))
-    return check_texts.when_text(when)
+    return check_texts.clock_text(when) if when is not None else None
 
 
 def gigabytes(size: int) -> str:

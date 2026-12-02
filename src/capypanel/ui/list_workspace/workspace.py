@@ -55,6 +55,7 @@ from capypanel.ui.main_window.tool import Shell, Tool
 from capypanel.ui.main_window.toolbar import ToolBar
 from capypanel.ui.menus import StayOpenMenu, popup
 from capypanel.ui.new_list import ask_new_list
+from capypanel.ui.rows import switch as row_switch
 from capypanel.ui.shortcuts import KeyCommand, portable
 
 log = logging.getLogger(__name__)
@@ -165,6 +166,7 @@ class ListWorkspace(Tool):
         QShortcut(QKeySequence(Qt.Key.Key_Escape), self, self._end_search)
         self.nav.groups.customContextMenuRequested.connect(self._group_menu)
         self.nav.groups.rearranged.connect(self._groups_dragged)
+        self.nav.groups.closed_changed.connect(self._remember_closed)
         self.nav.groups.hosts_dropped.connect(self.move_items)
         self.nav.everything.hosts_dropped.connect(self.move_items)
         self.nav.groups_heading.group_dropped.connect(lambda g: self.move_group(g, None))
@@ -172,6 +174,8 @@ class ListWorkspace(Tool):
         self.table.itemSelectionChanged.connect(self._selection_changed)
         self.table.customContextMenuRequested.connect(self._item_menu)
         self.table.columns_changed.connect(self._save_columns)
+        self.table.room_changed.connect(self._items_least)
+        row_switch().changed.connect(self._selection_changed)
         self.table.columns_changed.connect(self._columns_shown)
         self.table.itemDoubleClicked.connect(lambda *_args: self.activate_selected())
 
@@ -253,6 +257,9 @@ class ListWorkspace(Tool):
     def list_switched(self) -> None:
         pass
 
+    def list_opened(self, doc: OpenList | None) -> None:
+        pass
+
     def list_to_front(self) -> None:
         pass
 
@@ -286,6 +293,8 @@ class ListWorkspace(Tool):
         self.nav.set_tags_visible(a.show_tags.isChecked())
         self.nav.restore_split(self.prefs.get("nav_splitter"))
         self.table.set_widths(self.prefs.get("column_widths"))
+        self.table.set_order(self.prefs.get("column_order"))
+        self.table.set_ticked_columns(self.prefs.get("shown_columns"))
         self.table.set_hidden_columns(self.prefs.get("hidden_columns"))
         self._columns_shown()
         self.nav.setVisible(a.show_groups.isChecked())
@@ -351,6 +360,12 @@ class ListWorkspace(Tool):
         ):
             pane.setMinimumWidth(round(width * self._scale()))
         self.details.setMinimumWidth(max(self.details.minimumWidth(), self.details.minimum_width()))
+        self._items_least()
+
+    def _items_least(self) -> None:
+        least = max(round(self.PANES_MINIMUM[1] * self._scale()), self.table.least_room())
+        if self.items_pane.minimumWidth() != least:
+            self.items_pane.setMinimumWidth(least)
 
     def _default_pane_sizes(self, total: int) -> None:
         groups, details = (round(w * self._scale()) for w in self.PANES_DEFAULT)
@@ -391,6 +406,9 @@ class ListWorkspace(Tool):
 
     def _save_columns(self) -> None:
         self.prefs["hidden_columns"] = self.table.hidden_columns()
+        self.prefs["column_order"] = self.table.order()
+        if self.table.OFF:
+            self.prefs["shown_columns"] = self.table.ticked_columns()
         self._save_prefs()
 
     def _make_lists_folders(self) -> None:
@@ -615,6 +633,8 @@ class ListWorkspace(Tool):
             self.list_switched()
             self._clear_search()
         self._doc = doc
+        if switched:
+            self.list_opened(doc)
         return switched
 
     def _use(self, doc: OpenList) -> None:
@@ -655,6 +675,15 @@ class ListWorkspace(Tool):
         view = locations.list_view(self.prefs, self._doc.path)
         last = (shown.kind, shown.value or "")
         locations.set_list_view(self.prefs, self._doc.path, replace(view, last=last))
+
+    def _remember_closed(self) -> None:
+        if self._doc is None:
+            return
+        view = locations.list_view(self.prefs, self._doc.path)
+        closed = tuple(self.nav.groups.closed_ids())
+        if closed != view.closed:
+            locations.set_list_view(self.prefs, self._doc.path, replace(view, closed=closed))
+            self._save_prefs()
 
     def start_view(self) -> tuple[str, str] | None:
         if self._doc is None:
@@ -973,7 +1002,9 @@ class ListWorkspace(Tool):
         self.refresh()
 
     def refresh(self) -> None:
-        self.nav.show_list(self._doc.hosts if self._doc else None)
+        doc = self._doc
+        closed = locations.list_view(self.prefs, doc.path).closed if doc else None
+        self.nav.show_list(doc.hosts if doc else None, closed)
         editable = self._writable() is not None
         self.nav.groups.set_editable(editable)
         self.table.set_editable(editable)
@@ -1202,7 +1233,10 @@ class ListWorkspace(Tool):
     def add_copy_menu(self, menu: QMenu) -> None:
         copy = menu.addMenu(_("Co&py"))
         rows = sorted(self.table.selectedItems(), key=self.table.indexOfTopLevelItem)
-        for column, key in enumerate(self.table.COLUMNS):
+        header = self.table.header()
+        for visual in range(header.count()):
+            column = header.logicalIndex(visual)
+            key = self.table.COLUMNS[column]
             if self.table.isColumnHidden(column):
                 continue
             if (action := self.copy_action(key)) is not None:

@@ -5,7 +5,6 @@ from PySide6.QtGui import QColor, QIcon, QPainter, QPalette, QPen, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QStyle,
-    QStyledItemDelegate,
     QStyleOptionViewItem,
     QTreeWidgetItem,
 )
@@ -28,6 +27,7 @@ from capypanel.ui.printers_tool.status import (
     supply_edge,
     toner_words,
 )
+from capypanel.ui.rows import RowDelegate
 
 ROLE_QUIET = Qt.ItemDataRole.UserRole + 2
 ROLE_WARN = Qt.ItemDataRole.UserRole + 3
@@ -44,6 +44,8 @@ class PrinterTable(ItemTable):
     HIDDEN = ("brand", "serial", "asset_tag")
     SEARCHED = frozenset({0, ADDRESS, STATUS, BRAND, MODEL, SERIAL, ASSET_TAG, TAGS})
     ICONS = frozenset({STATUS})
+    FIXED = frozenset({"status"})
+    GIVES_WAY = (ADDRESS, STATUS)
 
     def __init__(self) -> None:
         self._cells: Callable[[str], tuple[Cell, Cell]] = lambda _id: (_EMPTY, _EMPTY)
@@ -144,7 +146,7 @@ def model_text(brand: str, model: str) -> str:
     return f"{brand} {model}".strip()
 
 
-class TonerBar(QStyledItemDelegate):
+class TonerBar(RowDelegate):
     def __init__(self, table: PrinterTable) -> None:
         super().__init__(table)
         self._table = table

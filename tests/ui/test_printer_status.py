@@ -22,6 +22,7 @@ from capypanel.ui.groups import ROLE_ID
 from capypanel.ui.printers_tool import refresh, status
 from capypanel.ui.printers_tool import settings as settings_module
 from capypanel.ui.printers_tool.attention import notice_text
+from capypanel.ui.printers_tool.dialog import PrinterDialog
 from capypanel.ui.printers_tool.settings import (
     AUTO_REFRESH,
     BARS,
@@ -269,6 +270,100 @@ def test_use_this_copies_the_printer_s_value_into_the_list(printers: PrintersToo
     printers.use_value(lab.id, "serial", "sample0099")
     after = printers.document.hosts.host(lab.id)  # type: ignore[union-attr]
     assert after is not None and info_of(after).serial == "SAMPLE0099"
+
+
+def _refresh(printers: PrintersTool, monkeypatch: pytest.MonkeyPatch, objects: Objects) -> None:
+    with running(objects) as agent:
+        monkeypatch.setattr(reading, "read", partial(reading.read, port=agent.port, timeout=0.2))
+        printers.commands.refresh_shown.trigger()
+        _wait(printers)
+
+
+def _lab_info(printers: PrintersTool) -> PrinterInfo:
+    doc = printers.document
+    assert doc is not None
+    return info_of(next(h for h in doc.hosts.hosts if h.name == "3F-LAB-01"))
+
+
+def test_refresh_fills_the_printer_s_empty_fields_and_keeps_them_current_after_a_swap(
+    printers: PrintersTool, lab: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _refresh(printers, monkeypatch, COLOUR)
+    lab_id = next(h.id for h in printers.document.hosts.hosts if h.name == "3F-LAB-01")  # type: ignore[union-attr]
+    first = printers._checked[lab_id].reading
+    assert first is not None and first.model
+    info = _lab_info(printers)
+    assert (info.brand, info.model, info.serial) == ("HP", first.model, "SAMPLE0001")
+    assert info.from_printer == {"model"}
+    assert info_of(next(h for h in listfile.load(lab, "printers").hosts.hosts
+                        if h.id == lab_id)).model == first.model  # fmt: skip
+
+    swapped = {**COLOUR, f"{reading.HR_DEVICE_DESCR}.1": b"HP LaserJet SAMPLE-M501",
+               f"{reading.SERIAL_NUMBER}.1": b"SAMPLE0123"}  # fmt: skip
+    _refresh(printers, monkeypatch, swapped)
+    second = printers._checked[lab_id].reading
+    assert second is not None and second.model != first.model
+    info = _lab_info(printers)
+    assert (info.model, info.serial) == (second.model, "SAMPLE0001")
+
+
+def test_use_this_makes_the_field_follow_the_printer_and_typing_it_ends_that(
+    printers: PrintersTool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    doc = printers.document
+    assert doc is not None
+    lab = next(h for h in doc.hosts.hosts if h.name == "3F-LAB-01")
+    printers.use_value(lab.id, "serial", "sample0099")
+    assert _lab_info(printers).from_printer == {"serial"}
+    _refresh(printers, monkeypatch, {**COLOUR, f"{reading.SERIAL_NUMBER}.1": b"SAMPLE0123"})
+    assert _lab_info(printers).serial == "SAMPLE0123"
+
+    edited = next(h for h in printers.document.hosts.hosts if h.id == lab.id)  # type: ignore[union-attr]
+    dialog = PrinterDialog(None, printers.document.hosts, edited)  # type: ignore[union-attr]
+    assert dialog.values().info.from_printer == {"model", "serial"}
+    dialog.serial.setText("SAMPLE-TYPED")
+    assert dialog.values().info.from_printer == {"model"}
+    dialog.deleteLater()
+
+
+def test_a_list_that_can_t_be_written_isn_t_changed_by_refresh(
+    printers: PrintersTool, lab: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    before = lab.read_bytes()
+    printers.document.read_only = True  # type: ignore[union-attr]
+    _refresh(printers, monkeypatch, COLOUR)
+    assert lab.read_bytes() == before
+    assert _lab_info(printers).from_printer == frozenset()
+
+
+def test_a_list_another_pc_saved_meanwhile_is_read_again_and_keeps_its_change(
+    printers: PrintersTool, lab: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    theirs = listfile.load(lab, "printers")
+    no_answer = next(h for h in theirs.hosts.hosts if h.name == "NO-ANSWER")
+    listfile.save(lab, theirs.hosts.update_host(replace(no_answer, notes="moved to 2F")),
+                  expected=theirs.stamp, kind="printers")  # fmt: skip
+    _refresh(printers, monkeypatch, COLOUR)
+    saved = {h.name: h for h in listfile.load(lab, "printers").hosts.hosts}
+    assert saved["NO-ANSWER"].notes == "moved to 2F"
+    assert info_of(saved["3F-LAB-01"]).from_printer == {"model"}
+    assert _lab_info(printers).from_printer == {"model"}
+    assert printers.commands.refresh_shown.isEnabled()
+
+
+def test_a_save_that_fails_leaves_the_list_and_refresh_ready_again(
+    printers: PrintersTool, lab: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    before = lab.read_bytes()
+
+    def refused(*_args: object, **_kwargs: object) -> None:
+        raise PermissionError("SAMPLE refused")
+
+    monkeypatch.setattr(listfile, "save", refused)
+    _refresh(printers, monkeypatch, COLOUR)
+    assert lab.read_bytes() == before
+    assert _lab_info(printers).from_printer == frozenset()
+    assert printers.commands.refresh_shown.isEnabled()
 
 
 def test_the_printers_guide_points_at_the_real_controls(

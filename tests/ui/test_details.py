@@ -8,8 +8,10 @@ from PySide6.QtWidgets import QApplication, QLabel, QToolButton
 
 from capypanel.core.hosts.model import Host, HostList
 from capypanel.core.remote.access import Reason, RemoteError
+from capypanel.core.remote.inventory import PcFacts
 from capypanel.core.remote.sessions import Session
 from capypanel.core.remote.status import Status
+from capypanel.ui import checks as check_texts
 from capypanel.ui.hosts_tool.details import HostDetails, HostDetailsPanel
 from capypanel.ui.hosts_tool.host_state import Facts
 from capypanel.ui.list_workspace.details import breakable, marked
@@ -130,7 +132,7 @@ def test_the_same_item_drawn_again_keeps_its_scroll_position(qapp: QApplication)
 def test_a_pc_that_did_not_answer_says_so_once(qapp: QApplication) -> None:
     now = datetime.now()
     gone = RemoteError(Reason.UNREACHABLE)
-    facts = Facts(now, reading=False, quick_error=gone, pc_error=gone)
+    facts = Facts(now, "", False, False, quick_error=gone, pc_error=gone)
     why = "Not reached: the PC didn't answer"
     pane = HostDetailsPanel()
     pane.show_host(replace(_details(users=(None, gone, now)), facts=facts), 1)
@@ -142,11 +144,61 @@ def test_a_pc_that_did_not_answer_says_so_once(qapp: QApplication) -> None:
     assert any(t.startswith("Offline · checked ") for t in texts)
     assert why not in texts and "Unreachable" not in texts
     assert texts.count("—") == 4
-    half = Facts(now, reading=False, restarted=now, pc_error=TimeoutError())
+    half = Facts(now, "", False, False, restarted=now, pc_error=TimeoutError())
     pane.show_host(replace(_details(status=(Status.ONLINE, now)), facts=half), 1)
     texts = _texts(pane)
     assert "Last restart" in texts and "Model" in texts
-    assert texts.count("Couldn't read: it took too long to answer") == 5
+    assert texts.count("Couldn't read: it took too long to answer") == 6
+
+
+def test_kept_facts_stay_on_screen_through_a_new_read_and_a_failed_one(qapp: QApplication) -> None:
+    now = datetime.now()
+    read = now - timedelta(days=3)
+    gone = RemoteError(Reason.UNREACHABLE)
+    why = "Not reached: the PC didn't answer"
+    pc = PcFacts("Windows 11 Pro", "25H2", "26200.1", "SAMPLE", "Desk 3000", "SAMPLE7Q2X", "", 1)
+    kept = Facts(now, "", False, False, pc=pc, pc_at=read)
+    pane = HostDetailsPanel()
+    pane.show_host(replace(_details(), facts=kept), 1)
+    texts = _texts(pane)
+    assert "SAMPLE7Q2X" in texts and "Reading…" not in texts and texts.count("—") == 6
+    assert not any(t == "PC facts · reading…" for t in texts)
+    pane.show_host(replace(_details(), facts=replace(kept, quick_reading=True, pc_reading=True)), 1)
+    texts = _texts(pane)
+    assert "PC facts · reading…" in texts and "SAMPLE7Q2X" in texts
+    assert texts.count("Reading…") == 2
+    failed = replace(kept, quick_error=gone, pc_error=gone)
+    pane.show_host(replace(_details(status=(Status.ONLINE, now)), facts=failed), 1)
+    texts = _texts(pane)
+    assert "SAMPLE7Q2X" in texts and texts.count(why) == 1 and texts.count("—") == 6
+    assert pane.shown_value("facts_error") == why
+    offline = _details(status=(Status.OFFLINE, now), users=(None, gone, now))
+    pane.show_host(replace(offline, facts=replace(kept, pc_error=gone)), 1)
+    texts = _texts(pane)
+    assert "SAMPLE7Q2X" in texts and why not in texts
+    pane.close()
+
+
+def test_kept_facts_under_a_failed_read_say_when_they_were_read(qapp: QApplication) -> None:
+    now = datetime.now()
+    read = now - timedelta(days=1)
+    gone = RemoteError(Reason.UNREACHABLE)
+    why = "Not reached: the PC didn't answer"
+    pc = PcFacts("Windows 11 Pro", "25H2", "26200.1", "SAMPLE", "Desk 3000", "SAMPLE7Q2X", "", 1)
+    kept = Facts(now, "", False, False, pc=pc, pc_at=read)
+    shown = f"Showing what was read {check_texts.clock_text(read)}."
+    online = _details(status=(Status.ONLINE, now))
+    pane = HostDetailsPanel()
+    pane.show_host(replace(online, facts=kept), 1)
+    assert shown not in _texts(pane)
+    failed = replace(kept, pc_error=gone)
+    pane.show_host(replace(online, facts=failed), 1)
+    texts = _texts(pane)
+    assert texts.index(shown) == texts.index(why) + 1
+    offline = _details(status=(Status.OFFLINE, now), users=(None, gone, now))
+    pane.show_host(replace(offline, facts=failed), 1)
+    assert shown not in _texts(pane)
+    pane.close()
 
 
 def _apart(one: QColor, other: QColor) -> int:

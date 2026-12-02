@@ -58,6 +58,19 @@ def no_facts_on_their_own(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
+def no_facts_from_the_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A Refresh reads two facts of each PC: here they never answer unless a test stands in."""
+    from capypanel.core.remote import inventory
+    from capypanel.core.remote.access import Reason, RemoteError
+
+    def unreached(*_args: object) -> None:
+        raise RemoteError(Reason.UNREACHABLE)
+
+    for read in ("disk_space", "last_restart", "pc_facts"):
+        monkeypatch.setattr(inventory, read, unreached)
+
+
+@pytest.fixture(autouse=True)
 def no_browser(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """Web links land here, never in the browser: a stray F1 would open the real website."""
     from capypanel.ui import about

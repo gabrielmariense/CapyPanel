@@ -98,7 +98,7 @@ def test_settings_has_the_app_s_pages_then_each_tool_s(window: CapyWindow) -> No
 
     assert titles(dialog.general) == ["Appearance", "Startup and closing", "Updates"]
     hosts = dialog.group(HostsSettings)
-    assert titles(hosts.general) == ["Host lists", "Refresh", "Details panel"]
+    assert titles(hosts.general) == ["Host lists", "Refresh", "Details panel", "History"]
     assert titles(hosts.connections) == ["Connection profiles", "Remote tools"]
     assert titles(hosts.accounts_page) == ["Accounts", "Passwords"]
     printers = dialog.group(PrintersSettings).general
@@ -278,7 +278,7 @@ def test_menus_hold_only_what_fits_them(window: CapyWindow) -> None:
     assert menus["&View"] == [
         "Hom&e", "&Hosts", "&Printers", "Profile clean&up", "SSH", "&Groups pane", "T&ags pane",
         "&Details pane", "&Customize the details panel…",
-        "So&rt by", "Co&lumns", "Show users' do&main",
+        "So&rt by", "Co&lumns", "Show users' do&main", "H&istory…",
         "T&oolbar", "&Status bar",
     ]  # fmt: skip
     inventory = [label(a) for a in window.hosts.toolbar.inventory_menu.actions() if a.text()]

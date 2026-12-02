@@ -1,10 +1,11 @@
 # Checking hosts
 
 CapyPanel can check whether your PCs are on, who is logged on to them, and what each PC is. The
-answers show in the **Status** and **User** columns and in the Details panel. They're kept in memory
-only, never in the list file, and are gone when CapyPanel closes; editing a host's address clears
-them. To keep them, export them with **Report** (see
-[Export hosts to a spreadsheet](host-lists.md#export-hosts-to-a-spreadsheet)).
+answers show in the **Status** and **User** columns and in the Details panel. Status and users are
+kept in memory only and are gone when CapyPanel closes; to keep them, export them with **Report**
+(see [Export hosts to a spreadsheet](host-lists.md#export-hosts-to-a-spreadsheet)). The PC facts
+are kept in a file beside the list, so they're still there the next time (see
+[Read a PC's facts](#hosts-checking-read-a-pcs-facts)). Editing a host's address clears them all.
 
 ## Check your hosts <a id="hosts-checking-check-your-hosts"></a>
 
@@ -20,8 +21,15 @@ them. To keep them, export them with **Report** (see
       shown** panel, tick status and logged-on users, and click **Run**. CapyPanel remembers the
       ticks, and **F5** runs them without opening the panel (it's ignored while a check is already
       running).
-    - **Refresh host** reads one host's status, logged-on users and PC facts. **Refresh 3 hosts**
-      and **Refresh group** read status and logged-on users; PC facts are read one PC at a time.
+    - **Refresh host** reads one host's status, logged-on users and PC facts. Every other Refresh
+      you start, the Report's included, also reads each online PC's **Last restart** and **Free on
+      C:**, whatever is ticked. The other PC facts come from **Read PC facts** (see
+      [Read the facts of many PCs](#hosts-checking-read-the-facts-of-many-pcs)).
+    - For those two facts CapyPanel signs in to each PC with the account it already uses there, and
+      never asks for one: a PC whose password it doesn't have yet gets its status only, and once a
+      PC turns down an account you typed, so do the PCs left. Each PC it signs in to records it in
+      its security log as a network logon, as it already did with logged-on users ticked. Status
+      checked by itself reads neither.
     - Checking who is logged on to more than 50 hosts asks first.
     - A host without an address, whose name isn't a computer name, is skipped with a note in the
       status bar.
@@ -107,7 +115,15 @@ Select a host and stay on it for a moment: the Details panel ends with **PC fact
 says about itself. That's **Last restart**, **Free on C:**, **Windows** (as in "Windows 11 Pro 25H2
 · 26200.9168"), **Model**, **Serial**, **Memory** and **BIOS**. **Read again** reads them afresh.
 
-They're never read by **Refresh all**, so a list of hundreds of hosts is left alone.
+CapyPanel keeps them, so they're there the next time it starts, with the time they were read in the
+heading, as in "PC facts · 5:40 PM". Every Refresh keeps **Last restart** and **Free on C:** up to
+date.
+
+To see them in the table, tick them in **View > Columns**, or right-click the column titles. There
+are eight, off until you tick them: **Serial**, **Model**, **Windows**, **Memory**, **BIOS**, **Free
+on C:**, **Last restart** and **Facts read**. Each cell's tooltip says when it was read.
+**Memory**, **Free on C:**, **Last restart** and **Facts read** sort by size and time, with PCs
+never read last, and the search looks in the ones shown.
 
 ??? note "More about PC facts"
 
@@ -119,6 +135,37 @@ They're never read by **Refresh all**, so a list of hundreds of hosts is left al
       names the part that failed.
     - **Refresh host**, and **Commands ▾ > Check > PC facts** on the toolbar or in the Commands
       window, read them too (see [Commands on a host](commands.md)).
+    - A read that fails keeps the facts of the last good one. Details gives the reason, then
+      "Showing what was read 5:40 PM.", with the kept facts under it.
+    - The heading's time is the oldest read among the facts shown. Today's times are the time
+      alone; another day's have the date too.
+    - Facts are kept only for the address they were read from. A host you remove, or whose
+      address you change, loses them. A PC restarted from CapyPanel has **Last restart** and
+      **Free on C:** read again when it answers.
+
+## Read the facts of many PCs <a id="hosts-checking-read-the-facts-of-many-pcs"></a>
+
+1. Click **Read PC facts** on the toolbar to read every host the table shows.
+2. To read only some, select them and right-click for **Read PC facts of 3 hosts**, or right-click
+   a group for **Read PC facts of the group**. Both sit right under Refresh.
+3. The status bar shows the progress, as in "Reading PC facts: 3 of 12…", 8 hosts at a time, with
+   a **Stop** button.
+
+When it ends, the status bar says how many were read, "PC facts read on 11 hosts.", and names the
+ones that weren't, as in "1 host couldn't be read: DESK-07." Each of those says why in Details and
+keeps the facts it had.
+
+??? note "More about reading many PCs"
+
+    - More than 50 hosts asks first: "Read the PC facts of 120 hosts?"
+    - It signs in with the account each PC uses, as a command does. When a PC turns down an
+      account you typed, that account isn't tried on the others, and CapyPanel asks for another in
+      **Account for other PCs**, as Refresh does.
+    - **Read PC facts** has no key to begin with. Give it one in **Settings > CapyPanel > Keyboard
+      shortcuts** (see
+      [Keyboard shortcuts](../settings-and-files.md#settings-capypanel-keyboard-shortcuts)).
+    - The file the facts are kept in is described in
+      [Where CapyPanel keeps its files](../settings-and-files.md#settings-where-capypanel-keeps-its-files).
 
 ??? note "How CapyPanel reads other PCs"
 
@@ -132,7 +179,7 @@ They're never read by **Refresh all**, so a list of hundreds of hosts is left al
     PowerShell for this only when it can't do that on your PC at all, and never because one PC's
     read failed. The app log says at each start which way it reads.
 
-    **Settings > Hosts > Connecting > Read PC data with** sets the way for everyone on your PC:
+    **Settings > Hosts > Connecting > Read other PCs with** sets the way for everyone on your PC:
 
     | Choice | What it does |
     |---|---|
@@ -143,6 +190,36 @@ They're never read by **Refresh all**, so a list of hundreds of hosts is left al
     Both ways ask the other PC the same questions and get the same answers; only what starts on
     your own PC changes.
 
+## See several hosts at once <a id="hosts-checking-see-several-hosts-at-once"></a>
+
+Select several hosts and the Details panel sums them up from what CapyPanel already knows, so you
+can see what a command will reach before you run it:
+
+- "12 hosts selected", with the groups they're in under it, as in "In 2 groups: Lab A, No group".
+- When they were checked, as in "Checked between 9:02 AM and 9:20 AM.": "From each host's last
+  Refresh. A command's window reads them again before anything runs."
+- **Status**: "9 online, 2 offline, 1 not checked". Each host counts once, so the counts add up to
+  the heading. An amber line counts the hosts with a pending restart.
+- **Logged on**: "7 people on 5 hosts: 5 active, 2 disconnected.", then "No one on 4 hosts; 3 not
+  read." A host whose users weren't read counts as not read, never as no one.
+- **Hosts**: every selected host, one line each, with its status, its name, who is signed in, or
+  "not read", and a pending restart's time. People at their screens come first, then the hosts
+  with someone signed in, then the ones offline or not checked, then the rest. A click on a line
+  leaves the selection as it is.
+
+The buttons on top are one host's, in the same places: **Refresh**, **Commands**, **Users** and
+**Power**, then your quick commands, each running on every host selected (see
+[Run a command on several hosts](commands.md#commands-run-a-command-on-several-hosts)). A quick
+command that works on one host at a time is greyed: "One host at a time: select just one to use
+it."
+
+??? note "More about several hosts"
+
+    - Selecting reads nothing from the PCs: **Refresh** brings it up to date. While a Refresh runs,
+      the panel catches up about once a second.
+    - Before any check it says "Not checked: use Refresh".
+    - From more than three groups, the line gives only how many, as in "In 5 groups".
+
 ## Messages you may see <a id="hosts-checking-messages-you-may-see"></a>
 
 | Message | What it means | What to do |
@@ -152,4 +229,4 @@ They're never read by **Refresh all**, so a list of hundreds of hosts is left al
 | <a id="pc-account-rejected"></a>**Account rejected**, or after a command: "it didn't accept the account: a wrong password, a locked account, or one it doesn't trust." | The host refused the account | Check the account, or use another one |
 | <a id="pc-couldnt-read"></a>**Couldn't read** | The host answered, but the sessions couldn't be read | Hover for the reason; try again later |
 | <a id="pc-no-access"></a>"No access: needs an admin account on this PC" | A PC fact needs an administrator account | Use an administrator account for that host |
-| <a id="pc-powershell-blocked"></a>"Couldn't read: Windows didn't let PowerShell start on your PC (an antivirus may block it)", or after a command: "Windows didn't let PowerShell start on your PC. An antivirus may block it." | Your own PC refused to start PowerShell, not the one you were reading | Check your PC's antivirus, or set **Read PC data with** to **WMI directly** |
+| <a id="pc-powershell-blocked"></a>"Couldn't read: Windows didn't let PowerShell start on your PC (an antivirus may block it)", or after a command: "Windows didn't let PowerShell start on your PC. An antivirus may block it." | Your own PC refused to start PowerShell, not the one you were reading | Check your PC's antivirus, or set **Read other PCs with** to **WMI directly** |

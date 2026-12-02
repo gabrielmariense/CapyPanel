@@ -183,6 +183,12 @@ class _PartlyBroken:
             Caption="Microsoft Windows 11 Pro", BuildNumber="26200",
         )  # fmt: skip
 
+    def rows(self, wql: str) -> list[Any]:
+        if "Win32_NetworkAdapterConfiguration" in self._missing:
+            raise self._error
+        return [SimpleNamespace(MACAddress="00:1A:2B:3C:4D:5E", IPAddress=("192.0.2.40",),
+                                IPSubnet=("255.255.255.0",), DefaultIPGateway=None)]  # fmt: skip
+
     def string(self, *_a: Any) -> str:
         if "registry" in self._missing:
             raise self._error
@@ -206,7 +212,12 @@ def test_facts_show_what_could_be_read_when_a_class_is_missing(
     assert (facts.windows, facts.release, facts.build) == ("Windows 11 Pro", "25H2", "26200.9168")
     assert (facts.model, facts.memory, facts.serial, facts.bios) == ("Desk 3000", 8 * 2**30, "", "")
     assert facts.unread == {"serial": not_found, "bios": not_found}
+    assert (facts.mac, facts.net) == ("00:1A:2B:3C:4D:5E", "192.0.2.0/24")
     assert "PC facts on DESK-01: Win32_BIOS couldn't be read" in caplog.text
+    cardless = _facts_from(monkeypatch, _PartlyBroken(("Win32_NetworkAdapterConfiguration",),
+                                                      not_found))  # fmt: skip
+    assert (cardless.model, cardless.mac, cardless.net) == ("Desk 3000", "", "")
+    assert "the network cards couldn't be read" in caplog.text
     assert "0x80041002" in caplog.text and access.code_text(5) == "5"
 
     every = ("Win32_BIOS", "Win32_ComputerSystem", "Win32_OperatingSystem", "registry")

@@ -95,6 +95,13 @@ class Keyboard(QObject):
             self._sending = False
 
 
+def forget_keys() -> None:
+    app = QApplication.instance()
+    found = app.findChild(Keyboard) if app is not None else None
+    if found is not None:
+        found.ring.forget_keys()
+
+
 def _in_menu(widget: QWidget) -> bool:
     return isinstance(widget, QMenu | QMenuBar) or QApplication.activePopupWidget() is not None
 

@@ -15,7 +15,7 @@ the details you need and their web pages a click away, and it finds the Windows 
 nobody uses any more on a PC so you can delete them. For your servers and switches, it opens an
 SSH terminal right beside their list.
 
-> **Status: beta (0.31.1).** [Download the zip](https://github.com/gabrielmariense/CapyPanel/releases/latest),
+> **Status: beta (0.32.0).** [Download the zip](https://github.com/gabrielmariense/CapyPanel/releases/latest),
 > unzip it and run CapyPanel.exe. It updates itself when you say so.
 
 ![CapyPanel's Home page: the sidebar, the capybara, and a tile each for Hosts, Printers, Profile cleanup and SSH](docs/images/home-dark.png)
@@ -57,6 +57,8 @@ Also online, with search: **[gabrielmariense.github.io/CapyPanel](https://gabrie
 - [What's new](docs/whats-new.md): the changes in each release
 - [Code signing policy](docs/code-signing.md): how releases are signed, who approves them, and
   what CapyPanel sends over the network
+- [Security](docs/security.md): for a security team, every port, every Windows function used on
+  another PC, every file written, and what CapyPanel never does
 - [Host lists](docs/hosts/host-lists.md): groups and tags, finding a host, and hosts in and out
   of a spreadsheet
 - [Connecting](docs/hosts/connecting.md): VNC viewers, Remote Desktop, connection profiles,

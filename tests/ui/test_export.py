@@ -74,7 +74,9 @@ def test_it_opens_on_what_is_shown_with_every_row_in_the_preview(
         assert d.columns() == list(FOR_IMPORT) and d.preset.currentText() == "For Import"
         d.source.setCurrentIndex(0)
         assert d.preview.topLevelItemCount() == 2
-        assert d.rows()[0] == ["HQ-01", "10.0.0.1", "Headquarters", "", "", "kiosk;2nd floor", ""]
+        assert d.rows()[0] == [
+            "HQ-01", "10.0.0.1", "", "Headquarters", "", "", "kiosk;2nd floor", ""
+        ]  # fmt: skip
 
     _run(window, monkeypatch, look)
     assert seen == ["No group (1 host)"]
@@ -284,7 +286,7 @@ def test_copy_puts_every_row_on_the_clipboard_for_excel(
 ) -> None:
     _run(window, monkeypatch, lambda d: d.copy_button.click())
     lines = QApplication.clipboard().text().splitlines()
-    assert lines[0] == "Name\tAddress\tGroup\tSSH port\tSSH login\tTags\tNotes"
+    assert lines[0] == "Name\tAddress\tMAC address\tGroup\tSSH port\tSSH login\tTags\tNotes"
     assert len(lines) == 3
     assert window.statusBar().currentMessage() == "Copied 2 hosts from All hosts."
 

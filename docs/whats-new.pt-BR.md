@@ -3,6 +3,68 @@
 As mudanças de cada versão que você vai notar. As
 [versões no GitHub](https://github.com/gabrielmariense/CapyPanel/releases) têm os downloads.
 
+## 0.32.0 <a id="whats-new-0320"></a>
+
+- O Hosts guarda os dados de cada PC depois que o CapyPanel fecha, num arquivo ao lado da lista,
+  então eles estão lá da próxima vez, com a hora em que foram lidos. Uma leitura que falha mantém
+  os últimos dados bons, e os detalhes dizem "Mostrando o que foi lido em 17:40." Veja [Ler os
+  dados de um PC](hosts/checking.pt-BR.md#hosts-checking-read-a-pcs-facts).
+- Os dados podem virar colunas na tabela: **Número de série**, **Modelo**, **Windows**,
+  **Memória**, **BIOS**, **Livre em C:**, **Última reinicialização** e **Dados lidos em**,
+  desligadas até você marcá-las em **Exibir > Colunas**. Elas ordenam, e a pesquisa procura nelas.
+- O **Ler dados dos PCs**, na barra de ferramentas, lê os dados de todos os hosts exibidos, 8 por
+  vez; o botão direito lê os de uma seleção ou de um grupo. Veja [Ler os dados de vários
+  PCs](hosts/checking.pt-BR.md#hosts-checking-read-the-facts-of-many-pcs).
+- Todo Atualizar que você roda também lê a **Última reinicialização** e o **Livre em C:** de cada
+  PC online, para eles ficarem em dia. Ele entra em cada PC com a conta que o CapyPanel já usa
+  nele.
+- Depois que você sai com conexões do SSH abertas, o SSH as nomeia numa faixa da próxima vez que
+  você o abrir. Clique num nome para se conectar a ele de novo. Veja [Quando uma conexão
+  termina](ssh/ssh.pt-BR.md#ssh-when-a-connection-ends).
+- Comandos rodam em vários hosts de uma vez: selecione-os e use o botão direito, ou os botões dos
+  detalhes, para reiniciar, desligar, cancelar uma reinicialização pendente, fazer logoff de todos,
+  enviar uma mensagem, ou reiniciar o Spooler de Impressão ou um serviço fixado. Uma janela lista
+  todos os PCs com quem está conectado e confere que cada um é o PC que você queria antes de
+  qualquer coisa rodar. Veja [Executar um comando em vários
+  hosts](hosts/commands.pt-BR.md#commands-run-a-command-on-several-hosts).
+- Com vários hosts selecionados, os detalhes mostram quantos estão online, quem está conectado e
+  todos os hosts numa lista, do último Atualizar deles. Veja [Ver vários hosts de uma
+  vez](hosts/checking.pt-BR.md#hosts-checking-see-several-hosts-at-once).
+- O **Despertar**, em **Energia**, liga um PC desligado, para um host ou muitos. O CapyPanel
+  descobre o endereço MAC de cada PC quando lê os dados dele, e uma lista que você importa pode
+  trazê-los numa coluna **Endereço MAC**. O Relatório também pode exportá-los. Veja [Despertar um
+  PC](hosts/commands.pt-BR.md#commands-wake-a-pc).
+- O **Reiniciar um serviço…**, em **Ferramentas administrativas**, lista os serviços de um PC para
+  reiniciar ou iniciar um, e o **Fixar…** transforma um deles em comando rápido. Veja [Reiniciar um
+  serviço](hosts/commands.pt-BR.md#commands-restart-a-service).
+- O **Exibir > Histórico…** (Ctrl+H) mostra o que foi feito nos PCs da lista, por quem e quando:
+  reinicializações, desligamentos, sinais para despertar, logoffs, mensagens, serviços e perfis
+  excluídos. Veja [O histórico](hosts/commands.pt-BR.md#commands-the-history).
+- A tabela de hosts da Limpeza de perfis tem uma coluna **Última limpeza**, a mesma para todos que
+  abrem a lista.
+- No Hosts, no Impressoras e no SSH, o nome e o **Status** sempre aparecem, e o **Status** nunca é
+  cortado: numa janela estreita, o **Endereço** estreita primeiro. Arraste o título de uma coluna
+  para pôr as colunas na sua própria ordem.
+- O **Configurações > CapyPanel > Geral > Linhas** pode deixar as linhas das tabelas
+  **Compactas**, para caber mais na tela.
+- Um grupo que você fecha continua fechado da próxima vez que o CapyPanel abre.
+- No Impressoras, o Atualizar preenche a marca, o modelo e o nº de série vazios de uma impressora na
+  lista com o que a impressora informa, e os mantém em dia, então uma impressora trocada no mesmo
+  endereço mostra a nova. Um valor que você digitou ou importou nunca muda. Veja [Verificar as suas
+  impressoras](printers/checking.pt-BR.md#printers-checking-check-your-printers).
+- A nova página [Segurança](security.pt-BR.md) é para a equipe de segurança que decide se o
+  CapyPanel pode entrar: as portas que ele usa, as funções do Windows que ele chama em outros PCs,
+  os arquivos que ele grava, como chegam as atualizações e o que ele nunca faz, cada "nunca" com o
+  teste ou o código que o garante.
+- Um botão esmaecido agora parece apagado, então é fácil diferenciá-lo dos que você pode clicar.
+- O **Reiniciar o Spooler de Impressão** avisa quando o spooler parou e o Windows não o iniciou de
+  novo, para você saber que o PC não imprime. Antes, só dizia que a reinicialização falhou.
+- O **Ler dados dos PCs com** de Configurações › Hosts › Conexão agora é **Ler outros PCs com**.
+- A **Última reinicialização** mostra só a hora para uma reinicialização de hoje, como todas as
+  outras horas. Antes, dizia "Hoje 08:43".
+- A janela de atualização não abre mais com o anel do teclado em volta da lista quando aparece
+  sozinha depois que você digitou.
+
 ## 0.31.1 <a id="whats-new-0311"></a>
 
 - Numa instalação nova, o perfil do UltraVNC deixa a senha para a janela do próprio UltraVNC Viewer,
@@ -18,8 +80,8 @@ As mudanças de cada versão que você vai notar. As
 - O Reiniciar o Spooler de Impressão agora avisa quando o spooler ainda está parando depois de 30
   segundos e por isso não foi iniciado. Use o comando de novo daqui a um minuto: ele espera o
   spooler parar e depois o inicia. Antes, essa segunda tentativa falhava.
-- A janela que lista as mudanças de uma atualização não abre mais com o anel do teclado em volta da
-  lista, e nenhuma janela aberta com o mouse abre assim.
+- Quando você a abre com o mouse, a janela que lista as mudanças de uma atualização não abre mais
+  com o anel do teclado em volta da lista. O mesmo vale para qualquer janela aberta com o mouse.
 
 ## 0.31.0 <a id="whats-new-0310"></a>
 

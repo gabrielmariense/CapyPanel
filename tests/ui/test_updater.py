@@ -349,7 +349,11 @@ def test_a_release_found_on_its_own_opens_its_window_once(
 ) -> None:
     assert updater_ui.FIRST_LOOK <= 1000
     opened: list[UpdateWindow] = []
-    monkeypatch.setattr(window_module, "run_modal", lambda dialog: opened.append(dialog) or 0)
+    steps: list[str] = []
+    monkeypatch.setattr(window_module.keyboard, "forget_keys", lambda: steps.append("forget keys"))
+    monkeypatch.setattr(
+        window_module, "run_modal", lambda dialog: steps.append("open") or opened.append(dialog)
+    )
     monkeypatch.setattr(window_module, "on_screen", lambda w: True)
     guide = ["home"]
     monkeypatch.setattr(type(window.guides), "running", property(lambda self: guide[0]))
@@ -359,6 +363,7 @@ def test_a_release_found_on_its_own_opens_its_window_once(
     guide[0] = ""
     window._offer_update()
     [dialog] = opened
+    assert steps == ["forget keys", "open"]
     assert dialog.heading.text() == "Update available" and not dialog.changes.isHidden()
     window.updater.look(asked=False)
     _wait(lambda: not window.updater.looking)
@@ -535,3 +540,22 @@ def test_the_helper_s_splash_says_it_is_updating(
     code = update_splash.run(tmp_path, 7, "0.26.3", "0.26.4", lambda: closed.append(True))
     assert code == 0 and closed == [True]
     assert swapped == [(tmp_path, 7, "0.26.3", "0.26.4", None)]
+
+
+def test_a_test_build_is_offered_the_release_of_its_own_number(
+    window: CapyWindow, github: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    same = replace(NEWER, version=__version__, zip_name=updates.zip_name(__version__))
+    github["latest"] = same
+    window.updater.look(asked=True)
+    _wait(lambda: not window.updater.looking)
+    assert window.updater.offer is None
+    monkeypatch.setattr(updater_ui, "TEST_BUILD", True)
+    window.updater.look(asked=True)
+    _wait(lambda: not window.updater.looking)
+    assert window.updater.offer == same
+    assert updater_ui.this_version() == f"{__version__}, test build"
+    dialog = UpdateWindow(window, window.updater, app_dir=Path("."), working=lambda: False,
+                          quit_for_update=lambda start: False)  # fmt: skip
+    assert dialog.chip.text() == f"{__version__}, test build → {__version__}"
+    dialog.close()

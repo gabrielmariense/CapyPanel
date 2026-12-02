@@ -46,6 +46,13 @@ def test_every_text_in_the_code_is_in_the_catalog(code: str) -> None:
     assert not catalog - _in_code(), f"texts no longer used are still in the catalog; {FIX}"
 
 
+def test_the_template_holds_exactly_the_texts_in_the_code() -> None:
+    with (i18n.LOCALE_DIR / f"{i18n.DOMAIN}.pot").open("rb") as f:
+        template = {(m.context or None, _texts(m.id)) for m in read_po(f) if m.id}
+    assert not _in_code() - template, f"new texts not in the template; {FIX}"
+    assert not template - _in_code(), f"texts no longer used are still in the template; {FIX}"
+
+
 @pytest.mark.parametrize("code", TRANSLATED)
 def test_every_text_is_translated_with_the_same_fields(code: str) -> None:
     for (_context, ids), strings, flags in _po(code):

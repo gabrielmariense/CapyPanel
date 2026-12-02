@@ -19,10 +19,13 @@ def _pixmap(px: int) -> QPixmap:
     return pixmap
 
 
-def tabler_icon(name: str, color: QColor, px: int = 16) -> QIcon:
+def tabler_icon(name: str, color: QColor, px: int = 16, greyed: QColor | None = None) -> QIcon:
     screen = QGuiApplication.primaryScreen()
     ratio = screen.devicePixelRatio() if screen else 1.0
-    return QIcon(_drawn(name, color.name(), px, ratio))
+    icon = QIcon(_drawn(name, color.name(), px, ratio))
+    if greyed is not None:
+        icon.addPixmap(_drawn(name, greyed.name(), px, ratio), QIcon.Mode.Disabled)
+    return icon
 
 
 @cache

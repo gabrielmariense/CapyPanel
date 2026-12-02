@@ -34,6 +34,12 @@ def test_session_kinds_and_logon_times() -> None:
     assert sessions.filetime(ft) == datetime(2026, 10, 4, 12, tzinfo=UTC)
 
 
+def test_a_session_s_flags_say_whether_its_screen_is_locked() -> None:
+    assert sessions.lock_state(0) is True
+    assert sessions.lock_state(1) is False
+    assert sessions.lock_state(-1) is None  # WTS_SESSIONSTATE_UNKNOWN
+
+
 def test_this_pc_can_be_read_with_the_real_api() -> None:
     found = sessions.read_sessions(None)
     assert all(isinstance(s, sessions.Session) and s.user for s in found)

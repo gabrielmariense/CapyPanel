@@ -62,7 +62,7 @@ abre sozinha, uma vez por execução, com **Atualização disponível** no topo,
 versão 0.28.1** aparece na ponta direita da barra de menus. A janela espera enquanto um guia ou
 outra janela está aberta, ou enquanto o CapyPanel está na bandeja.
 
-![A janela de atualização: Atualização disponível, 0.28.0 → 0.28.1, cada mudança com um ✓, Notas no GitHub, e Pular esta versão, Depois e Instalar e reiniciar](images/update-window-dark-pt-BR.png)
+![A janela de atualização: Atualização disponível, 0.31.1 → 0.32.0, cada mudança com um ✓, Notas no GitHub, e Pular esta versão, Depois e Instalar e reiniciar](images/update-window-dark-pt-BR.png)
 
 1. Leia o que mudou. A janela mostra a sua versão e a nova ("0.28.0 → 0.28.1"), cada mudança na
    sua linha com um ✓, e **Notas no GitHub** embaixo delas, no idioma do CapyPanel. O botão **Nova

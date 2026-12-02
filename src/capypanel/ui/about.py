@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from capypanel import _COMMIT, _NUMBER, BUILD, __version__
+from capypanel import _COMMIT, _NUMBER, BUILD, TEST_BUILD, __version__
 from capypanel.core import i18n, settings
 from capypanel.core.i18n import _
 from capypanel.ui import branding, help_links, spacing
@@ -47,6 +47,10 @@ def docs_url() -> str:
     return DOCS_URL + ("pt-BR/" if i18n.language() == "pt_BR" else "")
 
 
+def security_url() -> str:
+    return docs_url() + "security/"
+
+
 def source_url() -> str:
     """In Portuguese, the Portuguese README: GitHub always shows the English one."""
     return f"{REPO_URL}/blob/main/README.pt-BR.md" if i18n.language() == "pt_BR" else REPO_URL
@@ -61,7 +65,7 @@ def install_kind(portable: bool) -> str:
 def report_url(portable: bool) -> str:
     """What helps reproduce a problem; never a user, domain, computer name or path."""
     body = (
-        f"CapyPanel {BUILD} · {install_kind(portable)}\n"
+        f"CapyPanel {BUILD}{' · test build' if TEST_BUILD else ''} · {install_kind(portable)}\n"
         f"Windows {platform.version()}\n"
         f"Theme: {themes.current().id} · Language: {i18n.language()}\n"
         f"Qt {qVersion()} · Python {platform.python_version()}\n"
@@ -114,6 +118,14 @@ class AboutPage(Page):
         self.beta.setObjectName("stateBadge")
         self.beta.setToolTip(_("A beta: it works, and it still changes from version to version."))
         top.addWidget(self.beta, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.test_build = QLabel(_("test build"))
+        self.test_build.setObjectName("stateBadge")
+        self.test_build.setToolTip(
+            _("Made for testing, not a release. Check for updates offers the release of the same "
+              "number once it's out.")
+        )  # fmt: skip
+        self.test_build.setVisible(TEST_BUILD)
+        top.addWidget(self.test_build, 0, Qt.AlignmentFlag.AlignVCenter)
         top.addStretch(1)
         text = QVBoxLayout()
         text.setSpacing(spacing.CONTROLS)
@@ -131,6 +143,7 @@ class AboutPage(Page):
         rows = [
             (_("Documentation:"), _link(docs_url(), DOCS_URL.removeprefix("https://").rstrip("/"))),
             (_("Source code:"), _link(source_url(), REPO_URL.removeprefix("https://"))),
+            (_("Security:"), _link(security_url(), DOCS_URL.removeprefix("https://") + "security")),
         ]
         build = [f"build {_NUMBER}"] if _NUMBER else []
         build += [f"commit {_COMMIT}"] if _COMMIT else []

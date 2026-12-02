@@ -4,7 +4,14 @@ from pathlib import Path
 
 from capypanel.core.hosts import listfile
 from capypanel.core.hosts.model import NO_GROUP, HostList
-from capypanel.core.printers.printer import DOC360, SNMP, PrinterInfo, info_of, with_info
+from capypanel.core.printers.printer import (
+    DOC360,
+    SNMP,
+    PrinterInfo,
+    info_of,
+    keep_current,
+    with_info,
+)
 
 
 def _list_with(info: PrinterInfo) -> HostList:
@@ -50,3 +57,45 @@ def test_a_new_value_replaces_an_odd_one() -> None:
     info = info_of(host)
     edited = with_info(host, PrinterInfo(brand="BROTHER", extra=info.extra))
     assert edited.extra["printer"]["brand"] == "BROTHER"
+
+
+def test_refresh_fills_empty_fields_marks_them_and_never_touches_typed_ones() -> None:
+    printers = _list_with(PrinterInfo(brand="HP", serial="SAMPLE0001"))
+    [host] = printers.hosts
+    new = keep_current(printers, {host.id: ("hp", "Color LaserJet M479", "sample0099")})
+    info = info_of(new.hosts[0])
+    assert (info.brand, info.model, info.serial) == ("HP", "Color LaserJet M479", "SAMPLE0001")
+    assert info.from_printer == {"model"}
+
+
+def test_refresh_keeps_the_printer_s_fields_current_after_a_swap() -> None:
+    printers = _list_with(PrinterInfo(model="M479", serial="SAMPLE1", from_printer=frozenset(
+        {"model", "serial"})))  # fmt: skip
+    [host] = printers.hosts
+    swapped = keep_current(printers, {host.id: ("BROTHER", "HL-L5100", "sample2")})
+    info = info_of(swapped.hosts[0])
+    assert (info.brand, info.model, info.serial) == ("BROTHER", "HL-L5100", "SAMPLE2")
+    assert info.from_printer == {"brand", "model", "serial"}
+    silent = info_of(keep_current(swapped, {host.id: ("BROTHER", "HL-L5100", "")}).hosts[0])
+    assert silent.serial == "" and "serial" in silent.from_printer
+
+
+def test_nothing_read_or_nothing_new_leaves_the_list_as_it_is() -> None:
+    printers = _list_with(PrinterInfo(brand="HP", from_printer=frozenset({"brand"})))
+    [host] = printers.hosts
+    assert keep_current(printers, {}) is printers
+    assert keep_current(printers, {host.id: ("HP", "", "")}) is printers
+
+
+def test_the_printer_s_marks_round_trip_and_odd_ones_are_kept_as_found(tmp_path: Path) -> None:
+    info = PrinterInfo(serial="SAMPLE1", from_printer=frozenset({"serial"}))
+    path = tmp_path / "printers.json"
+    listfile.save(path, _list_with(info), expected=None)
+    assert json.loads(path.read_text(encoding="utf-8"))["hosts"][0]["printer"]["from_printer"] == [
+        "serial"
+    ]
+    [host] = listfile.load(path).hosts.hosts
+    assert info_of(host) == info
+    odd = replace(host, extra={"printer": {"serial": "SAMPLE1", "from_printer": "serial"}})
+    assert info_of(odd).from_printer == frozenset()
+    assert info_of(with_info(odd, info_of(odd))).extra == {"from_printer": "serial"}

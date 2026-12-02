@@ -297,6 +297,18 @@ FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 GUARD = "'"  # put before such a cell, so it's shown as text; the import takes it off again
 
 
+def fill(before: HostList, planned: Plan, fill: Callable[[Host, ImportRow], Host]) -> Plan:
+    known = {h.id for h in before.hosts}
+    added = [h for h in planned.result.hosts if h.id not in known]
+    adds = [i.row for i in planned.items if i.verdict is Verdict.ADD]
+    result = planned.result
+    for host, row in zip(added, adds, strict=True):
+        filled = fill(host, row)
+        if filled != host:
+            result = result.update_host(filled)
+    return Plan(planned.items, planned.new_groups, result)
+
+
 def spreadsheet_safe(cell: str) -> str:
     """The cell as plain text in Excel: a name like "=HYPERLINK(...)" is never run."""
     return GUARD + cell if cell.startswith(FORMULA_START) else cell

@@ -23,7 +23,8 @@ os hosts" com quantos ele tem. Uma lista nova começa com um grupo, **Grupo padr
     - Botão direito num grupo > **Mover para** lista **Grupos** (o nível superior), e depois todos
       os grupos em que esse pode entrar, desenhados como uma árvore; o lugar atual fica marcado.
       Para hosts, o **Mover para** lista **Sem grupo** primeiro, e depois a mesma árvore.
-    - Um grupo que você recolheu continua recolhido, e mover um grupo para dentro de um recolhido
+    - Um grupo que você recolheu continua recolhido, também da próxima vez que o CapyPanel abrir:
+      cada lista guarda os seus, nas suas configurações. Mover um grupo para dentro de um recolhido
       abre o caminho até ele, para o que você moveu continuar visível.
     - **Inventário > Gerenciar grupos…** mostra a árvore inteira numa janela, com **Mover para**,
       **Mover para cima**, **Mover para baixo** e **Classificar de A a Z** (uma ordenação única que
@@ -78,14 +79,16 @@ ao grupo que estava escolhido.
 
 ??? note "O que a pesquisa cobre"
 
-    A caixa lista o que ela cobre, "Pesquisar nome, endereço, status, usuário, tags, notas" quando
-    todas as colunas estão visíveis:
+    A caixa lista o que ela cobre, como em "Pesquisar nome, endereço, status, usuário, tags, notas":
 
     - o **nome** do computador e as **notas**, sempre;
     - o **endereço**, o **status**, os **usuários** logados e as **tags**, cada um enquanto a
       coluna dele estiver visível. O status é pesquisado como a coluna o diz, então "online" ou "não
       verificado" lista os hosts com esse status. O status e os usuários vêm da última atualização,
-      então um host que não foi verificado não é encontrado por quem está nele.
+      então um host que não foi verificado não é encontrado por quem está nele;
+    - as colunas de **dados do PC** que você marcou, como em "Pesquisar nome, endereço, status,
+      usuário, dados do PC, tags, notas" (veja
+      [Ler os dados de um PC](checking.pt-BR.md#hosts-checking-read-a-pcs-facts)).
 
     Enquanto você pesquisa:
 
@@ -113,13 +116,14 @@ ao grupo que estava escolhido.
 3. Confira a prévia, e escolha para onde vão os hosts sem grupo em **Hosts sem grupo vão para:**.
 4. Clique em **Adicionar 3 hosts**. Nada muda na sua lista antes disso.
 
-Quatro formatos são entendidos, e o **Formatos…** mostra cada um com um exemplo:
+Cinco formatos são entendidos, e o **Formatos…** mostra cada um com um exemplo:
 
 | Formato | Como é |
 |---|---|
 | **Nomes de host** | Um nome de computador por linha |
 | **Nome e endereço** | Um nome e, depois, o nome do computador na rede ou o endereço IP, separados por vírgula, ou duas colunas copiadas do Excel |
-| **CSV com cabeçalho** | Uma primeira linha dando nome às colunas: `nome, endereço, grupo, porta SSH, login SSH, tags, notas` |
+| **CSV com cabeçalho** | Uma primeira linha dando nome às colunas: `nome, endereço, grupo, endereço MAC, porta SSH, login SSH, tags, notas` |
+| **Endereços MAC** | Uma coluna `mac` ao lado do nome e do endereço, como `00:1A:2B:3C:4D:5E` ou `00-1A-2B-3C-4D-5E`, para o [Despertar](commands.pt-BR.md#commands-wake-a-pc) até o CapyPanel ler o do próprio PC |
 | **Servidores SSH** | O mesmo, com **Porta SSH** e **Login SSH** preenchidos para os servidores que você acessa por SSH. "Uma célula vazia usa o padrão: para o nome, o Entrar como do grupo, se ele tiver um; senão, as configurações do próprio ssh.exe." |
 
 Um host que já está na sua lista é ignorado, nunca sobrescrito.
@@ -140,13 +144,19 @@ Um host que já está na sua lista é ignorado, nunca sobrescrito.
       a porta de um switch ou a pessoa na mesa. Uma linha com uma porta ou um nome que o ssh.exe não
       aceita diz o motivo, como em "Não é uma porta SSH: digite um número de 1 a 65535", e fica de
       fora.
+    - Uma coluna **Endereço MAC** (ou `mac`, `MAC address`, `Physical address` ou `Endereço
+      físico`) dá ao [Despertar](commands.pt-BR.md#commands-wake-a-pc) o endereço da placa de rede
+      do PC, para um PC que o CapyPanel ainda não leu. Ele fica guardado como `00:1A:2B:3C:4D:5E`,
+      seja como for que foi escrito; um que não é MAC diz "Não é um endereço MAC: use o formato
+      00:1A:2B:3C:4D:5E".
     - Uma lista com mais do que um nome e um endereço, e sem linha de cabeçalho, não pode ser lida:
       o CapyPanel não adivinha qual coluna é qual.
 
 ??? note "Corrigir linhas na prévia"
 
-    A prévia mostra **Nome**, **Endereço**, um **Aviso**, **Grupo**, **Porta SSH**, **Login SSH**,
-    **Tags** e **Notas** para cada linha. Clique com o botão direito numa linha:
+    A prévia mostra **Nome**, **Endereço**, um **Aviso**, **Grupo**, **Endereço MAC**, **Porta
+    SSH**, **Login SSH**, **Tags** e **Notas** para cada linha. Clique com o botão direito numa
+    linha:
 
     - **Editar célula** (F2) altera o valor sob o ponteiro; dois cliques fazem o mesmo.
     - **Colocar no grupo ▸** coloca as linhas selecionadas num grupo, escolhido na árvore.
@@ -176,11 +186,13 @@ só lê a lista, então funciona também numa somente leitura.
 
 ??? note "Mais sobre o Relatório"
 
-    - As **Colunas** vêm em três quadros: **Host** (Nome, Endereço, Grupo, Porta SSH, Login SSH),
-      **Tags e notas** e **Última verificação** (Status, Usuários logados). Cada um tem **Todas ·
-      Nenhuma**. As marcações são guardadas assim que você as muda. Guarde o seu próprio conjunto
-      com **Salvar como predefinição…**; marcações que não correspondem a nenhuma predefinição
+    - As **Colunas** vêm em três quadros: **Host** (Nome, Endereço, Endereço MAC, Grupo, Porta
+      SSH, Login SSH), **Tags e notas** e **Última verificação** (Status, Usuários logados).
+      Cada um tem **Todas · Nenhuma**. As marcações são guardadas assim que você as muda. Guarde o
+      seu próprio conjunto com **Salvar como predefinição…**; marcações que não correspondem a nenhuma predefinição
       aparecem como **Personalizado**.
+    - O **Endereço MAC** é o que o [Despertar](commands.pt-BR.md#commands-wake-a-pc) usaria: o
+      lido do PC, ou então o importado.
     - A **Última verificação** vem da última atualização, com a hora dela ao lado do nome do quadro.
       Um host que ninguém verificou mostra **Não verificado** na prévia, e uma célula vazia no
       arquivo. Um botão embaixo das marcas verifica esses hosts de novo agora, com o nome de quantos

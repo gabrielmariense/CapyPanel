@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from capypanel.core import settings
-from capypanel.core.hosts import listfile
+from capypanel.core.hosts import facts_store, history, listfile
 from capypanel.core.hosts.model import NO_GROUP, HostList
 from capypanel.core.remote import user_profiles
 from capypanel.core.remote.access import Account, Reason, RemoteError
@@ -35,6 +35,7 @@ from capypanel.core.remote.user_profiles import (
     State,
     Why,
 )
+from capypanel.ui.hosts_tool.history_window import HistoryWindow
 from capypanel.ui.main_window import window as window_module
 from capypanel.ui.menus import label
 from capypanel.ui.profiles_tool import first_use, host_page, hosts_page, panels, rows, side, work
@@ -215,7 +216,7 @@ def test_it_is_the_third_tool_and_its_hosts_tab_lists_hosts_open_list(
     assert tool.hosts_page.box.name.text() == "All hosts"
     assert tool.hosts_page.box.about.text() == "3 hosts"
     assert tool.status_label.text() == "3 hosts"
-    assert _host_row(tool, "DESK-03") == ["DESK-03", "192.0.2.13", "Not checked", "", "", ""]
+    assert _host_row(tool, "DESK-03") == ["DESK-03", "192.0.2.13", "Not checked", "", "", "", ""]
     bar = tool.bar
     assert (bar.scan_button.text().strip(), bar.scan_button.isEnabled()) == ("Scan", False)
     assert not bar.sizes_button.isEnabled() and not bar.delete_button.isEnabled()
@@ -261,6 +262,26 @@ def test_the_status_column_is_hosts_own_last_check(window: CapyWindow) -> None:
     QTest.mouseClick(card.name, Qt.MouseButton.LeftButton)
     assert QApplication.clipboard().text() == "DESK-03"
     assert window.statusBar().currentMessage() == "Copied: DESK-03"
+
+
+def test_a_closed_group_stays_closed_after_a_restart(window: CapyWindow, tmp_path: Path) -> None:
+    hl, clinic = HostList().add_group("Clinic")
+    hl, lab = hl.add_group("Lab", parent=clinic.id)
+    hl, _host = hl.add_host("LAB-01", lab.id, address="192.0.2.31")
+    path = tmp_path / "wards.json"
+    listfile.save(path, hl, expected=None)
+    window.hosts.open_list(path)
+    tool = _tool(window)
+    item = tool.nav.groups.invisibleRootItem().child(0)
+    assert item is not None and item.isExpanded()
+    item.setExpanded(False)
+    assert tool.prefs[tool_ui.CLOSED_KEY][str(path)] == [clinic.id]
+    window.close()
+    again = CapyWindow(settings.resolve_paths(tmp_path), window.prefs)
+    again.show_tool("profiles")
+    shut = _tool(again).nav.groups.invisibleRootItem().child(0)
+    assert shut is not None and shut.childCount() and not shut.isExpanded()
+    again.close()
 
 
 def test_the_search_looks_through_every_host_and_a_group_narrows_them(
@@ -481,7 +502,11 @@ def test_hosts_right_click_opens_them_here_each_in_its_own_tab_and_scanned(
     menu = _hosts_menu(window, "DESK-03", "DESK-10")
     texts = [a.text() for a in menu.actions()]
     at = texts.index("&Open 2 hosts in Profile cleanup")
-    assert texts[at - 1] == "Re&fresh 2 hosts" and texts[at + 1] == "Open 2 hosts in SS&H"
+    assert texts[at - 9 : at] == [
+        "Re&fresh 2 hosts", "Re&ad PC facts of 2 hosts", "",
+        "Folders", "Admin tools", "Users", "Printers", "Power", "",
+    ]  # fmt: skip
+    assert texts[at + 1] == "Open 2 hosts in SS&H"
     menu.actions()[at].trigger()
     assert window.shown_tool() is tool and tool.tabs.tab_keys() == [key, _id(window, "DESK-10")]
     assert [a for a, _b in pc.scanned] == ["192.0.2.13", "192.0.2.20"]
@@ -530,7 +555,7 @@ def test_scan_with_several_hosts_picked_opens_each_behind(window: CapyWindow) ->
     assert tool.bar.scan_button.text().strip() == "Scan 3 hosts"
     tool.bar.scan_button.click()
     assert tool.tabs.current() == HOSTS and len(tool.tabs.tab_keys()) == 3
-    assert _host_row(tool, "DESK-03")[3:] == ["7", "5", _host_row(tool, "DESK-03")[5]]
+    assert _host_row(tool, "DESK-03")[3:6] == ["7", "5", ""]
 
 
 def test_scan_with_one_host_picked_stays_on_the_hosts_tab(window: CapyWindow, pc: Pc) -> None:
@@ -882,6 +907,32 @@ def test_sizes_read_in_gigabytes_from_a_tenth_up_and_megabytes_under() -> None:
     assert rows.size_text(GB // 10) == "0.1 GB"
     assert rows.size_text(40 * 1024**2) == "40 MB"
     assert rows.size_text(1) == "1 MB" and rows.size_text(0) == "0 MB"
+
+
+def test_the_side_panel_gives_width_before_the_hosts_table_scrolls(window: CapyWindow) -> None:
+    tool = _tool(window)
+    table = tool.hosts_page.table
+    window.show()
+
+    def at(width: int) -> int:
+        window.resize(width, 760)
+        QApplication.processEvents()
+        return tool.inner.sizes()[1]
+
+    wanted = at(1800)
+    assert wanted >= panels.DETAILS
+    need = table.squeeze.least_room()
+    viewport = table.tree.viewport()
+    least = tool.side.minimumWidth()
+    for width in range(1800, 900, -20):
+        side = at(width)
+        assert least <= side <= wanted
+        assert side == least or viewport.width() >= need, width
+    smallest = at(900)
+    assert smallest == least or viewport.width() >= need
+    tool.save_state()
+    assert tool.prefs[tool_ui.PANES_KEY][1] == wanted
+    assert at(1800) == wanted
 
 
 def test_the_panels_widths_and_view_choices_are_kept(window: CapyWindow) -> None:
@@ -1313,6 +1364,13 @@ def test_ticked_rows_are_deleted_one_at_a_time_and_each_says_how_it_ended(
     tool.bar.delete_button.click()
     assert deletes.asked == [RUI.user, BIA.user, MARTA.user]
     assert deletes.log_files == {window.paths.user_profiles_log_file}
+    kept = history.read(window.hosts._history_places())
+    assert [(line.host, line.people, line.result) for line in kept] == [
+        ("DESK-03", (RUI.user,), history.Result.DONE),
+        ("DESK-03", (BIA.user,), history.Result.SKIPPED),
+        ("DESK-03", (MARTA.user,), history.Result.FAILED),
+    ]
+    assert {line.run for line in kept} == {kept[0].run} and kept[2].text == "Access is denied."
     states = _states(page)
     assert (states["EXAMPLE\\rui"], states["EXAMPLE\\bia"], states["marta.old  (unknown)"]) == (
         "Deleted", "Skipped", "Failed",
@@ -1348,6 +1406,78 @@ def test_ticked_rows_are_deleted_one_at_a_time_and_each_says_how_it_ended(
     assert _states(page)["EXAMPLE\\rui"] == "Deleted"
     tool.bar.scan_button.click()
     assert _states(page)["EXAMPLE\\rui"] == "Can be deleted"
+
+
+def test_last_cleaned_fills_only_when_a_profile_was_deleted_and_comes_back_with_the_list(
+    window: CapyWindow, monkeypatch: pytest.MonkeyPatch, deletes: Deletes
+) -> None:
+    tool = _tool(window)
+    assert hosts_page._day_text(_day(2026, 11, 3)) == "Nov 3, 2026"
+    page = _open(window)
+    page.table.tick(BIA.ident)
+    deletes.answers = {BIA.user: (Outcome.SKIPPED, Why.IN_USE, "")}
+    _answer(monkeypatch, _typed("delete"))
+    tool.bar.delete_button.click()
+    assert deletes.asked == [BIA.user]
+    assert _host_row(tool, "DESK-03")[hosts_page.CLEANED] == ""
+
+    page.table.tick(RUI.ident)
+    _answer(monkeypatch, _typed("delete"))
+    tool.bar.delete_button.click()
+    assert deletes.asked == [BIA.user, RUI.user]
+    assert _host_row(tool, "DESK-03")[hosts_page.CLEANED] != ""
+    assert _host_row(tool, "DESK-10")[hosts_page.CLEANED] == ""
+    where = window.hosts._facts_places()
+    assert where is not None
+    assert facts_store.load(where)[_id(window, "DESK-03")].cleaned_at is not None
+    assert not window.statusBar().currentMessage().startswith("Last cleaned")
+
+    merge = facts_store._merge_into
+
+    def refused(path: Path, ours: Any) -> bool:
+        if path == where.shared:
+            raise PermissionError(13, "Access is denied")
+        return merge(path, ours)
+
+    monkeypatch.setattr(facts_store, "_merge_into", refused)
+    page.table.tick(MARTA.ident)
+    _answer(monkeypatch, _typed("delete"))
+    tool.bar.delete_button.click()
+    assert deletes.asked[-1] == MARTA.user
+    assert window.statusBar().currentMessage() == (
+        "Last cleaned is kept on this PC only: CapyPanel can't write to the list's folder."
+    )
+    assert where.own.is_file()
+
+    doc = window.hosts.document
+    assert doc is not None
+    window.hosts.open_list(doc.path)
+    assert _host_row(tool, "DESK-03")[hosts_page.CLEANED] != ""
+
+
+def test_a_tab_kept_open_across_a_list_switch_writes_to_its_own_list(
+    window: CapyWindow, monkeypatch: pytest.MonkeyPatch, deletes: Deletes, tmp_path: Path
+) -> None:
+    tool = _tool(window)
+    page = _open(window)
+    first = window.hosts.list_path()
+    assert first is not None
+    lines_where = window.hosts._history_places()  # noqa: SLF001
+    facts_where = window.hosts._facts_places()  # noqa: SLF001
+    assert facts_where is not None
+    key = _id(window, "DESK-03")
+    other = tmp_path / "office.json"
+    listfile.save(other, HostList(), expected=None)
+    window.hosts.open_list(other)
+    assert window.hosts.list_path() == other
+    page.table.tick(RUI.ident)
+    _answer(monkeypatch, _typed("delete"))
+    tool.bar.delete_button.click()
+    assert deletes.asked == [RUI.user]
+    assert [line.host_id for line in history.read(lines_where)] == [key]
+    assert history.read(window.hosts._history_places()) == []  # noqa: SLF001
+    assert window.hosts.history_lines() == []
+    assert facts_store.load(facts_where)[key].cleaned_at is not None
 
 
 def test_while_a_host_deletes_its_tab_wont_close_and_its_rows_always_show(
@@ -1439,19 +1569,15 @@ def test_how_a_delete_ended_reads_in_the_log_and_in_details() -> None:
     assert rows.counts_text([]) == ""
 
 
-def test_open_the_history_says_so_when_there_is_none_yet(
-    window: CapyWindow, monkeypatch: pytest.MonkeyPatch
+def test_open_the_history_opens_the_history_window_on_profiles_deleted(
+    window: CapyWindow,
 ) -> None:
     page = _open(window)
-    opened: list[Path] = []
-    monkeypatch.setattr(host_page.os, "startfile", opened.append, raising=False)
-    page.open_log()
-    assert opened == []
-    log_file = window.paths.user_profiles_log_file
-    log_file.parent.mkdir(parents=True, exist_ok=True)
-    log_file.write_text("a line\n", encoding="utf-8")
-    page.open_log()
-    assert opened == [log_file]
+    page.run_card.log_requested.emit()
+    shown = window.hosts._history_window
+    assert isinstance(shown, HistoryWindow) and shown.isVisible()
+    assert shown.what.currentData() == "delete-profile" and shown.pc.currentData() is None
+    shown.close()
 
 
 def test_at_a_narrow_width_the_tables_fit_their_box_and_the_last_column_stays(
@@ -1463,10 +1589,12 @@ def test_at_a_narrow_width_the_tables_fit_their_box_and_the_last_column_stays(
     table.squeeze.apply(1200)
     full = tree.columnWidth(hosts_page.NAME)
     assert tree.headerItem().text(hosts_page.DELETABLE) == "Can be deleted"
+    assert tree.headerItem().text(hosts_page.CLEANED) == "Last cleaned"
     least = table._scan_least()
     room = least + sum(tree.columnWidth(c) for c in range(hosts_page.SCAN)) - 40
     table.squeeze.apply(room)
     assert tree.headerItem().text(hosts_page.DELETABLE) == "Deletable"
+    assert tree.headerItem().text(hosts_page.CLEANED) == "Cleaned"
     assert tree.headerItem().toolTip(hosts_page.DELETABLE).endswith("can be deleted")
     assert tree.columnWidth(hosts_page.NAME) <= full
     assert tree.columnWidth(hosts_page.SCAN) >= least

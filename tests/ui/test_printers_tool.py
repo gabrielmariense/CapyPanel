@@ -6,13 +6,23 @@ from typing import Any
 
 import pytest
 from PySide6.QtCore import Qt, QUrl
-from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QLabel, QMenu, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QDialogButtonBox,
+    QGridLayout,
+    QLabel,
+    QMenu,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
+    QWidget,
+)
 
 from capypanel.core import settings
 from capypanel.core.hosts import listfile
 from capypanel.core.hosts.model import NO_GROUP, Host, HostList
 from capypanel.core.printers.printer import DOC360, PrinterInfo, info_of, with_info
-from capypanel.ui import menus
+from capypanel.ui import menus, rows
 from capypanel.ui.checks import clock_text
 from capypanel.ui.list_workspace.panels import ROLE_NOTHING
 from capypanel.ui.printers_tool import tool as tool_module
@@ -20,6 +30,7 @@ from capypanel.ui.printers_tool.dialog import PrinterDialog
 from capypanel.ui.printers_tool.import_printers import ImportPrintersDialog
 from capypanel.ui.printers_tool.report import PrintersReport
 from capypanel.ui.printers_tool.status import Checked
+from capypanel.ui.printers_tool.table import PrinterTable
 from capypanel.ui.printers_tool.tool import PrintersTool, web_page
 
 
@@ -119,7 +130,7 @@ def test_the_table_shows_name_address_status_toner_brand_model_and_tags(
     header = table.headerItem()
     shown = [header.text(i) for i in range(table.columnCount()) if not table.isColumnHidden(i)]
     assert shown == ["Name", "Address", "Status", "Toner", "Model", "Tags"]
-    assert not table.header().sectionsMovable()
+    assert table.header().sectionsMovable() and not table.header().isFirstSectionMovable()
     assert _names(printers) == ["2F-LABELS", "2F-OFFICE-01", "LOOSE"]
     first = table.topLevelItem(0)
     assert first is not None
@@ -134,6 +145,51 @@ def test_columns_shown_by_the_user_are_kept(shell: FakeShell, printers: Printers
     assert printers.prefs["hidden_columns"] == ["brand", "asset_tag"]
     printers.table.set_hidden_columns(printers.prefs["hidden_columns"])
     assert not printers.table.isColumnHidden(printers.table.SERIAL)
+
+
+def test_name_and_status_stay_greyed_and_ticked_and_a_saved_hide_skips_them(
+    printers: PrintersTool,
+) -> None:
+    table = printers.table
+    table.set_hidden_columns(["status", "address"])
+    assert not table.isColumnHidden(table.STATUS) and table.isColumnHidden(table.ADDRESS)
+    menu = QMenu()
+    table.fill_columns_menu(menu)
+    picks = {a.text(): a for a in menu.actions() if a.isCheckable()}
+    assert list(picks)[:3] == ["Name", "Address", "Status"]
+    for title in ("Name", "Status"):
+        assert picks[title].isChecked() and not picks[title].isEnabled()
+    assert picks["Address"].isEnabled() and not picks["Address"].isChecked()
+    assert "status" not in table.hidden_columns()
+
+
+def test_a_narrow_window_narrows_address_cut_in_the_middle_and_keeps_status_whole(
+    qapp: QApplication,
+) -> None:
+    hl, floor = HostList().add_group("2F")
+    hl, _ = hl.add_host("2F-OFFICE-01", floor.id, address="printer-01.floor2.example.com")
+    table = PrinterTable()
+    table.show_items(hl.hosts)
+    status = max(150, table.minimum_width(table.STATUS))
+    table.set_widths({"name": 120, "address": 260, "status": status})
+    table.show()
+
+    def fit(view: int) -> None:
+        table.resize(view + table.width() - table.viewport().width(), 300)
+        qapp.processEvents()
+
+    fit(120 + 120 + status)
+    assert table.columnWidth(table.STATUS) == status
+    assert table.columnWidth(table.ADDRESS) == 120
+    fit(120 + 20 + status)
+    assert table.columnWidth(table.ADDRESS) == table.minimum_width(table.ADDRESS)
+    fit(900)
+    assert table.columnWidth(table.ADDRESS) == 260 and table.widths()["address"] == 260
+    option, delegate = QStyleOptionViewItem(), table.itemDelegate()
+    assert isinstance(delegate, QStyledItemDelegate)
+    delegate.initStyleOption(option, table.model().index(0, table.ADDRESS))
+    assert option.textElideMode == Qt.TextElideMode.ElideMiddle  # type: ignore[attr-defined]
+    table.close()
 
 
 def test_search_covers_the_columns_shown_and_the_notes(printers: PrintersTool) -> None:
@@ -245,6 +301,27 @@ def test_details_show_the_printer_in_sections(printers: PrintersTool) -> None:
     assert details.shown_value("asset_tag") == "INV-1021"
     assert details.shown_value("counter_source") == "SNMP"
     assert details.shown_value("tags") == "mono"
+
+
+def test_compact_rows_take_a_quarter_off_rows_with_the_toner_bar_and_tighten_details(
+    qapp: QApplication, printers: PrintersTool
+) -> None:
+    table = printers.table
+    assert not table.isColumnHidden(table.TONER)
+    table.resize(1200, 300)
+    table.show()
+    qapp.processEvents()
+    first = table.topLevelItem(0)
+    assert first is not None
+    normal = table.visualItemRect(first).height()
+    rows.set_compact(True)
+    qapp.processEvents()
+    assert table.visualItemRect(first).height() == pytest.approx(normal * rows.SHARE, abs=1)
+    _select(printers, "2F-OFFICE-01")
+    grids = printers.details.findChildren(QGridLayout)
+    assert grids and all(grid.verticalSpacing() == rows.gap(6) for grid in grids)
+    rows.set_compact(False)
+    table.close()
 
 
 def test_with_none_picked_details_count_the_printers_shown(printers: PrintersTool) -> None:

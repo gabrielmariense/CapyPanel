@@ -40,8 +40,13 @@ Case doesn't matter.
 ??? note "More about the Hosts tab and tabs"
 
     - The table shows **Name**, **Address**, **Status**, **Profiles**, **Can be deleted**
-      (**Deletable** when narrow) and **Scan**, which says when a host was scanned or where its
-      scan is ("scanning…", "deleting 2 of 3", "didn't answer"). The **Search name, address** box
+      (**Deletable** when narrow), **Last cleaned** (**Cleaned** when narrow) and **Scan**, which
+      says when a host was scanned or where its scan is ("scanning…", "deleting 2 of 3", "didn't
+      answer").
+    - **Last cleaned** is when CapyPanel last deleted profiles on the host: the time today, the
+      date before. It's kept beside the list, so everyone who opens the list sees the same date,
+      and stays empty for a host CapyPanel never cleaned. While you can't write to the list's
+      folder, it's kept on this PC, and the status bar says so. The **Search name, address** box
       looks through every host of the list, whatever the group. The tab never scans by itself.
     - **Middle-click** a host, or press **Ctrl+Enter**, to open it in a tab behind and stay on the
       list. Right-click a host for **Open**, **Scan**, **Refresh host**, **Copy name** and **Copy
@@ -138,10 +143,13 @@ recycle bin and no copy."
 
 ??? note "The history"
 
-    Every delete, done or not, goes into a history of its own, one file per Windows user:
-    `logs\<you@DOMAIN>.user-profiles.log` in CapyPanel's folder (see
-    [Settings and files](../settings-and-files.md#where-capypanel-keeps-its-files)). It says when, on
-    which PC, whose profile and how it ended.
+    Every profile deleted, skipped or failed goes into the history of the list its tab came from,
+    beside that list, with when, on which PC, whose profile, who deleted it and how it ended. **Open
+    the history**, on the card at the end, opens it on **Delete profiles**; **View > History…** in
+    Hosts (Ctrl+H) shows it with every other command (see [The
+    history](../hosts/commands.md#commands-the-history)). CapyPanel still writes its own log,
+    `logs\<you@DOMAIN>.user-profiles.log` in its folder (see [Settings and
+    files](../settings-and-files.md#where-capypanel-keeps-its-files)).
 
 ??? note "How profiles are read and deleted"
 

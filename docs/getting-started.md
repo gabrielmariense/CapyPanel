@@ -87,18 +87,19 @@ See [Checking hosts](hosts/checking.md), [Connecting](hosts/connecting.md) and
     | Part | What it shows |
     |---|---|
     | **The sidebar** (left edge) | **Home** (Ctrl+0) at the top, then one icon per tool, **Hosts** (Ctrl+1), **Printers** (Ctrl+2), **Profile cleanup** (Ctrl+3) and **SSH** (Ctrl+4), and the **?** for help (F1) and **Settings** (Ctrl+,) at the bottom. Where you are has a tinted square behind its icon |
-    | **Toolbar** (top) | The buttons of the tool you're in. For Hosts: **Connect**, **Refresh all**, **Commands**, **Inventory** and **Report** |
+    | **Toolbar** (top) | The buttons of the tool you're in. For Hosts: **Connect**, **Refresh all**, **Read PC facts**, **Commands**, **Inventory** and **Report** |
     | **Groups panel** (left) | The open list's name on top, as a dropdown that switches lists. Then "All hosts" with how many hosts the list has, and "No group" with how many are in none. Then **Groups**, with a **+** button to add one, and **Tags**; drag the line above Tags to give either more room, and it's remembered |
     | **Hosts panel** (middle) | The search box above the hosts in the selected group or tag, with their **Status** and **User** |
-    | **Details panel** (right) | The selected host: its name and status, a grid of buttons for its [commands](hosts/commands.md), then **Connection**, who's **logged on**, the **PC facts**, its **tags** and its **notes**. Click any value to copy it. With nothing selected, how many hosts are shown, and how many are online, offline, not found or not checked |
+    | **Details panel** (right) | The selected host: its name and status, a grid of buttons for its [commands](hosts/commands.md), then **Connection**, who's **logged on**, the **PC facts**, its **tags** and its **notes**. Click any value to copy it. With nothing selected, how many hosts are shown, and how many are online, offline, not found or not checked; with several, who and what they are (see [See several hosts at once](hosts/checking.md#hosts-checking-see-several-hosts-at-once)) |
     | **Status bar** | The open list and its counts, as in "Shared · Clinic · 8 hosts · 3 online · 1 selected". Rest the mouse on it to see the list's file path; a click copies it |
 
     The menu bar is the same in every tool. **File** opens **Settings…** (Ctrl+,) and **Exit**
     (Ctrl+Q). **View** goes to **Home** and each tool, then shows or hides the panels, the
-    **Toolbar** and the **Status bar**; in Hosts it also holds **Customize the details panel…** and
-    **Show users' domain**. In Hosts, Printers and SSH it also has **Sort by** and **Columns**
-    for the tool's table, and Profile cleanup has **Sort by** for the tab in front. It stays open
-    while you tick. **Help** has **Guide to this screen**,
+    **Toolbar** and the **Status bar**; in Hosts it also holds **Customize the details panel…**,
+    **Show users' domain** and **History…** (Ctrl+H, see
+    [The history](hosts/commands.md#commands-the-history)). In Hosts, Printers and SSH it also has
+    **Sort by** and **Columns** for the tool's table, and Profile cleanup has **Sort by** for the
+    tab in front. It stays open while you tick. **Help** has **Guide to this screen**,
     **Show all the guides again**, **Help for this screen**, **Documentation**, **Report a
     problem**, **Check for updates…** and **About CapyPanel**. When a newer release is out, an
     **Update** button shows at the menu bar's right end (see [Update
@@ -109,8 +110,16 @@ See [Checking hosts](hosts/checking.md), [Connecting](hosts/connecting.md) and
     - Drag the edge between two panels to move it, or **double-click** the right edge of the
       **Groups panel** or the **Hosts panel** to fit that panel to what's in it.
     - Right-click the host table's column titles, or use **View > Columns**, to choose which
-      columns show, or **Fit columns to
-      content** to fit them all to their text; double-clicking a column's edge fits that one.
+      columns show, or **Fit columns to content** to fit them all to their text; double-clicking a
+      column's edge fits that one. The name and **Status** always show: they're ticked and greyed
+      there.
+    - Drag a column's title to move it; the name stays first. **Restore column order**, in the same
+      menu, puts them back. **Sort by** and **Copy ▸** follow the order on screen. Each tool keeps
+      its own order, in your own settings.
+    - When the window is too narrow for the columns, **Address** narrows first, cut in the middle
+      so both ends show, and **Status** keeps its whole width.
+    - **Settings > CapyPanel > General > Rows** set to **Compact** makes the tables'
+      rows about a quarter lower and brings Details' lines closer, so more fit on the screen.
     - Widths are saved for next time, and nothing resizes them behind your back, not a Refresh and
       not switching lists.
 

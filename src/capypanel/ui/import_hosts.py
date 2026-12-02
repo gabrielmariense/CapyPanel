@@ -28,9 +28,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from capypanel.core.hosts import bulk, card
 from capypanel.core.hosts.bulk import ImportRow, Parsed, Plan, Verdict, parse, plan, to_csv
 from capypanel.core.hosts.model import NO_GROUP, HostList
 from capypanel.core.i18n import N_, _, ngettext
+from capypanel.core.remote.wake import parse_mac
 from capypanel.core.ssh import bulk as ssh_bulk
 from capypanel.ui import help_links, spacing
 from capypanel.ui.dialogs import ok_cancel
@@ -236,6 +238,9 @@ class ImportDialog(QDialog):
     def read_rows(self, text: str, *, file: bool) -> Parsed:
         return parse(text, file=file)
 
+    def kept_row(self, row: ImportRow) -> ImportRow:
+        return row
+
     def plan_rows(self, rows: list[ImportRow], group_id: str) -> Plan:
         return plan(self._hosts, rows, group_id)
 
@@ -266,7 +271,7 @@ class ImportDialog(QDialog):
     def _parse(self) -> None:
         self._parse_timer.stop()
         parsed = self.read_rows(self.text.toPlainText(), file=self._from_file)
-        self._rows = list(parsed.rows)
+        self._rows = [self.kept_row(row) for row in parsed.rows]
         self._ignored = parsed.ignored
         if parsed.needs_header:
             self.problem.setText(self.needs_header())
@@ -381,7 +386,7 @@ class ImportDialog(QDialog):
         elif key in dict(self.MORE):
             cells = {**dict(row.more), key: text}
             row = replace(row, more=tuple((k, cells[k]) for k, _t in self.MORE if cells.get(k)))
-        self._rows[index] = row
+        self._rows[index] = self.kept_row(row)
         self._write_back()
 
     def _write_back(self) -> None:
@@ -468,23 +473,37 @@ class ImportDialog(QDialog):
 
 class HostsImportDialog(ImportDialog):
     EDIT_QUESTION = N_(
-        "Editing in the table rewrites the list above as CSV with a header row (name, "
-        "address, group, ssh port, ssh login, tags and notes), so the two always match. Continue?"
+        "Editing in the table rewrites the list above as CSV with a header row (name, address, "
+        "group, mac, ssh port, ssh login, tags and notes), so the two always match. Continue?"
     )
-    MORE = ((ssh_bulk.PORT, N_("SSH port")), (ssh_bulk.LOGIN, N_("SSH login")))
+    MORE = (
+        (card.KEY, N_("MAC address")),
+        (ssh_bulk.PORT, N_("SSH port")),
+        (ssh_bulk.LOGIN, N_("SSH login")),
+    )
     MORE_AFTER = "group"
 
     def needs_header(self) -> str:
-        return needs_header_text(_("name, address, group, SSH port, SSH login, tags, notes"))
+        return needs_header_text(
+            _("name, address, group, MAC address, SSH port, SSH login, tags, notes")
+        )
 
     def formats(self) -> QDialog:
         return HostsFormats(self)
 
     def read_rows(self, text: str, *, file: bool) -> Parsed:
-        return ssh_bulk.parse(text, file=file)
+        return bulk.parse(text, file=file, more={**card.MORE, **ssh_bulk.MORE})
+
+    def kept_row(self, row: ImportRow) -> ImportRow:
+        return card.kept_form(row)
 
     def plan_rows(self, rows: list[ImportRow], group_id: str) -> Plan:
-        return ssh_bulk.plan(self._hosts, rows, group_id)
+        planned = bulk.plan(
+            self._hosts, rows, group_id, problem=lambda r: ssh_bulk.problem(r) or card.problem(r)
+        )
+        return bulk.fill(
+            self._hosts, planned, lambda h, r: card.with_row(ssh_bulk.with_row(h, r), r)
+        )
 
 
 def needs_header_text(columns: str = "") -> str:
@@ -652,4 +671,17 @@ class HostsFormats(FormatsDialog):
             "one; otherwise ssh.exe's own settings."
         )
         typed = "\n".join(",".join(row) for row in [header, *rows])
-        return [*super()._formats(), (_("SSH servers"), self._page(about, typed, header, rows))]
+        mac_header = ["name", "address", "mac"]
+        mac_rows = [["Desk 01", "192.0.2.21", "00:1A:2B:3C:4D:5E"],
+                    ["Desk 02", "192.0.2.22", "00-1A-2B-3C-4D-5F"]]  # fmt: skip
+        mac_about = _(
+            "A mac column gives each PC's MAC address, for Wake. Wake uses it until CapyPanel "
+            "reads the PC's own. Colons or dashes both work."
+        )
+        mac_typed = "\n".join(",".join(row) for row in [mac_header, *mac_rows])
+        mac_kept = [[*row[:2], parse_mac(row[2])] for row in mac_rows]
+        return [
+            *super()._formats(),
+            (_("MAC addresses"), self._page(mac_about, mac_typed, mac_header, mac_kept)),
+            (_("SSH servers"), self._page(about, typed, header, rows)),
+        ]

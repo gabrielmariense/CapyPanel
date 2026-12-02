@@ -22,7 +22,7 @@ from capypanel.core.hosts import locations
 from capypanel.core.hosts.document import OpenList
 from capypanel.core.hosts.locations import ListKind
 from capypanel.core.hosts.model import HostList
-from capypanel.core.i18n import _, ngettext
+from capypanel.core.i18n import _, ngettext, pgettext
 from capypanel.ui import spacing
 from capypanel.ui.dialogs import ok_cancel, run_modal
 from capypanel.ui.groups import TreeMenu, fill_host_move_menu
@@ -156,6 +156,7 @@ class GeneralPage(Page):
         tools: Sequence[tuple[str, str]],
         start: str,
         closing: str = settings.CLOSE_ASK,
+        rows: str = settings.ROWS_NORMAL,
         updates: str = "start",
         updates_editable: bool = True,
         language: str = i18n.DEFAULT_LANGUAGE,
@@ -175,6 +176,11 @@ class GeneralPage(Page):
         for code, name in i18n.LANGUAGES.items():
             self.language.addItem(name, code)
         self.language.setCurrentIndex(max(self.language.findData(language), 0))
+        self.rows = QComboBox()
+        self.rows.addItem(pgettext("rows", "Normal"), settings.ROWS_NORMAL)
+        self.rows.addItem(pgettext("rows", "Compact"), settings.ROWS_COMPACT)
+        self.rows.setCurrentIndex(max(self.rows.findData(rows), 0))
+        self.rows.currentIndexChanged.connect(lambda _i: self.changed.emit())
         appearance = Section(_("Appearance"))
         add_rows(
             appearance.content,
@@ -185,6 +191,13 @@ class GeneralPage(Page):
                 self.theme,
             ),
             SettingRow(_("&Language"), _("The app's language. Changes at once."), self.language),
+            SettingRow(
+                _("&Rows"),
+                _("Compact takes about a quarter off the height of table rows and brings the "
+                  "Details panel's lines closer together, so more fit on the screen. Buttons and "
+                  "fields keep their size."),
+                self.rows,
+            ),
         )  # fmt: skip
         self.body.addWidget(appearance)
         self.start = QComboBox()
@@ -253,6 +266,9 @@ class GeneralPage(Page):
 
     def closing_choice(self) -> str:
         return str(self.closing.currentData())
+
+    def rows_choice(self) -> str:
+        return str(self.rows.currentData())
 
     def language_choice(self) -> str:
         return str(self.language.currentData() or i18n.DEFAULT_LANGUAGE)
@@ -579,6 +595,7 @@ class HostsPage(AutoStatusPage):
         auto_status: tuple[bool, int] = (False, 5),
         start_view: tuple[str, str] | None = None,
         host_list: HostList | None = None,
+        history_days: int = 90,
     ) -> None:
         line = _("Only ping and ports, so no account is needed. "
                  "Refresh in the toolbar always works.")  # fmt: skip
@@ -610,6 +627,36 @@ class HostsPage(AutoStatusPage):
             ),
         )  # fmt: skip
         self.add_section(panel)
+        kept = Section(_("History"))
+        self.history_days = QSpinBox()
+        self.history_days.setRange(1, 3650)
+        self.history_days.setValue(history_days)
+        self._days_suffix(history_days)
+        self.history_days.valueChanged.connect(self._days_suffix)
+        self.history_days.valueChanged.connect(lambda _n: self.changed.emit())
+        add_rows(
+            kept.content,
+            SettingRow(
+                _("&Keep the history for"),
+                _("Each person's history drops lines older than this. Everyone who can read the "
+                  "list's folder can read it, with the names of the people a command reached."),
+                self.history_days,
+            ),
+        )  # fmt: skip
+        self.history_days.setFixedWidth(self._days_width())
+        self.add_section(kept)
+
+    def _days_suffix(self, n: int) -> None:
+        self.history_days.setSuffix(ngettext(" day", " days", n))
+
+    def _days_width(self) -> int:
+        box, shown = self.history_days, self.history_days.value()
+        box.setSuffix(ngettext(" day", " days", 2))
+        box.setValue(box.maximum())
+        width = box.sizeHint().width()
+        box.setValue(shown)
+        self._days_suffix(shown)
+        return width
 
 
 def every_text(minutes: int) -> str:

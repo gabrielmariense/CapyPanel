@@ -34,6 +34,15 @@ class IconBesideText(QWidget):
             self.fit_icon()
 
 
+def hint_mark(strip: QFrame) -> QColor:
+    strip.ensurePolished()
+    palette = strip.palette()
+    accent = palette.color(QPalette.ColorRole.Accent)
+    ground = palette.color(strip.backgroundRole())
+    shows = themes.contrast_ratio(accent.name(), ground.name()) >= themes.MARK_CONTRAST
+    return accent if shows else palette.color(QPalette.ColorRole.WindowText)
+
+
 class ResultStrip(QFrame):
     def __init__(self) -> None:
         super().__init__()

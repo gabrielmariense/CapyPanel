@@ -15,6 +15,7 @@ from PySide6.QtCore import (
     QRect,
     QSize,
     Qt,
+    QTimer,
     Signal,
 )
 from PySide6.QtGui import (
@@ -66,6 +67,7 @@ from capypanel.ui.groups import (
 from capypanel.ui.icons import tabler_icon
 from capypanel.ui.menus import MenuCombo, label, popup
 from capypanel.ui.notes import divider
+from capypanel.ui.rows import RowDelegate
 
 
 @dataclass(frozen=True)
@@ -253,7 +255,7 @@ class NavigationPane(QWidget):
         wanted = Filter("nogroup") if group_id == NO_GROUP else Filter("group", group_id)
         self._filter = self._select(wanted)
 
-    def show_list(self, host_list: HostList | None) -> None:
+    def show_list(self, host_list: HostList | None, closed: Iterable[str] | None = None) -> None:
         wanted = self._filter
         for tree in (self.everything, self.groups, self.tags):
             tree.blockSignals(True)
@@ -265,7 +267,7 @@ class NavigationPane(QWidget):
             self._everything_item.setText(0, f"{self._everything_text()} ({len(host_list.hosts)})")
             loose = sum(1 for h in host_list.hosts if h.group == NO_GROUP)
             self._no_group_item.setText(0, f"{_('No group')} ({loose})")
-            self.groups.fill(host_list)
+            self.groups.fill(host_list, closed=closed)
             for tag, count in sorted(host_list.all_tags().items(), key=lambda t: t[0].casefold()):
                 item = QTreeWidgetItem([f"{tag} ({count})"])
                 item.setData(0, ROLE_KIND, "tag")
@@ -463,6 +465,7 @@ class TagStrip(QFrame):
 
 
 ROLE_NOTHING = Qt.ItemDataRole.UserRole + 9
+ROLE_SORT = Qt.ItemDataRole.UserRole + 10
 NOTHING: tuple[tuple[int, int | str], ...] = ((2, ""),)
 
 
@@ -495,7 +498,10 @@ def is_sample(item_id: object) -> bool:
 
 class SortedRow(QTreeWidgetItem):
     def sort_text(self, column: int) -> str:
-        return "" if self.data(column, ROLE_NOTHING) else self.text(column)
+        if self.data(column, ROLE_NOTHING):
+            return ""
+        key = self.data(column, ROLE_SORT)
+        return key if isinstance(key, str) else self.text(column)
 
     def __lt__(self, other: QTreeWidgetItem) -> bool:
         tree = self.treeWidget()
@@ -607,7 +613,8 @@ def fill_sort_menu(menu: QMenu, tree: QTreeView) -> None:
     header, model = tree.header(), tree.model()
     section, order = header.sortIndicatorSection(), header.sortIndicatorOrder()
     columns, ways = QActionGroup(menu), QActionGroup(menu)
-    for index in range(header.count()):
+    for visual in range(header.count()):
+        index = header.logicalIndex(visual)
         title = model.headerData(index, Qt.Orientation.Horizontal)
         if tree.isColumnHidden(index) or not isinstance(title, str) or not title:
             continue
@@ -631,20 +638,31 @@ class ItemTable(QTreeWidget):
     SEARCHED: frozenset[int] = frozenset({0})
     EMPTY: dict[int, int] = {}
     ICONS: frozenset[int] = frozenset()
+    OFF: frozenset[str] = frozenset()
+    FIXED: frozenset[str] = frozenset()
+    GIVES_WAY: tuple[int, int] | None = None
     columns_changed = Signal()
+    room_changed = Signal()
 
     def __init__(self) -> None:
         super().__init__()
         self.setObjectName("grid")
+        self._ticked: set[str] = set()
         self._rows: dict[str, SortedRow] = {}
         self._widths: dict[str, int] = {}
         self._sizing = False
-        self._marker = MatchMarker(self, columns=set(self.SEARCHED))
+        self._ordering = False
+        middle = {self.GIVES_WAY[0]} if self.GIVES_WAY is not None else set()
+        self._marker = MatchMarker(self, columns=set(self.SEARCHED), middle=middle)
         self.setItemDelegate(self._marker)
         self.retranslate()
+        for index, key in enumerate(self.COLUMNS):
+            self.setColumnHidden(index, key in self.OFF)
         header = self.header()
         header.setStretchLastSection(False)
-        header.setSectionsMovable(False)
+        header.setSectionsMovable(True)
+        header.setFirstSectionMovable(False)
+        header.sectionMoved.connect(self._moved)
         header.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         header.customContextMenuRequested.connect(self._columns_menu)
         header.sectionResized.connect(self._resized)
@@ -795,28 +813,75 @@ class ItemTable(QTreeWidget):
         )
 
     def hidden_columns(self) -> list[str]:
-        return [key for i, key in enumerate(self.COLUMNS) if self.isColumnHidden(i)]
+        return [
+            key for i, key in enumerate(self.COLUMNS)
+            if self.isColumnHidden(i) and key not in self.OFF
+        ]  # fmt: skip
+
+    def ticked_columns(self) -> list[str]:
+        return [
+            key for i, key in enumerate(self.COLUMNS)
+            if key in self.OFF and not self.isColumnHidden(i)
+        ]  # fmt: skip
+
+    def set_ticked_columns(self, keys: object) -> None:
+        self._ticked = set(keys) if isinstance(keys, list) else set()
 
     def set_hidden_columns(self, keys: object) -> None:
         hidden = set(keys) if isinstance(keys, list) else set()
+        hidden |= self.OFF - self._ticked
         for index, key in enumerate(self.COLUMNS):
-            self.setColumnHidden(index, index > 0 and key in hidden)
+            self.setColumnHidden(index, not self.fixed(index) and key in hidden)
         self._place_columns()
+
+    def fixed(self, index: int) -> bool:
+        return index == 0 or self.COLUMNS[index] in self.FIXED
 
     def _columns_menu(self, position: QPoint) -> None:
         menu = QMenu(self)
         self.fill_columns_menu(menu)
         popup(menu, self.header().viewport().mapToGlobal(position))
 
+    def order(self) -> list[str]:
+        header = self.header()
+        return [self.COLUMNS[header.logicalIndex(v)] for v in range(header.count())]
+
+    def set_order(self, keys: object) -> None:
+        wanted = [k for k in keys if k in self.COLUMNS] if isinstance(keys, list) else []
+        wanted = [self.COLUMNS[0], *(k for k in wanted if k != self.COLUMNS[0])]
+        wanted += [k for k in self.COLUMNS if k not in wanted]
+        header = self.header()
+        self._ordering = True
+        for visual, key in enumerate(wanted):
+            header.moveSection(header.visualIndex(self.COLUMNS.index(key)), visual)
+        self._ordering = False
+        self._place_columns()
+
+    def restore_order(self) -> None:
+        self.set_order(list(self.COLUMNS))
+        self.columns_changed.emit()
+
+    def _moved(self, _logical: int, _old: int, _new: int) -> None:
+        if self._ordering:
+            return
+        self._place_columns()
+        self.columns_changed.emit()
+
     def fill_columns_menu(self, menu: QMenu) -> None:
         header = self.headerItem()
-        for index in range(1, len(self.COLUMNS)):
+        for visual in range(len(self.COLUMNS)):
+            index = self.header().logicalIndex(visual)
             item = menu.addAction(header.text(index))
             item.setCheckable(True)
             item.setChecked(not self.isColumnHidden(index))
+            if self.fixed(index):
+                item.setEnabled(False)
+                continue
             item.toggled.connect(lambda shown, i=index: self._show_column(i, shown))
         menu.addSeparator()
         menu.addAction(_("&Fit columns to content"), self.fit_columns)
+        restore = menu.addAction(_("&Restore column order"), self.restore_order)
+        restore.setEnabled(self.order() != list(self.COLUMNS))
 
     def fill_sort_menu(self, menu: QMenu) -> None:
         fill_sort_menu(menu, self)
@@ -824,7 +889,20 @@ class ItemTable(QTreeWidget):
     def _show_column(self, index: int, shown: bool) -> None:
         self.setColumnHidden(index, not shown)
         self._place_columns()
+        if shown:
+            QTimer.singleShot(0, self, lambda: self._bring_into_view(index))
         self.columns_changed.emit()
+
+    def _bring_into_view(self, column: int) -> None:
+        if self.isColumnHidden(column):
+            return
+        bar, header = self.horizontalScrollBar(), self.header()
+        left = header.sectionPosition(column)
+        right = left + header.sectionSize(column)
+        if right > bar.value() + self.viewport().width():
+            bar.setValue(right - self.viewport().width())
+        if left < bar.value():
+            bar.setValue(left)
 
     def minimum_width(self, index: int) -> int:
         """Qt keeps room for the sort arrow in every title; only the sorted column needs it."""
@@ -836,7 +914,30 @@ class ItemTable(QTreeWidget):
             width = header.sectionSizeHint(index)
             header.setSortIndicatorShown(True)
         # Windows' header draws a little wider than Qt measures: 6 px keep the last letter.
-        return width + 6
+        width += 6
+        if self.GIVES_WAY is not None and index == self.GIVES_WAY[1]:
+            width = max([width, *(self._cell_width(index, t) for t in self.longest_texts(index))])
+        return width
+
+    def least_room(self) -> int:
+        if self.GIVES_WAY is None or self.isColumnHidden(self.GIVES_WAY[1]):
+            return 0
+        gives, keeps = self.GIVES_WAY
+        header = self.header()
+        width = 0
+        for visual in range(header.visualIndex(keeps) + 1):
+            column = header.logicalIndex(visual)
+            if header.isSectionHidden(column):
+                continue
+            least = self.minimum_width(column)
+            own = max(self._widths.get(self.COLUMNS[column], header.sectionSize(column)), least)
+            width += least if column == gives else own
+        bar = self.verticalScrollBar()
+        if self.isVisible() and self.viewport().width() > 0:
+            frame = self.width() - self.viewport().width() - (bar.width() if bar.isVisible() else 0)
+        else:
+            frame = 2 * self.frameWidth() + 8
+        return width + frame + bar.sizeHint().width()
 
     def widths(self) -> dict[str, int]:
         return dict(self._widths)
@@ -862,9 +963,10 @@ class ItemTable(QTreeWidget):
             known = column in self.EMPTY or bool(self.longest_texts(column))
             if key not in self._widths and (self.topLevelItemCount() or known):
                 self._widths[key] = self._first_width(column)
-            header.resizeSection(column, self._widths.get(key, self.minimum_width(column)))
+            header.resizeSection(column, max(self._widths.get(key, 0), self.minimum_width(column)))
         self._sizing = False
         self._fill_last_column()
+        self.room_changed.emit()
 
     def _first_width(self, column: int) -> int:
         width = self._content_width(column)
@@ -894,7 +996,25 @@ class ItemTable(QTreeWidget):
             if not header.isSectionHidden(header.logicalIndex(v))
         ]  # fmt: skip
 
+    def _give_way(self) -> None:
+        if self.GIVES_WAY is None:
+            return
+        gives, keeps = self.GIVES_WAY
+        header = self.header()
+        if self.isColumnHidden(gives) or self.isColumnHidden(keeps):
+            return
+        own = self._widths.get(self.COLUMNS[gives], header.sectionSize(gives))
+        if header.visualIndex(gives) < header.visualIndex(keeps):
+            right = header.sectionPosition(keeps) + header.sectionSize(keeps)
+            spare = self.viewport().width() - (right - header.sectionSize(gives) + own)
+            own = max(own + min(spare, 0), min(own, self.minimum_width(gives)))
+        if header.sectionSize(gives) != own:
+            self._sizing = True
+            header.resizeSection(gives, own)
+            self._sizing = False
+
     def _fill_last_column(self) -> None:
+        self._give_way()
         shown = self._shown()
         if not shown:
             return
@@ -916,10 +1036,11 @@ class ItemTable(QTreeWidget):
             self.header().resizeSection(index, wanted)
             self._sizing = False
         self._fill_last_column()
+        self.room_changed.emit()
 
     def natural_width(self) -> int:
         shown, header = self._shown(), self.header()
-        width = sum(header.sectionSize(c) for c in shown[:-1])
+        width = sum(self._widths.get(self.COLUMNS[c], header.sectionSize(c)) for c in shown[:-1])
         if shown:
             width += self._widths.get(self.COLUMNS[shown[-1]], self.minimum_width(shown[-1]))
         bar = self.verticalScrollBar()
@@ -958,13 +1079,23 @@ class ItemTable(QTreeWidget):
                 self.scrollToItem(item)
 
 
-class MatchMarker(QStyledItemDelegate):
+class MatchMarker(RowDelegate):
     COLOR = QColor(255, 196, 0, 96)
 
-    def __init__(self, parent: QWidget, columns: set[int]) -> None:
+    def __init__(
+        self, parent: QAbstractItemView, columns: set[int], middle: set[int] | None = None
+    ) -> None:
         super().__init__(parent)
         self.needle = ""
         self._columns = columns
+        self._middle = middle or set()
+
+    def initStyleOption(
+        self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
+    ) -> None:
+        super().initStyleOption(option, index)
+        if index.column() in self._middle:
+            option.textElideMode = Qt.TextElideMode.ElideMiddle  # type: ignore[attr-defined]
 
     def paint(
         self,

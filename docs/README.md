@@ -56,5 +56,5 @@ every page ends with the messages you may see and what to do about them.
 | [The SSH tool](ssh/ssh.md) | Servers and switches, which ones answer, a terminal on any of them, and old devices |
 | [Settings and files](settings-and-files.md) | Every setting, and where CapyPanel keeps its files |
 
-These pages describe the current version, 0.29.0; [What's new](whats-new.md) lists what changed.
+These pages describe the current version, 0.32.0; [What's new](whats-new.md) lists what changed.
 CapyPanel is in beta, so they grow with each feature.

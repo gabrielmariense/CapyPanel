@@ -1,4 +1,3 @@
-import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
@@ -9,6 +8,7 @@ from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QDialog, QStackedWidget, QVBoxLayout, QWidget
 
+from capypanel.core.hosts import history
 from capypanel.core.i18n import N_, _, ngettext
 from capypanel.core.remote import user_profiles
 from capypanel.core.remote.access import Account, Reason, RemoteError
@@ -64,6 +64,9 @@ class Context:
     message: Callable[[str], None]
     gap: int
     another_account: Callable[[HostTarget, BaseException, Callable[[], None]], None] | None
+    cleaned: Callable[[HostTarget, datetime], bool] | None = None
+    ended: Callable[[HostTarget, Deleted, Account | None, str], None] | None = None
+    history: Callable[[], None] | None = None
 
 
 class HostPage(QObject):
@@ -100,6 +103,7 @@ class HostPage(QObject):
         self._began = datetime.now().astimezone()
         self._ended = self._began
         self._run_shown = False
+        self._run_id = ""
         self._window: ProfileWindow | None = None
         self._window_ident = ""
         self._freed = 0
@@ -132,7 +136,7 @@ class HostPage(QObject):
         self.table.details_requested.connect(self.show_details)
         self.ticked_card.picked.connect(self.table.select)
         self.run_card.picked.connect(self.table.select)
-        self.run_card.log_requested.connect(self.open_log)
+        self.run_card.log_requested.connect(self.open_history)
         self.run_card.closed.connect(self.close_progress)
         self.foot.delete_button.clicked.connect(lambda: self.delete_ticked(self.side.window()))
         self.foot.cancel_button.clicked.connect(self.cancel_rest)
@@ -664,6 +668,7 @@ class HostPage(QObject):
         self._results, self._done, self._freed = {}, {}, 0
         self._began = self._now()
         self._run_shown = True
+        self._run_id = history.run_id()
         self.table.lock(True)
         for profile in profiles:
             self._set_result(profile, Result.QUEUED)
@@ -698,6 +703,8 @@ class HostPage(QObject):
         def done(ended: Deleted) -> None:
             size = self._sizes.get(profile.ident)
             self._done[profile.ident] = ended
+            if self._ctx.ended is not None:
+                self._ctx.ended(self.target, ended, account, self._run_id)
             if ended.outcome is Outcome.DELETED and size:
                 self._freed += size
             self._set_result(profile, rows.result_of(ended))
@@ -713,6 +720,13 @@ class HostPage(QObject):
     def _delete_over(self) -> None:
         self.deleting = False
         self._ended = self._now()
+        deleted = any(d.outcome is Outcome.DELETED for d in self._done.values())
+        cleaned = self._ctx.cleaned
+        if deleted and cleaned is not None and not cleaned(self.target, self._ended):
+            only_here = _(
+                "Last cleaned is kept on this PC only: CapyPanel can't write to the list's folder."
+            )
+            self._ctx.message(only_here)
         self.table.lock(False)
         self._show_side()
         self._changed()
@@ -726,12 +740,9 @@ class HostPage(QObject):
         self._show_count()
         self._show_side()
 
-    def open_log(self) -> None:
-        log_file = self._ctx.log_file()
-        if log_file.exists():
-            os.startfile(log_file)  # noqa: S606 (Windows' own "open", as a double-click)
-        else:
-            self._ctx.message(_("The history has nothing yet."))
+    def open_history(self) -> None:
+        if self._ctx.history is not None:
+            self._ctx.history()
 
     def close_progress(self) -> None:
         if self.deleting or not self._run_shown:

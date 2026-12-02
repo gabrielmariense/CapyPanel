@@ -48,6 +48,8 @@ def test_a_release_is_offered_only_when_newer_and_complete() -> None:
     assert release is not None and release.version == "0.26.1" and release.zip_name == ZIP
     assert updates.is_newer(release, "0.26.0") and updates.is_newer(release, "0.25.9")
     assert not updates.is_newer(release, "0.26.1") and not updates.is_newer(release, "0.27.0")
+    assert updates.is_newer(release, "0.26.1", test=True)
+    assert not updates.is_newer(release, "0.27.0", test=True)
     assert updates.parse_version("0.100.2") == (0, 100, 2)
     assert updates.parse_version("0.27.0-rc1") is None and updates.parse_version("latest") is None
     assert updates.release_from(_release_json(draft=True)) is None

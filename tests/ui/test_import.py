@@ -5,10 +5,19 @@ import pytest
 from capywindow import CapyWindow
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QLineEdit, QMessageBox
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QDialogButtonBox,
+    QLineEdit,
+    QMessageBox,
+    QPlainTextEdit,
+    QTreeWidget,
+)
 
 from capypanel.core import settings
-from capypanel.core.hosts import listfile
+from capypanel.core.hosts import card, listfile
+from capypanel.core.hosts.bulk import Verdict
 from capypanel.core.hosts.model import NO_GROUP, HostList
 from capypanel.core.ssh.host import SshInfo, info_of
 from capypanel.ui import import_hosts
@@ -132,13 +141,36 @@ def test_servers_imported_in_hosts_come_with_their_ssh_port_and_login(
     opened = _adds_servers(monkeypatch)
     window.hosts.commands.import_hosts.trigger()
     assert opened[0][0] is HostsImportDialog
-    assert opened[0][1][4:] == ["Group", "SSH port", "SSH login", "Tags", "Notes"]
+    assert opened[0][1][4:] == ["Group", "MAC address", "SSH port", "SSH login", "Tags", "Notes"]
     doc = window.hosts.document
     assert doc is not None
     saved = {h.name: info_of(h) for h in listfile.load(doc.path).hosts.hosts}
     assert saved["nas-01"] == SshInfo(port=2222, login="root")
     assert saved["web-01"] == SshInfo(login="deploy")
     assert saved["HQ-01"] == SshInfo()
+
+
+def test_a_mac_column_comes_in_with_each_host_and_a_wrong_one_is_turned_down(
+    qapp: QApplication,
+) -> None:
+    dialog = HostsImportDialog(None, HostList(), NO_GROUP)
+    dialog.set_text(
+        "Name;IP;Endereço MAC;SSH port\n"
+        "DESK-01;192.0.2.11;00-1a-2b-3c-4d-01;\n"
+        "DESK-02;192.0.2.12;not a card;\n"
+        "nas-01;192.0.2.41;001A.2B3C.4D41;2222\n"
+        "DESK-03;192.0.2.13;;\n"
+    )
+    plan = dialog.plan_rows(list(dialog._rows), NO_GROUP)  # noqa: SLF001
+    assert [i.verdict for i in plan.items] == [Verdict.ADD, Verdict.BAD, Verdict.ADD, Verdict.ADD]
+    assert plan.items[1].reason == "Not a MAC address: use the form 00:1A:2B:3C:4D:5E"
+    shown = [dict(r.more).get(card.KEY, "") for r in dialog._rows]  # noqa: SLF001
+    assert shown == ["00:1A:2B:3C:4D:01", "not a card", "00:1A:2B:3C:4D:41", ""]
+    macs = {h.name: card.mac_of(h) for h in plan.result.hosts}
+    assert macs == {"DESK-01": "00:1A:2B:3C:4D:01", "nas-01": "00:1A:2B:3C:4D:41", "DESK-03": ""}
+    nas = next(h for h in plan.result.hosts if h.name == "nas-01")
+    assert info_of(nas) == SshInfo(port=2222)
+    dialog.reject()
 
 
 def test_ssh_s_inventory_imports_hosts_too(
@@ -156,11 +188,30 @@ def test_ssh_s_inventory_imports_hosts_too(
     assert window.statusBar().currentMessage() == "Added 2 hosts."
 
 
-def test_formats_shows_hosts_the_ssh_columns(qapp: QApplication) -> None:
+def test_formats_shows_hosts_the_mac_and_ssh_columns(qapp: QApplication) -> None:
     hosts, base = HostsFormats(None), FormatsDialog(None)
     titles = [b.text() for b in hosts.buttons.buttons()]
-    assert titles == ["Hostnames", "Name and address", "CSV with headers", "SSH servers"]
+    assert titles == [
+        "Hostnames", "Name and address", "CSV with headers", "MAC addresses", "SSH servers",
+    ]  # fmt: skip
     assert len(base.buttons.buttons()) == 3
+    listed = hosts.findChildren(QPlainTextEdit)[3]
+    page = listed.toPlainText().splitlines()
+    assert page[0] == "name,address,mac" and len(page) == 3
+    assert page[2].endswith("00-1A-2B-3C-4D-5F")
+    page_widget = listed.parentWidget()
+    assert page_widget is not None
+    table = page_widget.findChild(QTreeWidget)
+    assert table is not None
+    kept = [table.topLevelItem(i) for i in range(2)]
+    assert [r.text(2) for r in kept if r is not None] == ["00:1A:2B:3C:4D:5E", "00:1A:2B:3C:4D:5F"]
+    dialog = HostsImportDialog(None, HostList(), NO_GROUP)
+    dialog.set_text("\n".join(page))
+    shown = [dialog.table.topLevelItem(i) for i in range(2)]
+    assert [r.text(dialog.col["mac"]) for r in shown if r is not None] == [
+        "00:1A:2B:3C:4D:5E", "00:1A:2B:3C:4D:5F",
+    ]  # fmt: skip
+    assert dialog.imported_list() is not None
 
 
 def test_a_port_ssh_exe_can_t_take_is_said_in_the_row(qapp: QApplication) -> None:
@@ -190,8 +241,8 @@ def test_a_hosts_import_rewrites_its_header_with_the_words_its_question_names(
     assert row is not None
     row.setText(NAME, "nas-02")
     qapp.processEvents()
-    header = "name,address,group,ssh port,ssh login,tags,notes"
-    assert dialog.text.toPlainText().splitlines() == [header, "nas-02,192.0.2.41,,2222,root,,"]
+    header = "name,address,group,mac,ssh port,ssh login,tags,notes"
+    assert dialog.text.toPlainText().splitlines() == [header, "nas-02,192.0.2.41,,,2222,root,,"]
     words = header.replace(",", ", ").replace(", notes", " and notes")
     assert len(asked) == 1 and f"({words})" in asked[0]
 

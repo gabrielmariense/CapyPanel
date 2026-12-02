@@ -139,6 +139,7 @@ class HostDropTree(QTreeWidget):
 
 class GroupTree(HostDropTree):
     rearranged = Signal()
+    closed_changed = Signal()
 
     def __init__(self) -> None:
         super().__init__()
@@ -149,6 +150,8 @@ class GroupTree(HostDropTree):
         self._root: QTreeWidgetItem | None = None
         self.tree_lines = False
         self.itemCollapsed.connect(self._keep_root_open)
+        self.itemCollapsed.connect(self._toggled)
+        self.itemExpanded.connect(self._toggled)
 
     def drawBranches(
         self, painter: QPainter, rect: QRect, index: QModelIndex | QPersistentModelIndex
@@ -197,6 +200,17 @@ class GroupTree(HostDropTree):
         if item is self._root:
             item.setExpanded(True)
 
+    def _toggled(self, item: QTreeWidgetItem) -> None:
+        if item is not self._root:
+            self.closed_changed.emit()
+
+    def closed_ids(self) -> list[str]:
+        return sorted(
+            i.data(0, ROLE_ID)
+            for i in _all_items(self.top())
+            if i.childCount() and not i.isExpanded()
+        )
+
     def set_editable(self, editable: bool) -> None:
         mode = QAbstractItemView.DragDropMode.InternalMove
         self.setDragDropMode(mode if editable else QAbstractItemView.DragDropMode.NoDragDrop)
@@ -208,12 +222,14 @@ class GroupTree(HostDropTree):
         data.setData(GROUPS_MIME, "\n".join(i.data(0, ROLE_ID) for i in items).encode())
         return data
 
-    def fill(self, host_list: HostList, counts: bool = True, rooted: bool = False) -> None:
-        closed = {
-            i.data(0, ROLE_ID)
-            for i in _all_items(self.invisibleRootItem())
-            if i.childCount() and not i.isExpanded()
-        }
+    def fill(
+        self,
+        host_list: HostList,
+        counts: bool = True,
+        rooted: bool = False,
+        closed: Iterable[str] | None = None,
+    ) -> None:
+        closed = set(self.closed_ids() if closed is None else closed)
         self.clear()
         self._root = None
         if rooted:

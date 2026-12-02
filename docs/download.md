@@ -58,7 +58,7 @@ once per run, headed **Update available**, and an **Update 0.28.1** button shows
 of the menu bar. The window waits while a guide or another window is open, or while CapyPanel is in
 the tray.
 
-![The update window: Update available, 0.28.0 → 0.28.1, each change with a ✓, Notes on GitHub, and Skip this version, Later and Install and restart](images/update-window-dark.png)
+![The update window: Update available, 0.31.1 → 0.32.0, each change with a ✓, Notes on GitHub, and Skip this version, Later and Install and restart](images/update-window-dark.png)
 
 1. Read what changed. The window shows your version and the new one ("0.28.0 → 0.28.1"), each
    change on its own line with a ✓, and **Notes on GitHub** under them, in CapyPanel's language.

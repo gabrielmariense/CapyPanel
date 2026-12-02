@@ -57,5 +57,5 @@ embaixo, e toda página termina com as mensagens que você pode ver e o que faze
 | [A ferramenta SSH](ssh/ssh.pt-BR.md) | Servidores e switches, quais respondem, um terminal em qualquer um deles, e aparelhos antigos |
 | [Configurações e arquivos](settings-and-files.pt-BR.md) | Cada configuração, e onde o CapyPanel guarda os arquivos |
 
-Estas páginas descrevem a versão atual, a 0.29.0; [Novidades](whats-new.pt-BR.md) lista o que
+Estas páginas descrevem a versão atual, a 0.32.0; [Novidades](whats-new.pt-BR.md) lista o que
 mudou. O CapyPanel está em beta, então elas crescem a cada funcionalidade.

@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from capypanel.ui import focus_ring, help_links
+from capypanel.ui import focus_ring, help_links, keyboard
 from capypanel.ui.focus_ring import OUT, Ring
 from capypanel.ui.keyboard import Keyboard
 from capypanel.ui.list_workspace.panels import SearchBox
@@ -33,10 +33,11 @@ K = Qt.Key
 
 @pytest.fixture
 def keys(qapp: QApplication) -> Iterator[Keyboard]:
-    keys = Keyboard()
+    keys = Keyboard(qapp)
     qapp.installEventFilter(keys)
     yield keys
     qapp.removeEventFilter(keys)
+    keys.setParent(None)
 
 
 def _shown(widget: QWidget) -> None:
@@ -113,6 +114,24 @@ def test_a_window_s_first_show_rings_nothing_until_a_key_moves_the_focus(keys: K
     assert QApplication.focusWidget() is close and _ring(keys) is None
     assert _press(K.Key_Tab) is table and _ring(keys) is not None
     dialog.close()
+
+
+def test_a_window_that_opens_by_itself_after_typing_rings_nothing(keys: Keyboard) -> None:
+    search = SearchBox()
+    window = _window(search)
+    QTest.mouseClick(search, Qt.MouseButton.LeftButton)
+    QTest.keyClicks(search, "desk")
+    table = _office()
+    dialog = QDialog(window)
+    QVBoxLayout(dialog).addWidget(table)
+    table.setCurrentItem(_item(table, 0))
+    keyboard.forget_keys()
+    _shown(dialog)
+    _settle()
+    assert QApplication.focusWidget() is table and _ring(keys) is None
+    assert _press(K.Key_Down) is table and _ring(keys) is not None
+    dialog.close()
+    window.close()
 
 
 def test_a_key_that_moves_the_focus_rings_where_it_lands(keys: Keyboard) -> None:

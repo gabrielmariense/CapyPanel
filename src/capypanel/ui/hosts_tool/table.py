@@ -10,9 +10,12 @@ from capypanel.core.hosts.model import Host
 from capypanel.core.i18n import _
 from capypanel.core.remote.status import Status
 from capypanel.ui import checks as check_texts
-from capypanel.ui.list_workspace.panels import ROLE_NOTHING, ItemTable
+from capypanel.ui.hosts_tool import details as fact_texts
+from capypanel.ui.hosts_tool.host_state import Facts
+from capypanel.ui.list_workspace.panels import ROLE_NOTHING, ROLE_SORT, ItemTable
 
 ROLE_QUIET = Qt.ItemDataRole.UserRole + 2
+FACTS = ("serial", "model", "windows", "memory", "bios", "space", "restarted", "facts_read")
 
 
 @dataclass(frozen=True)
@@ -20,6 +23,39 @@ class Cells:
     status: tuple[str, str, QIcon | None, bool] = ("", "", None, False)
     user: tuple[str, str, QIcon | None, bool] = ("", "", None, False)
     unchecked: bool = False
+    facts: tuple[tuple[str, str, str], ...] = ()
+
+
+def fact_cells(facts: Facts | None) -> tuple[tuple[str, str, str], ...]:
+    if facts is None:
+        return ()
+    pc, space, restarted = facts.pc, facts.space, facts.restarted
+    slow = _read_tip(facts.pc_at)
+    light = _read_tip(facts.quick_at)
+    read = check_texts.clock_text(facts.read) if facts.pc is not None or facts.quick_kept else ""
+    cells = (
+        (pc.serial if pc else "", slow, ""),
+        (fact_texts.model_text(facts) or "", slow, ""),
+        (fact_texts.windows_text(facts) or "", slow, ""),
+        (fact_texts.memory_text(facts) or "", slow, _number(pc.memory if pc else 0)),
+        (pc.bios if pc else "", slow, ""),
+        (fact_texts.space_text(facts) or "", light, _number(space.free if space else 0)),
+        (fact_texts.restart_text(restarted) or "", light, _moment(restarted)),
+        (read, _read_tip(facts.read), _moment(facts.read)),
+    )  # fmt: skip
+    return tuple((text, tip if text else "", key if text else "") for text, tip, key in cells)
+
+
+def _read_tip(when: datetime | None) -> str:
+    return _("Read {when}.").format(when=check_texts.when_text(when)) if when is not None else ""
+
+
+def _number(value: int) -> str:
+    return f"{value:020d}"
+
+
+def _moment(when: datetime | None) -> str:
+    return _number(int(when.timestamp())) if when is not None else ""
 
 
 def not_checked() -> Cells:
@@ -28,21 +64,32 @@ def not_checked() -> Cells:
 
 
 class HostTable(ItemTable):
-    ADDRESS, STATUS, USER, TAGS = 1, 2, 3, 4
-    COLUMNS = ("computer", "address", "status", "user", "tags")
-    SEARCHED = frozenset({0, USER, ADDRESS, STATUS, TAGS})
-    EMPTY = {USER: 24}
+    ADDRESS, STATUS, USER, FIRST_FACT = 1, 2, 3, 4
+    COLUMNS = ("computer", "address", "status", "user", *FACTS, "tags")
+    TAGS = FIRST_FACT + len(FACTS)
+    FACT_COLUMNS = range(FIRST_FACT, TAGS)
+    SEARCHED = frozenset({0, USER, ADDRESS, STATUS, TAGS, *FACT_COLUMNS})
+    EMPTY = {USER: 24, **dict(zip(FACT_COLUMNS, (14, 24, 36, 8, 12, 20, 18, 18), strict=True))}
     ICONS = frozenset({STATUS})
+    OFF = frozenset(FACTS)
+    FIXED = frozenset({"status"})
+    GIVES_WAY = (ADDRESS, STATUS)
 
     def __init__(self) -> None:
         self._cells: Mapping[str, Cells] = {}
         super().__init__()
 
     def retranslate(self) -> None:
-        self.setHeaderLabels([_("Name"), _("Address"), _("Status"), _("User"), _("Tags")])
+        self.setHeaderLabels(
+            [
+                _("Name"), _("Address"), _("Status"), _("User"), _("Serial"), _("Model"),
+                _("Windows"), _("Memory"), _("BIOS"), _("Free on C:"), _("Last restart"),
+                _("Facts read"), _("Tags"),
+            ]
+        )  # fmt: skip
 
     def row_texts(self, item: Host) -> list[str]:
-        return [item.name, item.address, "", "", ", ".join(item.tags)]
+        return [item.name, item.address, "", "", *[""] * len(FACTS), ", ".join(item.tags)]
 
     def longest_texts(self, column: int) -> Sequence[str]:
         if column != self.STATUS:
@@ -53,6 +100,7 @@ class HostTable(ItemTable):
             _("Not checked"),
             _("Restart at {when}").format(when=late),
             _("Shutdown at {when}").format(when=late),
+            _("Wake sent {when}").format(when=late),
         )
 
     def decorate(self, row: QTreeWidgetItem, item: Host) -> None:
@@ -87,6 +135,11 @@ class HostTable(ItemTable):
             row.setToolTip(column, tip)
             row.setIcon(column, icon if icon is not None else QIcon())
             row.setData(column, ROLE_QUIET, quiet)
+        facts = cells.facts or (("", "", ""),) * len(FACTS)
+        for column, (text, tip, key) in zip(self.FACT_COLUMNS, facts, strict=True):
+            row.setText(column, text)
+            row.setToolTip(column, tip)
+            row.setData(column, ROLE_SORT, key or None)
         self._tint(row)
 
     def _tint(self, row: QTreeWidgetItem) -> None:

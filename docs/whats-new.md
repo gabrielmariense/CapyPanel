@@ -3,6 +3,65 @@
 The changes in each release that you'll notice. The
 [releases on GitHub](https://github.com/gabrielmariense/CapyPanel/releases) have the downloads.
 
+## 0.32.0 <a id="whats-new-0320"></a>
+
+- Hosts keeps each PC's facts after CapyPanel closes, in a file beside the list, so they're there
+  the next time with when they were read. A read that fails keeps the last good facts, and Details
+  says "Showing what was read 5:40 PM." See [Read a PC's
+  facts](hosts/checking.md#hosts-checking-read-a-pcs-facts).
+- The facts can be columns in the table: **Serial**, **Model**, **Windows**, **Memory**, **BIOS**,
+  **Free on C:**, **Last restart** and **Facts read**, off until you tick them in **View >
+  Columns**. They sort, and the search looks in them.
+- **Read PC facts**, on the toolbar, reads the facts of every host shown, 8 at a time; a
+  right-click reads a selection's or a group's. See [Read the facts of many
+  PCs](hosts/checking.md#hosts-checking-read-the-facts-of-many-pcs).
+- Every Refresh you start also reads each online PC's **Last restart** and **Free on C:**, so they
+  stay current. It signs in to each PC with the account CapyPanel already uses there.
+- After you quit with SSH connections open, SSH names them in a strip the next time you open it.
+  Click a name to connect to it again. See [When a connection
+  ends](ssh/ssh.md#ssh-when-a-connection-ends).
+- Commands run on several hosts at once: select them and right-click, or use Details' buttons, to
+  restart, shut down, cancel a pending restart, log everyone off, send a message, or restart the
+  Print Spooler or a pinned service. A window lists every PC with who is signed in, and checks
+  that each one is the PC you meant before anything runs. See [Run a command on several
+  hosts](hosts/commands.md#commands-run-a-command-on-several-hosts).
+- With several hosts selected, Details shows how many are online, who is signed in, and every host
+  in a list, from their last Refresh. See [See several hosts at
+  once](hosts/checking.md#hosts-checking-see-several-hosts-at-once).
+- **Wake**, under **Power**, turns on a PC that's off, for one host or many. CapyPanel learns each
+  PC's MAC address when it reads its facts, and a list you import can bring them in a **MAC
+  address** column. The Report can export them too. See [Wake a
+  PC](hosts/commands.md#commands-wake-a-pc).
+- **Restart a service…**, in **Admin tools**, lists a PC's services to restart or start one, and
+  **Pin…** makes one a quick command. See [Restart a
+  service](hosts/commands.md#commands-restart-a-service).
+- **View > History…** (Ctrl+H) shows what was done on the list's PCs, by whom and when: restarts,
+  shutdowns, wakes, log offs, messages, services and deleted profiles. See [The
+  history](hosts/commands.md#commands-the-history).
+- Profile cleanup's hosts table has a **Last cleaned** column, the same for everyone who opens the
+  list.
+- In Hosts, Printers and SSH, the name and **Status** always show, and **Status** is never cut:
+  in a narrow window **Address** narrows first. Drag a column's title to put the columns in your
+  own order.
+- **Settings > CapyPanel > General > Rows** can make the tables' rows **Compact**, so more fit on
+  the screen.
+- A group you close stays closed the next time CapyPanel starts.
+- In Printers, Refresh fills a printer's empty brand, model and serial number in the list with what
+  the printer gives, and keeps them up to date, so a printer swapped at the same address shows the
+  new one. A value you typed or imported is never changed. See [Check your
+  printers](printers/checking.md#printers-checking-check-your-printers).
+- The new [Security](security.md) page is for a security team deciding whether to let CapyPanel
+  in: the ports it uses, the Windows functions it calls on other PCs, the files it writes, how
+  updates arrive, and what it never does, each "never" with the test or code that holds it.
+- A greyed button now looks faded, so it's easy to tell from the ones you can click.
+- **Restart Print Spooler** says so when the spooler stopped and Windows didn't start it again, so
+  you know the PC can't print. Before, it said only that the restart failed.
+- Settings › Hosts › Connecting's **Read PC data with** is now **Read other PCs with**.
+- **Last restart** gives the time alone for a restart today, like every other time. Before, it said
+  "Today 8:43 AM".
+- The update window no longer opens with the keyboard ring around its list when it comes up by
+  itself after you've typed.
+
 ## 0.31.1 <a id="whats-new-0311"></a>
 
 - On a new install, the UltraVNC profile leaves the password to UltraVNC Viewer's own window, so
@@ -17,8 +76,8 @@ The changes in each release that you'll notice. The
 - Restart Print Spooler now says when the spooler is still stopping after 30 seconds, so it wasn't
   started. Run it again in a minute: it waits for the stop, then starts the spooler. Before, that
   second run failed.
-- The window that lists an update's changes no longer opens with the keyboard ring around its list,
-  and neither does any window opened with the mouse.
+- When you open it with the mouse, the window that lists an update's changes no longer opens with
+  the keyboard ring around its list. The same goes for any window opened with the mouse.
 
 ## 0.31.0 <a id="whats-new-0310"></a>
 

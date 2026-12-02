@@ -1,9 +1,10 @@
 import html
 import logging
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
 import shiboken6
@@ -21,15 +22,18 @@ from PySide6.QtWidgets import (
 
 from capypanel.core import settings
 from capypanel.core.hosts import accounts as account_links
+from capypanel.core.hosts import card as host_card
 from capypanel.core.hosts import commands as host_commands
+from capypanel.core.hosts import facts_store, history
 from capypanel.core.hosts.accounts import WINDOWS, Scope
 from capypanel.core.hosts.bulk import listed_at
 from capypanel.core.hosts.commands import GROUP_NAMES
 from capypanel.core.hosts.commands import Group as CommandGroup
 from capypanel.core.hosts.document import OpenList, starter_list
 from capypanel.core.hosts.model import NO_GROUP, Group, Host, HostList, HostListRuleError
-from capypanel.core.i18n import _, ngettext
-from capypanel.core.remote import access, checks
+from capypanel.core.hosts.several import OPEN_TOOLS
+from capypanel.core.i18n import _, ngettext, pgettext
+from capypanel.core.remote import access, checks, services, wake
 from capypanel.core.remote.access import Account, Reason, RemoteError
 from capypanel.core.remote.checks import Checks, Found
 from capypanel.core.remote.sessions import Session
@@ -39,6 +43,7 @@ from capypanel.core.tools.connect import SessionCredentials, Target
 from capypanel.core.tools.profile_store import ProfileStore
 from capypanel.ui import checks as check_texts
 from capypanel.ui import help_links
+from capypanel.ui.at_once import AT_ONCE
 from capypanel.ui.checks import AccountDialog, CheckRun
 from capypanel.ui.connect import Connector, Request
 from capypanel.ui.dialogs import run_modal
@@ -46,14 +51,25 @@ from capypanel.ui.export_hosts import ExportDialog
 from capypanel.ui.groups import ROLE_ID
 from capypanel.ui.guides import Guide, Step
 from capypanel.ui.hosts import HostDialog, ProfilePicker, confirm, group_path, host_list_texts
+from capypanel.ui.hosts_tool import quick
 from capypanel.ui.hosts_tool.accounts import Accounts, used_for, windows_account
 from capypanel.ui.hosts_tool.actions import create_actions, retranslate_actions
 from capypanel.ui.hosts_tool.details import NOBODY_FOR, HostDetails, HostDetailsPanel
-from capypanel.ui.hosts_tool.host_state import Facts, PendingPower
+from capypanel.ui.hosts_tool.history_part import error_fields
+from capypanel.ui.hosts_tool.host_state import Card, Facts, PendingPower, Woken
 from capypanel.ui.hosts_tool.result_strip import ResultStrip
-from capypanel.ui.hosts_tool.runner import HostTarget, Outcome, Report, Runner, folder_user
+from capypanel.ui.hosts_tool.runner import (
+    HostTarget,
+    Outcome,
+    Recorded,
+    Report,
+    Runner,
+    folder_user,
+)
 from capypanel.ui.hosts_tool.settings import HostsSettings, SettingsPrefs
-from capypanel.ui.hosts_tool.table import Cells, HostTable, not_checked
+from capypanel.ui.hosts_tool.several import SeveralDialog
+from capypanel.ui.hosts_tool.several_details import SeveralDetails, SeveralRow, status_counts
+from capypanel.ui.hosts_tool.table import Cells, HostTable, fact_cells, not_checked
 from capypanel.ui.hosts_tool.toolbar import HostsToolBar, RefreshPanel
 from capypanel.ui.icons import dot_icon, tabler_icon
 from capypanel.ui.import_hosts import HostsImportDialog
@@ -69,6 +85,7 @@ from capypanel.ui.themes import engine as themes
 
 log = logging.getLogger(__name__)
 MANY_USER_CHECKS = 50
+MANY_FACT_READS = 50
 NAMED = 5
 COMMAND_SHORTCUTS = {
     "c-share": "Ctrl+E",
@@ -78,10 +95,14 @@ COMMAND_SHORTCUTS = {
 }
 RECENT_PATHS = 10
 QUICK_KEY = "quick_commands"
+PINS_KEY = "pinned_services"
+HISTORY_DAYS_KEY = "history_days"
 NOTES_KEY = "notes_seen"
 FACTS_AFTER = 1_500  # ms
+SEVERAL_EVERY = 1_000  # ms
 WATCH_EVERY = 15_000  # ms
 WATCH_FOR = timedelta(minutes=20)
+WAKE_FOR = timedelta(minutes=5)
 PROFILE_CLEANUP = "profiles"  # its id, not its module: Profile cleanup imports this one
 SSH = "ssh"
 
@@ -136,7 +157,16 @@ class HostsTool(ListWorkspace):
         self._targets: list[tuple[str, str]] = []
 
         self._facts: dict[str, Facts] = {}
+        self._cards: dict[str, Card] = {}
+        self._cleaned: dict[str, tuple[str, datetime]] = {}
+        self._facts_unsaved: set[str] = set()
+        self._facts_failed: list[str] = []
+        self._facts_read = 0
+        self._user_dir = shell.paths.user_dir
+        self._account = shell.paths.account
+        self._history: list[history.Line] = []
         self._pending: dict[str, PendingPower] = {}
+        self._woken: dict[str, Woken] = {}
         self._probing: set[str] = set()
         self._back_online: str | None = None
         self.runner = Runner(self)
@@ -145,8 +175,10 @@ class HostsTool(ListWorkspace):
         column = self.items_pane.layout()
         assert isinstance(column, QVBoxLayout)
         column.insertWidget(1, self.result_strip)
+        host_commands.set_pins(host_commands.pins_from(self.prefs.get(PINS_KEY)))
         self.host_actions = self._make_host_actions()
         self._commands_window: QDialog | None = None
+        self._history_window: QDialog | None = None
         self._typed_host = ""
         self._connect_typed = QAction(self)
         self._connect_typed.triggered.connect(lambda: self.manual_connect_to(self._typed_host))
@@ -154,6 +186,10 @@ class HostsTool(ListWorkspace):
         self._facts_timer.setSingleShot(True)
         self._facts_timer.setInterval(FACTS_AFTER)
         self._facts_timer.timeout.connect(self._read_shown_facts)
+        self._several_timer = QTimer(self)
+        self._several_timer.setSingleShot(True)
+        self._several_timer.setInterval(SEVERAL_EVERY)
+        self._several_timer.timeout.connect(self._show_several)
         self._watch = QTimer(self)
         self._watch.setInterval(WATCH_EVERY)
         self._watch.timeout.connect(self._watch_power)
@@ -193,7 +229,10 @@ class HostsTool(ListWorkspace):
         a.export_hosts.triggered.connect(self.export_hosts)
         # Toolbar menus take keys only while open: these shortcuts live on the tool.
         self.addActions([a.copy_address, a.refresh_shown, a.add_host, a.manual_connect])
+        self.addAction(a.show_history)
+        a.show_history.triggered.connect(lambda: self.open_history())
         a.refresh_shown.triggered.connect(self._run_refresh_panel)
+        a.read_facts_shown.triggered.connect(lambda: self.read_many_facts(self.visible_items()))
         a.show_domains.toggled.connect(self._show_domains)
         self.toolbar.refresh_panel_requested.connect(self._show_refresh_panel)
         self.refresh_panel.run_clicked.connect(self._run_refresh_panel)
@@ -219,6 +258,8 @@ class HostsTool(ListWorkspace):
         details.users_menu.aboutToShow.connect(self._fill_users_menu)
         details.power_menu.aboutToShow.connect(self._fill_power_menu)
         details.commands_requested.connect(lambda: self.open_commands(self.selected_target()))
+        details.several_clicked.connect(self.run_on_several)
+        details.commands_menu.aboutToShow.connect(self._fill_several_commands_menu)
 
     def restore_layout(self) -> None:
         super().restore_layout()
@@ -229,7 +270,7 @@ class HostsTool(ListWorkspace):
 
     def view_actions(self) -> list[list[QAction]]:
         panes, table = super().view_actions()
-        return [panes, [*table, self.commands.show_domains]]
+        return [panes, [*table, self.commands.show_domains], [self.commands.show_history]]
 
     def key_commands(self) -> list[KeyCommand]:
         """Never one that disturbs the PC's user (Restart, Shut down, Restart Print Spooler)."""
@@ -258,6 +299,7 @@ class HostsTool(ListWorkspace):
 
     def save_state(self) -> None:
         super().save_state()
+        self._save_facts()
         if self._run is not None:
             self._run.stop()
         self.prefs["refresh"] = self.refresh_panel.choices()
@@ -298,6 +340,8 @@ class HostsTool(ListWorkspace):
         fields += [_("address")] if not table.isColumnHidden(table.ADDRESS) else []
         fields += [_("status")] if not table.isColumnHidden(table.STATUS) else []
         fields += [_("user")] if not table.isColumnHidden(table.USER) else []
+        if any(not table.isColumnHidden(c) for c in table.FACT_COLUMNS):
+            fields.append(pgettext("search", "PC facts"))
         fields += [_("tags")] if not table.isColumnHidden(table.TAGS) else []
         fields.append(_("notes"))
         return fields, _("Searches every host in the list (Ctrl+F)")
@@ -349,6 +393,8 @@ class HostsTool(ListWorkspace):
         for host_id in self.table.shown_ids():
             self.table.show_cells(host_id, self._cells(host_id))
         self.result_strip.restyle()
+        text = self.palette().color(QPalette.ColorRole.Text)
+        self.commands.show_history.setIcon(tabler_icon("history", text))
         self._selection_changed()
 
     def guide(self) -> Guide:
@@ -483,11 +529,13 @@ class HostsTool(ListWorkspace):
         except HostListRuleError as e:
             self._error(str(e), place="hosts-list-rule")
             return
-        if edited.connect_address != item.connect_address:
+        moved = edited.connect_address != item.connect_address
+        if moved:
             self._status_found.pop(item.id, None)
             self._users_found.pop(item.id, None)
             self._facts.pop(item.id, None)
-        self._commit(new)
+        if self._commit(new) and moved:
+            self._forget_facts({item.id})
 
     def import_hosts(self) -> None:
         doc = self._writable()
@@ -532,6 +580,7 @@ class HostsTool(ListWorkspace):
             stop=self.stop_checks,
             progress=progress,
             checked_at=checked_at,
+            mac_of=lambda host_id: (self.wake_card(host_id) or ("", ""))[0],
         )
         self.checks_changed.connect(dialog.checks_changed)
         try:
@@ -832,14 +881,147 @@ class HostsTool(ListWorkspace):
         )
         on, minutes = prefs.auto_status
         self.prefs["auto_status"] = {"on": on, "minutes": minutes}
+        self.prefs[HISTORY_DAYS_KEY] = history.clamp_days(prefs.history_days)
         self._apply_auto_status()
         self._save_prefs()
         self._update_state()
 
     def list_switched(self) -> None:
+        self._save_facts()
         self._status_found.clear()
         self._users_found.clear()
         self._facts.clear()
+        self._cards.clear()
+        self._cleaned.clear()
+        self._history.clear()
+        window = self._history_window
+        if window is not None and shiboken6.isValid(window):
+            window.close()
+
+    def list_opened(self, doc: OpenList | None) -> None:
+        where = self._facts_places()
+        if doc is None or where is None:
+            return
+        self._history = history.read(self._history_places())
+        addresses = {h.id: h.connect_address for h in doc.hosts.hosts}
+        kept = facts_store.for_hosts(facts_store.load(where), addresses)
+        for host_id, facts in kept.items():
+            if facts.cleaned_at is not None:
+                self._cleaned[host_id] = (facts.address, facts.cleaned_at)
+            if facts.card_at is not None and facts.card:
+                card = Card(facts.address, facts.card, facts.card_net, facts.card_at)
+                self._cards[host_id] = card
+            when = facts.pc_at or facts.quick_at
+            if when is not None:
+                self._facts[host_id] = Facts(
+                    when, facts.address, False, False, facts.space, facts.restarted, None,
+                    facts.pc, None, facts.quick_at, facts.pc_at,
+                )  # fmt: skip
+
+    def _commit(self, new: HostList) -> bool:
+        doc = self._doc
+        before = {h.id for h in doc.hosts.hosts} if doc is not None else set[str]()
+        if not super()._commit(new):
+            return False
+        gone = before - {h.id for h in new.hosts}
+        for host_id in gone:
+            self._facts.pop(host_id, None)
+            self._cards.pop(host_id, None)
+            self._cleaned.pop(host_id, None)
+        self._forget_facts(gone)
+        return True
+
+    def kept_names(self) -> dict[str, facts_store.KeptFacts]:
+        where, doc = self._facts_places(), self._doc
+        if where is None or doc is None:
+            return {}
+        addresses = {h.id: h.connect_address for h in doc.hosts.hosts}
+        return facts_store.for_hosts(facts_store.load(where), addresses)
+
+    def keep_names(self, names: dict[str, tuple[str, str]]) -> None:
+        where = self._facts_places()
+        names = {key: found for key, found in names.items() if not is_sample(key)}
+        if where is not None and names:
+            facts_store.keep_names(where, names, datetime.now(UTC))
+
+    def keep_second_name(self, target: HostTarget, name: str) -> None:
+        where = self._facts_places()
+        if where is not None and not is_sample(target.key):
+            facts_store.keep_second_name(where, target.key, target.address, name)
+
+    def open_several(self, command_id: str, hosts: Sequence[Host]) -> None:
+        doc = self._doc
+        if doc is None:
+            return
+        picked = [h for h in hosts if not is_sample(h.id)]
+        shown_ids = {h.id for h in self.visible_items()}
+        shown = self.table.in_shown_order([h for h in picked if h.id in shown_ids])
+        targets = self._host_targets(shown)
+        if len(targets) < len(shown):
+            n = len(shown) - len(targets)
+            self._shell.show_message(ngettext("{n} host has no address and was skipped.",
+                                              "{n} hosts have no address and were skipped.",
+                                              n).format(n=n), 10_000)  # fmt: skip
+        if not targets:
+            return
+        accounts = self._accounts_of([(t.key, t.address) for t in targets])
+        if accounts is None:
+            return
+        groups = group_names(shown, doc.hosts)
+        dialog = SeveralDialog(
+            self, self, command_id, targets, accounts=accounts, kept=self.kept_names(),
+            groups=groups, hidden=len(picked) - len(shown),
+        )  # fmt: skip
+        run_modal(dialog)
+
+    def open_tools(self, command_id: str, hosts: Sequence[Host]) -> None:
+        shown_ids = {h.id for h in self.visible_items()}
+        shown = self.table.in_shown_order([h for h in hosts if h.id in shown_ids])
+        targets = self._host_targets([h for h in shown if not is_sample(h.id)])
+        note = ""
+        if len(targets) > AT_ONCE:
+            note = pgettext("hosts", "Only the first {n} open at once.").format(n=AT_ONCE)
+        self.runner.open_tools(command_id, targets, self.show_outcome, note)
+
+    def keep_saying(self, text: str) -> None:
+        self._shell.show_message(text, 0)
+
+    def _facts_places(self) -> facts_store.Places | None:
+        doc = self._doc
+        return facts_store.places(doc.path, self._user_dir) if doc is not None else None
+
+    def _forget_facts(self, host_ids: set[str]) -> None:
+        where = self._facts_places()
+        if where is not None and host_ids:
+            facts_store.forget(where, host_ids)
+
+    def _store_facts(self, key: str) -> None:
+        self._facts_unsaved.add(key)
+        if self._run is None:
+            self._save_facts()
+
+    def _save_facts(self) -> None:
+        keys, self._facts_unsaved = self._facts_unsaved, set()
+        where, doc = self._facts_places(), self._doc
+        if where is None or doc is None:
+            return
+        ours: dict[str, facts_store.KeptFacts] = {}
+        for key in keys:
+            host = doc.hosts.host(key)
+            if host is None or is_sample(key):
+                continue
+            address = host.connect_address
+            facts, card = self._facts.get(key), self._cards.get(key)
+            kept = nothing = facts_store.KeptFacts(address)
+            if facts is not None and facts.address == address and (facts.quick_at or facts.pc_at):
+                kept = facts_store.KeptFacts(
+                    address, facts.quick_at, facts.space, facts.restarted, facts.pc_at, facts.pc
+                )
+            if card is not None and card.address == address:
+                kept = replace(kept, card_at=card.at, card=card.mac, card_net=card.net)
+            if kept != nothing:
+                ours[key] = kept
+        facts_store.save(where, ours)
 
     def fill_table(self, items: Sequence[Host]) -> None:
         self.table.show_hosts(items, {h.id: self._cells(h.id) for h in items})
@@ -855,6 +1037,10 @@ class HostsTool(ListWorkspace):
             return True
         if not table.isColumnHidden(table.TAGS) and any(needle in t.casefold() for t in item.tags):
             return True
+        facts = fact_cells(self.facts_of(item.id))
+        for column, (text, _tip, _key) in zip(table.FACT_COLUMNS, facts, strict=False):
+            if needle in text.casefold() and not table.isColumnHidden(column):
+                return True
         if table.isColumnHidden(table.USER):
             return False
         sessions = (self._users_found.get(item.id) or ((), None, None))[0] or ()
@@ -874,8 +1060,10 @@ class HostsTool(ListWorkspace):
                 self.connector.label(host_list.profile_of(host, self._profile_exists)[0]),
                 status=(status[0], status[1]) if status else None,
                 users=self._users_found.get(host.id),
-                facts=self._facts.get(host.id),
+                facts=self.facts_of(host.id),
                 pending=self._pending.get(host.id),
+                woken=self._woken.get(host.id),
+                mac=(self.wake_card(host.id) or ("", ""))[0],
                 profile_user=self._profile_user(
                     host_list.profile_of(host, self._profile_exists)[0]
                 ),
@@ -884,10 +1072,40 @@ class HostsTool(ListWorkspace):
                 hidden=self.hidden_parts(),
             )
             self.details.show_host(details, 1, needle=self._needle())
-            if host.connect_address and host.id not in self._facts and not is_sample(host.id):
+            if host.connect_address and self._unread(host.id) and not is_sample(host.id):
                 self._facts_timer.start()
+        elif len(items) > 1 and self._doc is not None:
+            self._facts_timer.stop()
+            self._several_timer.stop()
+            self.details.show_host(self._several_details(items), len(items))
         else:
             self.details.show_host(None, len(items), summary=self._summary())
+
+    def _several_details(self, items: Sequence[Host]) -> SeveralDetails:
+        assert self._doc is not None
+        host_list, now = self._doc.hosts, datetime.now(UTC)
+        rows: list[SeveralRow] = []
+        ordered = self.table.in_shown_order(items)
+        for host in ordered:
+            status, pending = self._status_found.get(host.id), self._pending.get(host.id)
+            rows.append(SeveralRow(
+                host.id, host.name, (status[0], status[1]) if status else None,
+                self._users_found.get(host.id),
+                pending if pending is not None and pending.at > now else None,
+            ))  # fmt: skip
+        groups = group_names(ordered, host_list)
+        return SeveralDetails(
+            tuple(rows), tuple(groups), self.quick_commands(),
+            reachable=any(h.connect_address for h in items), refreshing=self._run is not None,
+        )  # fmt: skip
+
+    def _show_several(self) -> None:
+        if len(self.table.selected_ids()) > 1:
+            self.show_details(self.selected_items())
+
+    def _show_several_soon(self) -> None:
+        if not self._several_timer.isActive():
+            self._several_timer.start()
 
     def _profile_user(self, profile_id: str) -> str:
         try:
@@ -917,20 +1135,9 @@ class HostsTool(ListWorkspace):
         shown = [item.data(0, ROLE_ID) for item in items if item is not None]
         if not shown:
             return ""
-        counts: dict[Status | None, int] = {}
-        for host_id in shown:
-            state = found[0] if (found := self._status_found.get(host_id)) else None
-            counts[state] = counts.get(state, 0) + 1
+        states = [found[0] if (found := self._status_found.get(i)) else None for i in shown]
         lines = [ngettext("{n} host shown", "{n} hosts shown", len(shown)).format(n=len(shown))]
-        texts: tuple[tuple[Status | None, Callable[[int], str]], ...] = (
-            (Status.ONLINE, lambda n: ngettext("{n} online", "{n} online", n)),
-            (Status.OFFLINE, lambda n: ngettext("{n} offline", "{n} offline", n)),
-            (Status.NOT_FOUND, lambda n: ngettext("{n} not found", "{n} not found", n)),
-            (None, lambda n: ngettext("{n} not checked", "{n} not checked", n)),
-        )  # literal texts, so the translation script finds them
-        for state, text in texts:
-            if n := counts.get(state, 0):
-                lines.append(text(n).format(n=n))
+        lines += [text for _state, text in status_counts(states)]
         return "\n".join(lines)
 
     def update_tool_state(self, writable: bool, selected: int) -> None:
@@ -939,12 +1146,15 @@ class HostsTool(ListWorkspace):
         a.add_host.setEnabled(writable)
         a.import_hosts.setEnabled(writable)
         a.export_hosts.setEnabled(doc is not None and bool(doc.hosts.hosts))
+        a.show_history.setEnabled(doc is not None)
         for action in (a.connect_host, a.copy_address):
             action.setEnabled(selected > 0)
         self._update_host_actions()
         shown = self.table.topLevelItemCount() > 0
         a.refresh_shown.setEnabled(shown and self._run is None)
         self.toolbar.refresh_button.setEnabled(shown and self._run is None)
+        a.read_facts_shown.setEnabled(shown and self._run is None)
+        self.toolbar.facts_button.setEnabled(shown and self._run is None)
 
     def status_extras(self, doc: OpenList) -> list[str]:
         if not self._status_found:
@@ -967,10 +1177,10 @@ class HostsTool(ListWorkspace):
             refresh = menu.addAction(_("Re&fresh host"))
             refresh.setEnabled(target is not None)
             refresh.triggered.connect(lambda: self.run_on_selected("all-checks"))
-            quick = self.quick_commands()[: host_commands.MENU_QUICK]
-            if quick:
+            first = self.quick_commands()[: host_commands.MENU_QUICK]
+            if first:
                 menu.addSeparator()
-                menu.addActions([self.host_actions[command_id] for command_id in quick])
+                menu.addActions([self.host_actions[command_id] for command_id in first])
             menu.addSeparator()
             every = menu.addAction(_("&All commands…"))
             every.setEnabled(target is not None)
@@ -984,6 +1194,12 @@ class HostsTool(ListWorkspace):
                 lambda: self.check_hosts(self.selected_items(), status=True, users=True)
             )
             n = len(items)
+            facts = menu.addAction(_("Re&ad PC facts of {n} hosts").format(n=n))
+            facts.setEnabled(self._run is None)
+            facts.triggered.connect(lambda: self.read_many_facts(self.selected_items()))
+            menu.addSeparator()
+            self._add_several_groups(menu, n)
+            menu.addSeparator()
             many = _("&Open {n} hosts in Profile cleanup").format(n=n)
             self._add_open_in(menu, items, PROFILE_CLEANUP, many)
             self._add_open_in(menu, items, SSH, _("Open {n} hosts in SS&H").format(n=n))
@@ -998,6 +1214,65 @@ class HostsTool(ListWorkspace):
             menu.addAction(a.edit)
         self.add_move_menu(menu, items)
         menu.addAction(a.remove)
+
+    def _add_several_groups(self, menu: QMenu, n: int) -> None:
+        for group, lines in self._several_lines().items():
+            self._add_several_lines(menu.addMenu(_(GROUP_NAMES[group])), lines, n)
+
+    def _add_several_lines(self, menu: QMenu, lines: Sequence[tuple[str, str]], n: int) -> None:
+        for command_id, text in lines:
+            if host_commands.command(command_id).apart:
+                menu.addSeparator()
+            line = menu.addAction(text.format(n=n).replace("&", "&&"))
+            line.triggered.connect(lambda _c=False, c=command_id: self.run_on_several(c))
+
+    def run_on_several(self, command_id: str) -> None:
+        if command_id == "refresh":
+            self.check_hosts(self.selected_items(), status=True, users=True)
+        elif command_id == "wake":
+            self.wake_hosts(self.selected_items())
+        elif command_id in OPEN_TOOLS:
+            self.open_tools(command_id, self.selected_items())
+        else:
+            self.open_several(command_id, self.selected_items())
+
+    def _fill_several_commands_menu(self) -> None:
+        menu = self.details.commands_menu
+        menu.clear()
+        self._add_several_groups(menu, len(self.table.selected_ids()))
+
+    def _several_lines(self) -> dict[CommandGroup, tuple[tuple[str, str], ...]]:
+        on_each = _("Restart {service} on {n} hosts…")
+        pinned = tuple(
+            (pin.id, on_each.replace("{service}", _braces(pin.display)))
+            for pin in host_commands.pins()
+        )
+        return dict((
+            (CommandGroup.FOLDERS, (
+                ("c-share", _("Open C$ on {n} hosts")),
+                ("startup", _("Open the Startup folder on {n} hosts")),
+                ("path", _("Open a path on {n} hosts…")),
+            )),
+            (CommandGroup.ADMIN, (
+                ("computer-management", _("Open Computer Management on {n} hosts")),
+                ("event-viewer", _("Open Event Viewer on {n} hosts")),
+                ("services", _("Open Services on {n} hosts")),
+                *pinned,
+            )),
+            (CommandGroup.USERS, (
+                ("message", _("Send a message to {n} hosts…")),
+                ("log-off", _("Log off everyone on {n} hosts…")),
+            )),
+            (CommandGroup.PRINTERS, (
+                ("spooler", _("Restart Print Spooler on {n} hosts…")),
+            )),
+            (CommandGroup.POWER, (
+                ("wake", _("Wake {n} hosts")),
+                ("restart", _("Restart {n} hosts…")),
+                ("shut-down", _("Shut down {n} hosts…")),
+                ("cancel-restart", _("Cancel the pending restart on {n} hosts")),
+            )),
+        ))  # fmt: skip
 
     def _add_open_in(self, menu: QMenu, items: Sequence[Host], tool_id: str, text: str) -> None:
         tool = self._shell.tool(tool_id)
@@ -1020,6 +1295,37 @@ class HostsTool(ListWorkspace):
         self.prefs[QUICK_KEY] = list(host_commands.quick_from(list(picked)))
         self._save_prefs()
         self._selection_changed()
+
+    def pinned_service(self, name: str) -> bool:
+        pin_id = _pin_id(name)
+        if pin_id == "spooler":
+            return pin_id in self.quick_commands()
+        return host_commands.pin_of(pin_id) is not None
+
+    def quick_word_taken(self, word: str) -> bool:
+        wanted = word.strip().casefold()
+        return any(word.casefold() == wanted for word in quick.words())
+
+    def pin_service(self, name: str, display: str, word: str) -> None:
+        if _pin_id(name) != "spooler":
+            pin = host_commands.Pin(name, display, word)
+            kept = [p for p in host_commands.pins() if p.id != pin.id]
+            self._set_pins([*kept, pin])
+        self.set_quick_commands([*self.quick_commands(), _pin_id(name)])
+
+    def unpin_service(self, name: str) -> None:
+        gone = _pin_id(name)
+        self._set_pins([p for p in host_commands.pins() if p.id != gone])
+        self.set_quick_commands([c for c in self.quick_commands() if c != gone])
+
+    def _set_pins(self, pins: Sequence[host_commands.Pin]) -> None:
+        host_commands.set_pins(pins)
+        self.prefs[PINS_KEY] = host_commands.pins_data(pins)
+        for command_id in [c for c in self.host_actions if c.startswith(host_commands.PINNED)]:
+            self.removeAction(self.host_actions.pop(command_id))
+        made = {pin.id: self._host_action(pin.id) for pin in pins}
+        self.host_actions.update(made)
+        self._retranslate_host_actions(made)
 
     def details_parts(self) -> list[Part]:
         return [
@@ -1062,8 +1368,38 @@ class HostsTool(ListWorkspace):
         refresh = menu.addAction(_("Re&fresh group"))
         refresh.setEnabled(bool(hosts) and self._run is None)
         refresh.triggered.connect(lambda: self.check_hosts(hosts, status=True, users=True))
+        facts = menu.addAction(_("Re&ad PC facts of the group"))
+        facts.setEnabled(bool(hosts) and self._run is None)
+        facts.triggered.connect(lambda: self.read_many_facts(hosts))
 
-    def check_hosts(self, hosts: Sequence[Host], *, status: bool, users: bool) -> None:
+    def read_many_facts(self, hosts: Sequence[Host]) -> None:
+        if self._run is not None:
+            return
+        hosts = [h for h in hosts if not is_sample(h.id)]
+        targets = [(h.id, h.connect_address) for h in hosts if h.connect_address]
+        skipped = len(hosts) - len(targets)
+        if skipped:
+            note = ngettext(
+                "{n} host has no address and was skipped.",
+                "{n} hosts have no address and were skipped.",
+                skipped,
+            )
+            self._shell.show_message(note.format(n=skipped), 10_000)
+        if len(targets) > MANY_FACT_READS and not confirm(
+            self,
+            _("Read PC facts"),
+            _("Read the PC facts of {n} hosts?").format(n=len(targets)),
+            _("Read"),
+        ):
+            return
+        accounts = self._accounts_of(targets) if targets else None
+        if accounts is not None:
+            wanted = Checks(False, False, self._ports(), facts=True, pc=True)
+            self._start(targets, wanted, accounts)
+
+    def check_hosts(
+        self, hosts: Sequence[Host], *, status: bool, users: bool, facts: bool = True
+    ) -> None:
         if self._run is not None or not (status or users):
             return
         hosts = [h for h in hosts if not is_sample(h.id)]  # a guide's sample: never read
@@ -1090,8 +1426,24 @@ class HostsTool(ListWorkspace):
         ):
             return
         accounts = self._accounts_of(targets) if users and targets else {}
+        unasked: set[str] = set()
+        if facts and not users:
+            accounts, unasked = self._accounts_without_asking(targets)
         if targets and accounts is not None:
-            self._start(targets, Checks(status, users, self._ports()), accounts)
+            wanted = Checks(status, users, self._ports(), facts=facts, card=status)
+            self._start(targets, wanted, accounts, unasked)
+
+    def _accounts_without_asking(
+        self, targets: Sequence[tuple[str, str]]
+    ) -> tuple[dict[str, Account | None], set[str]]:
+        found: dict[str, Account | None] = {}
+        unasked: set[str] = set()
+        for key, address in targets:
+            go, account = self.accounts.account_for(self._target(key, address), None)
+            found[key] = account
+            if not go:
+                unasked.add(key)
+        return found, unasked
 
     def _refusing_last(self, targets: list[tuple[str, str]]) -> list[tuple[str, str]]:
         """Hosts that refused last time go last: a typed password is proven first, so they
@@ -1129,7 +1481,7 @@ class HostsTool(ListWorkspace):
     def _auto_status_check(self) -> None:
         hosts = self.visible_items()
         if self._run is None and hosts:
-            self.check_hosts(hosts, status=True, users=False)
+            self.check_hosts(hosts, status=True, users=False, facts=False)
 
     def _accounts_of(self, targets: Sequence[tuple[str, str]]) -> dict[str, Account | None] | None:
         found: dict[str, Account | None] = {}
@@ -1149,16 +1501,19 @@ class HostsTool(ListWorkspace):
         targets: list[tuple[str, str]],
         wanted: Checks,
         accounts: dict[str, Account | None] | None = None,
+        no_facts: Collection[str] = (),
     ) -> None:
         accounts = accounts or {}
-        run = CheckRun(targets, wanted, accounts.get)
+        run = CheckRun(targets, wanted, accounts.get, no_facts)
         run.found.connect(self._found)
         run.finished.connect(self._run_finished)
         self._run, self._refused, self._reported = run, [], set()
+        self._facts_failed, self._facts_read = [], 0
         self._targets = targets
         self._show_progress()
         self._stop_button.setEnabled(True)
         self._update_state()
+        self._show_several()
         self.checks_changed.emit()
         log.info(
             "Refresh: %d hosts (status=%s, users=%s, typed accounts=%d)",
@@ -1184,21 +1539,73 @@ class HostsTool(ListWorkspace):
             error = found.users_error
             if error is not None and error.reason in (Reason.NOT_ADMIN, Reason.REJECTED):
                 self._refused.append(host_id)
+        if run.wanted.pc and checks.account_rejected(found):
+            self._refused.append(host_id)
+        self._keep_found_facts(host_id, found, run.wanted.pc)
+        self._keep_card(host_id, found)
         self.table.show_cells(host_id, self._cells(host_id))
         self.host_changed.emit(host_id)
-        if self.table.selected_ids() in ([host_id], []):
+        selected = self.table.selected_ids()
+        if selected in ([host_id], []):
             self._selection_changed()
         else:
+            if len(selected) > 1:
+                self._show_several_soon()
             self._update_state()
         self._show_progress()
         self.checks_changed.emit()
 
+    def _keep_found_facts(self, host_id: str, found: Found, asked: bool = False) -> None:
+        host = self._doc.hosts.host(host_id) if self._doc else None
+        failed = asked and (found.facts_error is not None or found.pc_error is not None)
+        if host is None or (found.space is None and found.pc is None and not failed):
+            return
+        if asked:
+            if found.pc is not None:
+                self._facts_read += 1
+            else:
+                self._facts_failed.append(host_id)
+        old = self._facts.get(host_id)
+        if old is not None and old.address == host.connect_address:
+            if old.reading:
+                return
+            facts = old
+        else:
+            facts = Facts(found.when, host.connect_address, False, False)
+        if found.space is not None:
+            facts = replace(
+                facts, space=found.space, restarted=found.restarted, quick_at=found.when,
+                quick_error=None,
+            )  # fmt: skip
+        elif asked:
+            facts = replace(facts, quick_error=found.facts_error)
+        if found.pc is not None:
+            facts = replace(facts, pc=found.pc, pc_at=found.when, pc_error=None)
+        elif asked:
+            facts = replace(facts, pc_error=found.pc_error)
+        self._facts[host_id] = replace(facts, when=found.when)
+        self._facts_unsaved.add(host_id)
+
+    def _keep_card(self, host_id: str, found: Found) -> None:
+        host = self._doc.hosts.host(host_id) if self._doc else None
+        if host is None or found.card is None or is_sample(host_id):
+            return
+        self._cards[host_id] = Card(host.connect_address, *found.card, found.when)
+        self._facts_unsaved.add(host_id)
+
+    def keep_light_facts(self, target: HostTarget, found: tuple[Any, datetime]) -> None:
+        self._keep_found_facts(target.key, Found(space=found[0], restarted=found[1]))
+        if self._run is None:
+            self._save_facts()
+
     def _show_progress(self) -> None:
         run = self._run
         if run is not None:
-            self._progress.setText(
-                _("Checking {done} of {total}…").format(done=run.done, total=run.total)
-            )
+            words = (
+                _("Reading PC facts: {done} of {total}…") if run.wanted.pc
+                else _("Checking {done} of {total}…")
+            )  # fmt: skip
+            self._progress.setText(words.format(done=run.done, total=run.total))
         self._progress.setVisible(run is not None)
         self._stop_button.setVisible(run is not None)
 
@@ -1207,10 +1614,14 @@ class HostsTool(ListWorkspace):
         if run is None:
             return
         self._run = None
+        self._save_facts()
         self._show_progress()
         self._update_state()
+        self._show_several()
         self.checks_changed.emit()
-        if run.stopped and run.done < run.total:
+        if run.wanted.pc:
+            self._say_facts_read(run)
+        elif run.stopped and run.done < run.total:
             left = run.total - run.done
             note = ngettext(
                 "Stopped: {n} host wasn't checked.", "Stopped: {n} hosts weren't checked.", left
@@ -1221,8 +1632,32 @@ class HostsTool(ListWorkspace):
                 ngettext("Checked {n} host.", "Checked {n} hosts.", run.done).format(n=run.done),
                 5000,
             )
-        if run.wanted.users and (self._refused or run.halted):
+        if (run.wanted.users and (self._refused or run.halted)) or (run.wanted.pc and run.halted):
             self._ask_account(run)
+
+    def _say_facts_read(self, run: CheckRun) -> None:
+        read, failed = self._facts_read, self._facts_failed
+        notes = [
+            ngettext("PC facts read on {n} host.", "PC facts read on {n} hosts.", read).format(
+                n=read
+            )
+        ]
+        if failed:
+            notes.append(
+                ngettext(
+                    "{n} host couldn't be read: {names}.",
+                    "{n} hosts couldn't be read: {names}.",
+                    len(failed),
+                ).format(n=len(failed), names=self._names_line(failed))
+            )
+        left = run.total - run.done
+        if run.stopped and left > 0:
+            notes.append(
+                ngettext(
+                    "Stopped: {n} host wasn't read.", "Stopped: {n} hosts weren't read.", left
+                ).format(n=left)
+            )
+        self._shell.show_message(" ".join(notes), 15_000 if len(notes) > 1 else 5000)
 
     def _ask_account(self, run: CheckRun) -> None:
         rejected = run.rejected[-1] if run.rejected else None
@@ -1264,7 +1699,7 @@ class HostsTool(ListWorkspace):
         self.accounts.use(link, dialog.account(), remember=dialog.remember.isChecked())
         accounts = self._accounts_of(again) if again else None
         if accounts is not None:
-            self._start(again, Checks(False, True, run.wanted.ports), accounts)
+            self._start(again, replace(run.wanted, status=False, account=None), accounts)
 
     def _names_line(self, host_ids: Sequence[str]) -> str:
         names = sorted({self._name_of(i) for i in host_ids}, key=str.casefold)
@@ -1311,6 +1746,16 @@ class HostsTool(ListWorkspace):
                 tabler_icon("clock", QColor(themes.status_color("attention")), 14),
                 False,
             )
+        woken = self._woken.get(host_id)
+        if woken is not None and not (pending is not None and pending.at > datetime.now(UTC)):
+            said = True
+            when = check_texts.clock_text(woken.at)
+            status_cell = (
+                _("Wake sent {when}").format(when=when),
+                _("Sent doesn't mean it's on: CapyPanel says when the PC answers."),
+                tabler_icon("sunrise", QColor(themes.status_color("attention")), 14),
+                False,
+            )
         user_cell: tuple[str, str, Any, bool] = blank.user
         if users is not None:
             found, error, when = users
@@ -1318,7 +1763,7 @@ class HostsTool(ListWorkspace):
             if found:
                 tip = f"{check_texts.users_text(found, error, full=True)}\n{tip}"
             user_cell = (text, tip, None, error is not None or not found)
-        return Cells(status_cell, user_cell, unchecked=not said)
+        return Cells(status_cell, user_cell, not said, fact_cells(self.facts_of(host_id)))
 
     def _show_refresh_panel(self, where: QPoint) -> None:
         panel = self.refresh_panel
@@ -1336,23 +1781,26 @@ class HostsTool(ListWorkspace):
     def _make_host_actions(self) -> dict[str, QAction]:
         made = {}
         for command in host_commands.COMMANDS:
-            if command.per_person:
-                continue
-            action = QAction(self)
-            if command.id in COMMAND_SHORTCUTS:
-                action.setShortcut(QKeySequence(COMMAND_SHORTCUTS[command.id]))
-            action.triggered.connect(lambda _c=False, c=command.id: self.run_on_selected(c))
-            made[command.id] = action
-        self.addActions(list(made.values()))
+            if not command.per_person:
+                made[command.id] = self._host_action(command.id)
+        made.update({pin.id: self._host_action(pin.id) for pin in host_commands.pins()})
         self._retranslate_host_actions(made)
         return made
+
+    def _host_action(self, command_id: str) -> QAction:
+        action = QAction(self)
+        if command_id in COMMAND_SHORTCUTS:
+            action.setShortcut(QKeySequence(COMMAND_SHORTCUTS[command_id]))
+        action.triggered.connect(lambda _c=False, c=command_id: self.run_on_selected(c))
+        self.addAction(action)
+        return action
 
     def _retranslate_host_actions(self, actions: dict[str, QAction] | None = None) -> None:
         for command_id, action in (actions or self.host_actions).items():
             command = host_commands.command(command_id)
-            action.setText(_(command.name).replace("&", "&&"))
-            action.setToolTip(_(command.description))
-            action.setStatusTip(_(command.description))
+            action.setText(quick.command_name(command).replace("&", "&&"))
+            action.setToolTip(quick.command_description(command))
+            action.setStatusTip(quick.command_description(command))
 
     def _update_host_actions(self) -> None:
         target = self.selected_target()
@@ -1435,6 +1883,9 @@ class HostsTool(ListWorkspace):
     def _fill_users_menu(self) -> None:
         menu = self.details.users_menu
         menu.clear()
+        if (n := len(self.table.selected_ids())) > 1:
+            self._add_several_lines(menu, self._several_lines()[CommandGroup.USERS], n)
+            return
         target = self.selected_target()
         if target is None:
             return
@@ -1462,10 +1913,13 @@ class HostsTool(ListWorkspace):
     def _fill_power_menu(self) -> None:
         menu = self.details.power_menu
         menu.clear()
+        if (n := len(self.table.selected_ids())) > 1:
+            self._add_several_lines(menu, self._several_lines()[CommandGroup.POWER], n)
+            return
         self._update_host_actions()
         amber = QColor(themes.status_color("attention"))
         text = self.palette().color(self.foregroundRole())
-        for command_id, color in (("restart", amber), ("shut-down", amber),
+        for command_id, color in (("wake", text), ("restart", amber), ("shut-down", amber),
                                   ("cancel-restart", text)):  # fmt: skip
             if command_id == "cancel-restart":
                 menu.addSeparator()
@@ -1521,6 +1975,12 @@ class HostsTool(ListWorkspace):
             if host is not None:
                 return self._doc.hosts.profile_of(host, self._profile_exists)[0]
         return self.connector.default_profile()
+
+    def connects_by_vnc(self, target: HostTarget) -> bool:
+        catalogs = self.connector.catalogs
+        profile = catalogs.profiles.find(self.profile_for(target))
+        tool = catalogs.tools.find(profile.tool) if profile is not None else None
+        return tool is not None and tool.item.kind == "vnc"
 
     def host_choices(self) -> list[HostTarget]:
         return self._host_targets(self.table.in_shown_order(self.visible_items()))
@@ -1589,7 +2049,7 @@ class HostsTool(ListWorkspace):
         targets = [(target.key, target.address)]
         accounts = self._accounts_of(targets) if users else {}
         if accounts is not None:
-            self._start(targets, Checks(status, users, self._ports()), accounts)
+            self._start(targets, Checks(status, users, self._ports(), card=status), accounts)
 
     def say(self, text: str) -> None:
         self._shell.show_message(text, 5000)
@@ -1611,47 +2071,68 @@ class HostsTool(ListWorkspace):
         saved = self.prefs.get("programs_folder")
         return saved if isinstance(saved, str) else ""
 
-    def facts_reading(self, key: str) -> None:
-        self._facts[key] = Facts(when=datetime.now(UTC))
+    def facts_reading(self, target: HostTarget) -> None:
+        now, old = datetime.now(UTC), self._facts.get(target.key)
+        if old is None or old.address != target.address:
+            self._facts[target.key] = Facts(now, target.address)
+        else:
+            self._facts[target.key] = replace(
+                old, when=now, quick_reading=True, pc_reading=True, quick_error=None, pc_error=None
+            )
 
     def keep_facts(
         self,
-        key: str,
+        target: HostTarget,
         *,
         quick: tuple[Any, datetime] | None = None,
         quick_error: BaseException | None = None,
         slow: Any = None,
         slow_error: BaseException | None = None,
     ) -> None:
-        facts = self._facts.get(key) or Facts(when=datetime.now(UTC))
+        key, now = target.key, datetime.now(UTC)
+        facts = self._facts.get(key)
+        if facts is None or facts.address != target.address:
+            return
         if quick is not None:
-            facts = replace(facts, space=quick[0], restarted=quick[1])
+            facts = replace(
+                facts, space=quick[0], restarted=quick[1], quick_at=now, quick_reading=False
+            )
         if quick_error is not None:
-            facts = replace(facts, quick_error=quick_error)
+            facts = replace(facts, quick_error=quick_error, quick_reading=False)
         if slow is not None:
-            facts = replace(facts, pc=slow)
+            facts = replace(facts, pc=slow, pc_at=now, pc_reading=False)
         if slow_error is not None:
-            facts = replace(facts, pc_error=slow_error)
-        waiting = (facts.space is None and facts.quick_error is None) or (
-            facts.pc is None and facts.pc_error is None
-        )
-        self._facts[key] = replace(facts, reading=waiting, when=datetime.now(UTC))
+            facts = replace(facts, pc_error=slow_error, pc_reading=False)
+        self._facts[key] = facts = replace(facts, when=now)
+        if not facts.reading:
+            self._store_facts(key)
+
+    def _unread(self, key: str) -> bool:
+        facts = self.facts_of(key)
+        return facts is None or (not facts.reading and facts.pc is None and facts.pc_error is None)
 
     def facts_of(self, key: str) -> Facts | None:
-        return self._facts.get(key)
+        facts, doc = self._facts.get(key), self._doc
+        host = doc.hosts.host(key) if doc is not None else None
+        if facts is None or host is None or facts.address != host.connect_address:
+            return None
+        return facts
 
     def _facts_changed(self, key: str) -> None:
         self._result_changed(key)
 
     def _result_changed(self, key: str) -> None:
         self.table.show_cells(key, self._cells(key))
-        if self.table.selected_ids() == [key]:
+        selected = self.table.selected_ids()
+        if selected == [key]:
             self._selection_changed()
+        elif len(selected) > 1:
+            self._show_several_soon()
         self.host_changed.emit(key)
 
     def _read_shown_facts(self) -> None:
         target = self.selected_target()
-        if target is not None and target.key not in self._facts:
+        if target is not None and self._unread(target.key):
             self.runner.read_facts(target)
 
     def _read_facts_again(self) -> None:
@@ -1690,6 +2171,176 @@ class HostsTool(ListWorkspace):
     def pending_power(self, key: str) -> PendingPower | None:
         return self._pending.get(key)
 
+    def cleaned_at(self, key: str) -> datetime | None:
+        kept, doc = self._cleaned.get(key), self._doc
+        host = doc.hosts.host(key) if doc is not None else None
+        return kept[1] if kept and host is not None and kept[0] == host.connect_address else None
+
+    def list_path(self) -> Path | None:
+        return self._doc.path if self._doc is not None else None
+
+    def _is_open(self, list_path: Path | None) -> bool:
+        return list_path is None or list_path == self.list_path()
+
+    def keep_cleaned(self, target: HostTarget, at: datetime, list_path: Path | None = None) -> bool:
+        if is_sample(target.key):
+            return True
+        if self._is_open(list_path):
+            self._cleaned[target.key] = (target.address, at)
+        path = list_path or self.list_path()
+        if path is None:
+            return True
+        where = facts_store.places(path, self._user_dir)
+        kept = facts_store.KeptFacts(target.address, cleaned_at=at)
+        return facts_store.save(where, {target.key: kept}) != where.own
+
+    def _history_places(self, list_path: Path | None = None) -> history.Places:
+        return history.places(list_path or self.list_path(), self._user_dir, self._account)
+
+    def history_days(self) -> int:
+        return history.clamp_days(self.prefs.get(HISTORY_DAYS_KEY, history.KEEP_DAYS))
+
+    def history_line(
+        self,
+        target: HostTarget,
+        record: Recorded,
+        account: Account | None,
+        error: BaseException | None = None,
+        *,
+        result: history.Result | None = None,
+        run: str = "",
+    ) -> history.Line:
+        by = windows_account()
+        used = account.user if account is not None else ""
+        reason, text = error_fields(error) if error is not None else ("", "")
+        if result is None:
+            result = history.Result.FAILED if error is not None else history.Result.DONE
+        return history.Line(
+            datetime.now(UTC), by, target.key, target.name, target.address, record.command,
+            result, record.people, used if used.casefold() != by.casefold() else "",
+            record.delay, reason, text, run, record.service,
+        )  # fmt: skip
+
+    def record(self, lines: Sequence[history.Line], list_path: Path | None = None) -> None:
+        kept = [line for line in lines if not is_sample(line.host_id)]
+        if not kept:
+            return
+        where = self._history_places(list_path)
+        written = history.write(where, kept, keep_days=self.history_days())
+        if not self._is_open(list_path):
+            return
+        self._history.extend(kept)
+        self._reload_history()
+        if written == where.own and where.mine is not None:
+            only_here = _(
+                "The history is kept on this PC only: CapyPanel can't write to the list's folder."
+            )
+            self._shell.show_message(only_here)
+
+    def open_history(self, kind: str | None = None) -> None:
+        from capypanel.ui.hosts_tool.history_window import HistoryWindow
+
+        doc = self._doc
+        if doc is None:
+            return
+        window = self._history_window
+        if (
+            not isinstance(window, HistoryWindow)
+            or not shiboken6.isValid(window)
+            or (not window.isVisible())
+        ):
+            self._history = history.read(self._history_places())
+            window = HistoryWindow(self, self._list_name(doc.path))
+            window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+            window.destroyed.connect(lambda _gone=None, w=window: self._history_closed(w))
+            self._history_window = window
+            window.move(self.window().frameGeometry().center() - window.rect().center())
+        window.show_only(kind)
+        window.show()
+        window.raise_()
+        window.activateWindow()
+
+    def _history_closed(self, window: QDialog) -> None:
+        if self._history_window is window:
+            self._history_window = None
+
+    def history_lines(self) -> list[history.Line]:
+        return list(self._history)
+
+    def history_pcs(self) -> dict[str, str]:
+        doc = self._doc
+        return {host.id: host.name for host in doc.hosts.hosts} if doc is not None else {}
+
+    def history_only_here(self) -> bool:
+        where = self._history_places()
+        return where.mine is not None and where.own.exists()
+
+    def _reload_history(self) -> None:
+        from capypanel.ui.hosts_tool.history_window import HistoryWindow
+
+        window = self._history_window
+        if isinstance(window, HistoryWindow) and shiboken6.isValid(window):
+            window.reload()
+
+    def wake_card(self, key: str) -> tuple[str, str] | None:
+        facts, card, doc = self.facts_of(key), self._cards.get(key), self._doc
+        host = doc.hosts.host(key) if doc is not None else None
+        found: list[tuple[datetime, str, str]] = []
+        if facts is not None and facts.pc is not None and facts.pc.mac and facts.pc_at:
+            found.append((facts.pc_at, facts.pc.mac, facts.pc.net))
+        if card is not None and host is not None and card.address == host.connect_address:
+            found.append((card.at, card.mac, card.net))
+        if not found:
+            imported = host_card.mac_of(host) if host is not None else ""
+            return (imported, "") if imported else None
+        _at, mac, net = max(found)
+        return mac, net
+
+    def wake_sent(self, target: HostTarget) -> None:
+        self._woken[target.key] = Woken(datetime.now(UTC), target.name, target.address)
+        self._watch.start()
+        self._result_changed(target.key)
+
+    def wake_hosts(self, hosts: Sequence[Host]) -> None:
+        targets = self._host_targets([h for h in hosts if not is_sample(h.id)])
+        sent: list[str] = []
+        unknown: list[str] = []
+        failed: list[str] = []
+        recorded: list[history.Line] = []
+        run = history.run_id()
+        for target in targets:
+            card = self.wake_card(target.key)
+            if card is None:
+                unknown.append(target.key)
+                continue
+            try:
+                wake.send(*card)
+            except OSError as e:
+                log.info("Wake for %s couldn't be sent: %s", target.name, e)
+                failed.append(target.key)
+                recorded.append(self.history_line(target, Recorded("wake"), None, e, run=run))
+                continue
+            self._woken[target.key] = Woken(datetime.now(UTC), target.name, target.address)
+            sent.append(target.key)
+            recorded.append(self.history_line(target, Recorded("wake"), None, run=run))
+            self.table.show_cells(target.key, self._cells(target.key))
+        self.record(recorded)
+        if sent:
+            self._watch.start()
+            self._show_several_soon()
+        n = len(sent)
+        lines = [ngettext("Wake sent to {n} host.", "Wake sent to {n} hosts.", n).format(n=n)]
+        if n := len(unknown):
+            text = ngettext("{n} host has no known MAC address and was skipped: {names}.",
+                            "{n} hosts have no known MAC address and were skipped: {names}.",
+                            n)  # fmt: skip
+            lines.append(text.format(n=n, names=self._names_line(unknown)))
+        if n := len(failed):
+            text = ngettext("The signal couldn't be sent to {n} host: {names}.",
+                            "The signal couldn't be sent to {n} hosts: {names}.", n)  # fmt: skip
+            lines.append(text.format(n=n, names=self._names_line(failed)))
+        self._shell.show_message(" ".join(lines), 15_000)
+
     def _watch_power(self) -> None:
         now = datetime.now(UTC)
         for key, pending in list(self._pending.items()):
@@ -1703,8 +2354,44 @@ class HostsTool(ListWorkspace):
                 continue
             if key not in self._probing:
                 self._probe(key, pending)
-        if not any(p.restart for p in self._pending.values()):
+        for key, woken in list(self._woken.items()):
+            if now > woken.at + WAKE_FOR:
+                self._woken.pop(key)
+                self._result_changed(key)
+                text = _("{host} didn't answer {n} minutes after the wake signal. Its firmware "
+                         "or network card may not allow it, or it's on another subnet that doesn't "
+                         "pass the signal on.")  # fmt: skip
+                minutes = int(WAKE_FOR.total_seconds() // 60)
+                self._shell.show_message(text.format(host=woken.name, n=minutes), 30_000)
+            elif key not in self._probing:
+                self._probe_woken(key, woken)
+        if not any(p.restart for p in self._pending.values()) and not self._woken:
             self._watch.stop()
+
+    def _probe_woken(self, key: str, woken: Woken) -> None:
+        self._probing.add(key)
+
+        def answered(_value: object) -> None:
+            self._probing.discard(key)
+            if self._woken.get(key) is not woken:
+                return
+            self._woken.pop(key)
+            now = datetime.now(UTC)
+            self._status_found[key] = (Status.ONLINE, now, None)
+            self._back_online = key
+            self._result_changed(key)
+            self.notify_requested.emit(
+                _("{host} is back online").format(host=woken.name),
+                _("Wake was sent at {at} and it answered at {now}. Click to show it.").format(
+                    at=check_texts.clock_text(woken.at), now=check_texts.clock_text(now)
+                ),
+            )
+
+        def silent(_error: BaseException) -> None:
+            self._probing.discard(key)
+
+        self.runner.call(lambda _account: access.check_reachable(woken.address),
+                         answered, silent)  # fmt: skip
 
     def _probe(self, key: str, pending: PendingPower) -> None:
         self._probing.add(key)
@@ -1728,6 +2415,8 @@ class HostsTool(ListWorkspace):
 
     def _back(self, key: str, pending: PendingPower) -> None:
         self._back_online = key
+        if not is_sample(key):
+            self.runner.read_light_facts(HostTarget(key, pending.name, pending.address))
         self.notify_requested.emit(
             _("{host} is back online").format(host=pending.name),
             _("It restarted at {at} and answered again at {now}. Click to show it.").format(
@@ -1739,3 +2428,26 @@ class HostsTool(ListWorkspace):
     def show_attention(self) -> None:
         if self._back_online is not None:
             self.table.select_ids([self._back_online])
+
+
+def group_names(hosts: Sequence[Host], host_list: HostList) -> list[str]:
+    names: list[str] = []
+    loose = False
+    for host in hosts:
+        group = host_list.group(host.group) if host.group else None
+        if group is None:
+            loose = True
+        elif group.name not in names:
+            names.append(group.name)
+    if names and loose:
+        names.append(_("No group"))
+    return names
+
+
+def _braces(text: str) -> str:
+    return text.replace("{", "{{").replace("}", "}}")
+
+
+def _pin_id(name: str) -> str:
+    pin_id = host_commands.PINNED + name.casefold()
+    return "spooler" if name.casefold() == services.SPOOLER.casefold() else pin_id

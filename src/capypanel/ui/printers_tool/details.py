@@ -21,6 +21,7 @@ from capypanel.ui.printers_tool import status
 from capypanel.ui.printers_tool.marks import Mark
 from capypanel.ui.printers_tool.meter import HEIGHT, ROOM, draw_meter
 from capypanel.ui.printers_tool.status import Checked, Counted, amber, grey
+from capypanel.ui.rows import gap as row_gap
 
 
 @dataclass(frozen=True)
@@ -296,7 +297,7 @@ class PrinterDetailsPanel(DetailsPanel):
     def _grid(layout: QVBoxLayout) -> QGridLayout:
         grid = QGridLayout()
         grid.setHorizontalSpacing(12)
-        grid.setVerticalSpacing(6)
+        grid.setVerticalSpacing(row_gap(6))
         grid.setColumnStretch(1, 1)
         layout.addLayout(grid)
         return grid

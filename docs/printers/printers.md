@@ -202,7 +202,12 @@ details**.
 
     - The columns are **Name**, **Address**, **Status**, **Toner**, **Brand**, **Model**, **Serial
       number**, **Asset tag** and **Tags**, in that order. Brand, Serial number and Asset tag start
-      hidden: right-click the column titles to show them.
+      hidden: right-click the column titles to show them. **Name** and **Status** always show:
+      they're ticked and greyed in that menu.
+    - Drag a column's title to move it; **Name** stays first. **Restore column order**, in the same
+      menu, puts them back. Your order is kept in your own settings, apart from Hosts'.
+    - When the window is too narrow for the columns, **Address** narrows first, cut in the middle
+      so both ends show, and **Status** keeps its whole width.
     - **Model** puts the brand in front, as in "ZEBRA ZD421", unless the model already starts with
       it.
     - Before a refresh, **Status** reads **Not checked** in grey, and those printers sort last.
@@ -211,15 +216,16 @@ details**.
       tooltip, the Details panel and the notifications give the full words.
     - Click a column title to sort by it, and again to reverse it. Numbers inside names sort as
       numbers, so "P2" comes before "P10"; case doesn't matter, and ties are ordered by name.
-      Columns can't be dragged into another order, in either tool.
+    - With **Settings > CapyPanel > General > Rows** set to **Compact**, the rows are
+      about a quarter lower, the Toner bars included, and Details' lines closer together.
 
 ??? note "Right-click menus"
 
     A printer's menu holds **Open web page** in bold (it's what a double-click does), **Refresh
     printer** (or **Refresh 3 printers** with several selected), **Copy ▸**, **Edit selected…**
     for one printer, **Move to ▸**, **Tags ▸** and **Remove**. **Copy ▸** lists the columns in the
-    table's order. A group's menu ends with **Refresh group**, which reads its printers and those of
-    the groups inside it.
+    order on screen. A group's menu ends with **Refresh group**, which reads its printers and
+    those of the groups inside it.
 
 ??? note "The Details panel"
 

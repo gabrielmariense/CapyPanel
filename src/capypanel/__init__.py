@@ -1,14 +1,15 @@
 from pathlib import Path
 
 STAMP = "build.txt"
+TEST_WORD = "test"
 
 
-def _stamped(package: Path) -> tuple[str, str, str] | None:
+def _stamped(package: Path) -> list[str] | None:
     try:
         words = (package / STAMP).read_text(encoding="utf-8").split()
     except OSError:
         return None
-    return (words[0], words[1], words[2]) if len(words) == 3 else None
+    return words if len(words) == 3 or (len(words) == 4 and words[3] == TEST_WORD) else None
 
 
 def _version() -> str:
@@ -86,6 +87,7 @@ def _build_number(root: Path, commit: str) -> str:
     return number
 
 
+TEST_BUILD = _STAMPED is not None and len(_STAMPED) == 4
 if _STAMPED is not None:
     _NUMBER, _COMMIT = _STAMPED[1], _STAMPED[2]
 else:

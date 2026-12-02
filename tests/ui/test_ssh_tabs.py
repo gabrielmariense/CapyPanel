@@ -20,6 +20,7 @@ from capypanel.core.ssh import terminals
 from capypanel.core.ssh.host import SshInfo, with_info
 from capypanel.ui import menus
 from capypanel.ui.hosts_tool.command_windows import WIDE, Question
+from capypanel.ui.ssh_tool import left_open
 from capypanel.ui.ssh_tool import tool as tool_module
 from capypanel.ui.ssh_tool.settings import SshGeneralPage
 from capypanel.ui.ssh_tool.terminal import keys
@@ -266,6 +267,76 @@ def test_quitting_with_connections_open_asks_once_and_closes_them(
     assert ssh.quit_question(window)
     assert all(console.closed for console in consoles)
     assert ssh.quit_question(window) and len(answers.asked) == 2
+
+
+def test_connections_left_open_at_quit_are_named_at_the_next_start_and_each_name_connects(
+    ssh: SshTool,
+    shell: FakeShell,
+    consoles: list[FakeConsole],
+    answers: Answers,
+    no_ssh: list[tuple[str, object]],
+) -> None:
+    _connect(ssh, "core-sw-01", "nas-01", "web-01")
+    _ended(ssh, consoles[2], 0)
+    answers.queued.append(True)
+    assert ssh.quit_question(QWidget())
+    again = SshTool(shell)
+    try:
+        strip = again.left_open
+        assert strip.isVisibleTo(again)
+        assert strip.label.text() == (
+            'You quit with 2 connections open: <a href="0">core-sw-01</a>, <a href="1">nas-01</a>.'
+        )
+        assert not again.connections()
+        strip.label.linkActivated.emit("1")
+        assert [t.host for t in again.connections()] == ["nas-01"]
+        assert no_ssh[-1] == ("192.0.2.41", SshInfo(login="admin"))
+        assert strip.label.text().endswith('<a href="0">core-sw-01</a>, nas-01.')
+        strip.close_button.click()
+        assert strip.isHidden() and left_open.KEY not in again.prefs
+    finally:
+        _closed_after(again)
+    third = SshTool(shell)
+    try:
+        assert not third.left_open.isVisibleTo(third)
+    finally:
+        _closed_after(third)
+
+
+def test_the_strip_forgets_the_connections_once_every_name_was_clicked(
+    shell: FakeShell, consoles: list[FakeConsole], no_ssh: list[tuple[str, object]]
+) -> None:
+    shell.tool_prefs("ssh")[left_open.KEY] = [
+        {"name": "srv-1", "destination": "192.0.2.1", "port": 22, "login": ""},
+        {"name": "srv-2", "destination": "192.0.2.2", "port": 2222, "login": "admin"},
+    ]
+    tool = SshTool(shell)
+    try:
+        strip = tool.left_open
+        strip.label.linkActivated.emit("0")
+        assert not strip.isHidden() and left_open.KEY in tool.prefs
+        strip.label.linkActivated.emit("1")
+        assert strip.isHidden() and left_open.KEY not in tool.prefs
+        assert no_ssh == [("192.0.2.1", SshInfo()), ("192.0.2.2", SshInfo(2222, "admin"))]
+    finally:
+        _closed_after(tool)
+
+
+def test_quitting_with_nothing_open_forgets_the_connections_named_at_start(
+    shell: FakeShell, consoles: list[FakeConsole]
+) -> None:
+    left = [{"name": f"srv-{i}", "destination": f"192.0.2.{i}", "port": 22, "login": ""}
+            for i in range(1, 9)]  # fmt: skip
+    shell.tool_prefs("ssh")[left_open.KEY] = [*left, {"name": "broken", "port": 0}]
+    tool = SshTool(shell)
+    try:
+        text = tool.left_open.label.text()
+        assert text.startswith("You quit with 8 connections open: ")
+        assert text.endswith('<a href="4">srv-5</a> and 3 more.')
+        assert tool.quit_question(QWidget())
+        assert left_open.KEY not in tool.prefs
+    finally:
+        _closed_after(tool)
 
 
 def test_the_text_size_is_kept_for_every_tab_and_after_a_restart(

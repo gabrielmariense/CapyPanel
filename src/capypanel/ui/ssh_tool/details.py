@@ -11,6 +11,7 @@ from capypanel.ui.checks import clock_text
 from capypanel.ui.hosts_tool.details import ValuePicker
 from capypanel.ui.icons import dot_icon
 from capypanel.ui.list_workspace.details import DetailsPanel
+from capypanel.ui.rows import gap as row_gap
 from capypanel.ui.ssh_tool import status
 from capypanel.ui.ssh_tool.dialog import empty_text
 from capypanel.ui.ssh_tool.status import Checked
@@ -135,7 +136,7 @@ class SshDetailsPanel(DetailsPanel):
     def _grid(layout: QVBoxLayout) -> QGridLayout:
         grid = QGridLayout()
         grid.setHorizontalSpacing(12)
-        grid.setVerticalSpacing(6)
+        grid.setVerticalSpacing(row_gap(6))
         grid.setColumnStretch(1, 1)
         layout.addLayout(grid)
         return grid

@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from capypanel import __version__
+from capypanel import TEST_BUILD, __version__
 from capypanel.core import files, i18n, updates
 from capypanel.core.i18n import _, ngettext
 from capypanel.core.ssh import launch as ssh_launch
@@ -138,7 +138,7 @@ class Updater(QObject):
         else:
             self._own()["last"] = datetime.now(UTC).isoformat(timespec="seconds")
             self._save()
-        newer = release is not None and updates.is_newer(release, __version__)
+        newer = release is not None and updates.is_newer(release, __version__, test=TEST_BUILD)
         offered = newer and (self._asked or release.version != self.skipped())  # type: ignore[union-attr]
         before = self.offer
         self.offer = release if offered else None
@@ -516,7 +516,7 @@ class UpdateWindow(_Frame):
 
     def _show(self, release: Release) -> None:
         self._release = release
-        self.full(_("Update available"), f"{__version__} → {release.version}",
+        self.full(_("Update available"), f"{this_version()} → {release.version}",
                   _("Your settings, lists and saved logins stay as they are."),
                   notes_here(release.notes), release.page_url)  # fmt: skip
         why = self._cannot_install()
@@ -610,7 +610,7 @@ class UpdateWindow(_Frame):
                             "seconds."), bar=False)  # fmt: skip
 
         def start_helper() -> None:
-            args = updates.helper_args(self._app_dir, updates.own_pid(), __version__,
+            args = updates.helper_args(self._app_dir, updates.own_pid(), this_version(),
                                        release.version)  # fmt: skip
             log.info("Update: handing over to %s", args[0])
             updates.start(Path(args[0]), *args[1:])
@@ -698,6 +698,10 @@ class RestartWindow(_Frame):
             line = f"{before.rstrip()}\n{sentence(why)}{after}" if _mark else line
             self.short(_("The update to {new} wasn't installed.").format(new=version), line,
                        (_("Releases on GitHub"), updates.RELEASES_URL))  # fmt: skip
+
+
+def this_version() -> str:
+    return _("{version}, test build").format(version=__version__) if TEST_BUILD else __version__
 
 
 def after_restart(argv: list[str]) -> tuple[str, str, str] | None:

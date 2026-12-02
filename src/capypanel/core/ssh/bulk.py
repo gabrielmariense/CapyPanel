@@ -1,8 +1,8 @@
 from collections.abc import Iterable, Mapping
 
 from capypanel.core.hosts import bulk
-from capypanel.core.hosts.bulk import ImportRow, Parsed, Plan, Verdict
-from capypanel.core.hosts.model import HostList
+from capypanel.core.hosts.bulk import ImportRow, Parsed, Plan
+from capypanel.core.hosts.model import Host, HostList
 from capypanel.core.i18n import _
 from capypanel.core.ssh.host import DEFAULT_PORT, SshInfo, is_login, is_port, with_info
 
@@ -34,15 +34,12 @@ def problem(row: ImportRow) -> str | None:
 
 def plan(host_list: HostList, rows: Iterable[ImportRow], default_group: str) -> Plan:
     planned = bulk.plan(host_list, rows, default_group, problem=problem)
-    known = {h.id for h in host_list.hosts}
-    added = [h for h in planned.result.hosts if h.id not in known]
-    adds = [i.row for i in planned.items if i.verdict is Verdict.ADD]
-    result = planned.result
-    for host, row in zip(added, adds, strict=True):
-        info = info_of_row(row)
-        if info != SshInfo():
-            result = result.update_host(with_info(host, info))
-    return Plan(planned.items, planned.new_groups, result)
+    return bulk.fill(host_list, planned, with_row)
+
+
+def with_row(host: Host, row: ImportRow) -> Host:
+    info = info_of_row(row)
+    return with_info(host, info) if info != SshInfo() else host
 
 
 def info_of_row(row: ImportRow) -> SshInfo:

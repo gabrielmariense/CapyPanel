@@ -11,13 +11,14 @@ from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import QDialog, QWidget
 
 from capypanel.core.hosts import commands as host_commands
-from capypanel.core.i18n import _
-from capypanel.core.remote import access, places, power, services, sessions
+from capypanel.core.i18n import _, ngettext
+from capypanel.core.remote import access, places, power, services, sessions, wake
 from capypanel.core.remote.access import Account, Reason, RemoteError, code_text
 from capypanel.core.remote.inventory import PowerShellBlocked
 from capypanel.core.remote.places import Console
 from capypanel.core.remote.sessions import Session
 from capypanel.ui import checks as check_texts
+from capypanel.ui.at_once import AT_ONCE
 from capypanel.ui.checks import AccountDialog
 from capypanel.ui.dialogs import run_modal
 from capypanel.ui.hosts_tool import command_windows as windows
@@ -30,6 +31,10 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 RETRY_REASONS = (Reason.NOT_ADMIN, Reason.REJECTED)
+FOLDERS: dict[str, Callable[[str], str]] = {
+    "c-share": places.share,
+    "startup": places.startup_folder,
+}
 
 
 @dataclass(frozen=True)
@@ -52,6 +57,15 @@ class Outcome:
 
 
 Report = Callable[[str, Outcome], None]
+
+
+@dataclass(frozen=True)
+class Recorded:
+    command: str
+    people: tuple[str, ...] = ()
+    delay: int = 0
+    kept: Callable[[Any], bool] = lambda _value: True
+    service: str = ""
 
 
 class Job(QObject):
@@ -113,6 +127,8 @@ def reason_place(error: BaseException) -> str:
         return "pc-powershell-blocked"
     if isinstance(error, services.NotStopped):
         return "command-spooler-still-stopping"
+    if isinstance(error, services.NotStartedAgain):
+        return "command-spooler-stayed-stopped"
     if isinstance(error, TimeoutError):
         return "command-timed-out"
     if isinstance(error, NotADirectoryError):
@@ -124,6 +140,33 @@ def failed_text(action: str, host: str, error: BaseException) -> str:
     return _("Couldn't {action} on {host}: {reason}").format(
         action=action, host=escape(host), reason=escape(reason_text(error, host))
     )
+
+
+def stayed_stopped(
+    service: str, host: str, error: services.NotStartedAgain, *, rich: bool = True
+) -> str:
+    def wrap(text: str) -> str:
+        return escape(text) if rich else text
+
+    named = bold(service) if rich else service
+    reason = wrap(reason_text(error.error, host))
+    if not error.dependents:
+        text = _("{service} stopped on {host} and didn't start again: {reason}")
+        return text.format(service=named, host=wrap(host), reason=reason)
+    text = ngettext(
+        "{service} stopped on {host} and didn't start again, so {names} stays stopped too: "
+        "{reason}",
+        "{service} stopped on {host} and didn't start again, so {names} stay stopped too: {reason}",
+        len(error.dependents),
+    )
+    names = ", ".join(wrap(dependent.display) for dependent in error.dependents)
+    return text.format(service=named, host=wrap(host), names=names, reason=reason)
+
+
+def spooler_stayed_stopped(host: str, error: services.NotStartedAgain, *, rich: bool = True) -> str:
+    wrap = escape if rich else str
+    text = _("The Print Spooler stopped on {host} and didn't start again: {reason}")
+    return text.format(host=wrap(host), reason=wrap(reason_text(error.error, host)))
 
 
 def person(session: Session) -> str:
@@ -189,11 +232,35 @@ class Runner(QObject):
         failed: Callable[[BaseException], None],
         *,
         ask: bool = True,
+        record: Recorded | None = None,
     ) -> bool:
         go, account = self._tool.accounts.account_for(target, self._window() if ask else None)
         if go:
+            if record is not None:
+                done, failed = self._recording(target, account, record, done, failed)
             self._start(lambda: work(account), done, failed)
         return go
+
+    def _recording(
+        self,
+        target: HostTarget,
+        account: Account | None,
+        record: Recorded,
+        done: Callable[[Any], None],
+        failed: Callable[[BaseException], None],
+    ) -> tuple[Callable[[Any], None], Callable[[BaseException], None]]:
+        tool = self._tool
+
+        def recorded_done(value: Any) -> None:
+            if record.kept(value):
+                tool.record([tool.history_line(target, record, account)])
+            done(value)
+
+        def recorded_failed(error: BaseException) -> None:
+            tool.record([tool.history_line(target, record, account, error)])
+            failed(error)
+
+        return recorded_done, recorded_failed
 
     def _fail(
         self,
@@ -300,13 +367,19 @@ class Runner(QObject):
             "restart": lambda t, r: self._power(t, r, restart=True),
             "shut-down": lambda t, r: self._power(t, r, restart=False),
             "cancel-restart": self._cancel_restart,
+            "wake": self._wake,
             "printers": self._printers,
             "spooler": self._spooler,
+            "restart-service": self._services,
             "drives": self._drives,
         }
         if command_id in ("log-off", "disconnect"):
             if session is not None:
                 self._session_action(command_id, target, report, session)
+            return
+        pin = host_commands.pin_of(command_id)
+        if pin is not None:
+            self.restart_service(target, report, pin.name, pin.display, then=lambda _ran: None)
             return
         handler[command_id](target, report)
 
@@ -320,8 +393,9 @@ class Runner(QObject):
         self.read_facts(target, report=report)
 
     def _open(
-        self, target: HostTarget, report: Report, command_id: str, where: Callable[[], str]
-    ) -> None:
+        self, target: HostTarget, report: Report, command_id: str, where: Callable[[], str],
+        note: str = "",
+    ) -> None:  # fmt: skip
         """Once the PC answers: Explorer can hang for half a minute on a PC that's off."""
         name = _(host_commands.command(command_id).name)
 
@@ -337,11 +411,12 @@ class Runner(QObject):
             except OSError as e:
                 failed(e)
                 return
-            self._tool.say(_("Opened {path}").format(path=path))
+            opened = _("Opened {path}").format(path=path)
+            self._tool.say(f"{opened} · {note}" if note else opened)
 
         def failed(error: BaseException) -> None:
             action = _("open {what}").format(what=escape(name))
-            again = lambda: self._open(target, report, command_id, where)  # noqa: E731
+            again = lambda: self._open(target, report, command_id, where, note)  # noqa: E731
             self._fail(report, command_id, action, target, error, again)
 
         self._start(check, done, failed)
@@ -353,6 +428,35 @@ class Runner(QObject):
         typed = dialog.typed()
         self._tool.remember_path(typed)
         self._open(target, report, "path", lambda: places.typed_path(target.address, typed))
+
+    def open_tools(
+        self, command_id: str, targets: Sequence[HostTarget], report: Report, note: str = ""
+    ) -> None:
+        first = list(targets[:AT_ONCE])
+        if not first:
+            return
+        if command_id in FOLDERS:
+            for target in first:
+                self._open(target, report, command_id,
+                           lambda t=target: FOLDERS[command_id](t.address), note)  # fmt: skip
+            return
+        if command_id != "path":
+            for target in first:
+                self.run(command_id, target, report)
+            if note:
+                self._tool.say(note)
+            return
+        dialog = windows.OpenPathDialog(
+            self._window(), first[0].address, self._tool.recent_paths(), several=len(first),
+            more=len(targets) > len(first),
+        )  # fmt: skip
+        if run_modal(dialog) != QDialog.DialogCode.Accepted:
+            return
+        typed = dialog.typed()
+        self._tool.remember_path(typed)
+        for target in first:
+            self._open(target, report, "path",
+                       lambda t=target: places.typed_path(t.address, typed), note)  # fmt: skip
 
     def _user_folder(self, target: HostTarget, report: Report) -> None:
         def go(found: Sequence[Session] | None, error: BaseException | None) -> None:
@@ -397,7 +501,7 @@ class Runner(QObject):
 
     def _send(self, target: HostTarget, report: Report, to: Sequence[Session], text: str) -> None:
         names = ", ".join(bold(person(s)) for s in to)
-        title = _("Message from {user}").format(user=_sender())
+        title = _("Message from {user}").format(user=sender())
 
         def send(account: Account | None) -> None:
             for session in to:
@@ -412,7 +516,8 @@ class Runner(QObject):
             action = _("send the message to {names}").format(names=names)
             self._fail(report, "message", action, target, error, again)
 
-        self._start_as(target, send, done, failed)
+        record = Recorded("message", tuple(person(s) for s in to))
+        self._start_as(target, send, done, failed, record=record)
 
     def _session_action(
         self, command_id: str, target: HostTarget, report: Report, session: Session
@@ -446,7 +551,7 @@ class Runner(QObject):
             again = lambda: self._do_session_action(command_id, target, report, session)  # noqa: E731
             self._fail(report, command_id, action, target, error, again)
 
-        self._start_as(target, act, done, failed)
+        self._start_as(target, act, done, failed, record=Recorded(command_id, (person(session),)))
 
     def _drives(self, target: HostTarget, report: Report) -> None:
         from capypanel.ui.hosts_tool.drive_windows import DrivesDialog
@@ -506,7 +611,28 @@ class Runner(QObject):
             again = lambda: self._shut_down(target, report, restart, delay, message, people)  # noqa: E731
             self._fail(report, command_id, action, target, error, again)
 
-        self._start_as(target, act, done, failed)
+        minutes = -(-delay // 60)
+        self._start_as(target, act, done, failed, record=Recorded(command_id, delay=minutes))
+
+    def _wake(self, target: HostTarget, report: Report) -> None:
+        host = escape(target.name)
+        card = self._tool.wake_card(target.key)
+        if card is None:
+            text = _("No MAC address is known for {host}: read its PC facts once while it's on.")
+            report("wake", Outcome(text.format(host=host), LookupError(target.name)))
+            return
+        try:
+            wake.send(*card)
+        except OSError as e:
+            self._tool.record([self._tool.history_line(target, Recorded("wake"), None, e)])
+            text = _("The wake signal for {host} couldn't be sent: {error}")
+            report("wake", Outcome(text.format(host=host, error=escape(str(e))), e))
+            return
+        self._tool.record([self._tool.history_line(target, Recorded("wake"), None)])
+        self._tool.wake_sent(target)
+        when = check_texts.clock_text(datetime.now(UTC))
+        text = _("Wake sent to {host} at {when}. CapyPanel says when it answers.")
+        report("wake", Outcome(text.format(host=host, when=when)))
 
     def _cancel_restart(self, target: HostTarget, report: Report) -> None:
         def act(account: Account | None) -> bool:
@@ -523,7 +649,8 @@ class Runner(QObject):
             again = lambda: self._cancel_restart(target, report)  # noqa: E731
             self._fail(report, "cancel-restart", _("cancel the restart"), target, error, again)
 
-        self._start_as(target, act, done, failed)
+        record = Recorded("cancel-restart", kept=bool)
+        self._start_as(target, act, done, failed, record=record)
 
     def _printers(self, target: HostTarget, report: Report) -> None:
         dialog = windows.PrintersDialog(self._window(), self, target, report)
@@ -553,11 +680,140 @@ class Runner(QObject):
                 ).format(host=escape(target.name), seconds=f"{services.STOP_TIMEOUT:.0f}")
                 report("spooler", Outcome(text, error))
                 return
+            if isinstance(error, RemoteError) and error.code == services.DISABLED:
+                text = _("The Print Spooler on {host} is disabled, so it was left as it is: "
+                         "Windows wouldn't start it again.")  # fmt: skip
+                report("spooler", Outcome(text.format(host=escape(target.name)), error))
+                return
+            if isinstance(error, services.NotStartedAgain):
+                report("spooler", Outcome(spooler_stayed_stopped(target.name, error), error))
+                return
             again = lambda: self.restart_spooler(target, report, then)  # noqa: E731
             action = _("restart the Print Spooler")
             self._fail(report, "spooler", action, target, error, again)
 
-        self._start_as(target, act, done, failed)
+        self._start_as(target, act, done, failed, record=Recorded("spooler"))
+
+    def _services(self, target: HostTarget, report: Report) -> None:
+        from capypanel.ui.hosts_tool.services_window import ServicesDialog
+
+        vnc = self._tool.connects_by_vnc(target)
+        dialog = ServicesDialog(self._window(), self, target, report, vnc=vnc, pinning=self._tool)
+        run_modal(dialog)
+
+    def restart_service(
+        self,
+        target: HostTarget,
+        report: Report,
+        name: str,
+        display: str,
+        *,
+        then: Callable[[bool], None],
+        parent: QWidget | None = None,
+    ) -> None:
+        from capypanel.ui.hosts_tool.services_window import ask_restart_service
+
+        service, host = bold(display), escape(target.name)
+        action = _("restart {service}").format(service=service)
+
+        def again() -> None:
+            self.restart_service(target, report, name, display, then=then, parent=parent)
+
+        def read(account: Account | None) -> tuple[services.Dependent, ...]:
+            return services.running_dependents(target.address, name, account)
+
+        def ask(found: tuple[services.Dependent, ...]) -> None:
+            names = [dependent.display for dependent in found]
+            vnc = services.is_vnc(name, display)
+            asked = ask_restart_service(parent or self._window(), target.name, display, names,
+                                        vnc=vnc)  # fmt: skip
+            if not asked or not self._start_as(target, act, done, failed, record=record):
+                then(False)
+
+        def act(account: Account | None) -> None:
+            services.restart_service(target.address, name, account, dependents=True)
+
+        def done(_value: object) -> None:
+            text = _("{service} restarted on {host}.").format(service=service, host=host)
+            report("restart-service", Outcome(text))
+            then(True)
+
+        def failed(error: BaseException) -> None:
+            if isinstance(error, services.NotStopped) and error.state == "stopping":
+                text = _(
+                    "{service} on {host} is still stopping after {seconds} seconds, so it wasn't "
+                    "started again. Try again in a minute."
+                ).format(service=service, host=host, seconds=f"{services.STOP_TIMEOUT:.0f}")
+                report("restart-service", Outcome(text, error))
+            elif isinstance(error, services.NotStartedAgain) and error.restarted:
+                names = ", ".join(escape(d.display) for d in error.dependents)
+                text = ngettext(
+                    "{service} restarted on {host}, but {names} didn't start again: {reason}",
+                    "{service} restarted on {host}, but {names} didn't start again: {reason}",
+                    len(error.dependents),
+                ).format(service=service, host=host, names=names,
+                         reason=escape(reason_text(error.error, target.name)))  # fmt: skip
+                report("restart-service", Outcome(text, error.error))
+            elif isinstance(error, services.NotStartedAgain):
+                text = stayed_stopped(display, target.name, error)
+                report("restart-service", Outcome(text, error.error))
+            elif isinstance(error, RemoteError) and error.code == services.DISABLED:
+                text = _("{service} on {host} is disabled, so it was left as it is: Windows "
+                         "wouldn't start it again.").format(service=service, host=host)  # fmt: skip
+                report("restart-service", Outcome(text, error))
+            else:
+                cause = error.error if isinstance(error, services.NotStartedAgain) else error
+                self._fail(report, "restart-service", action, target, cause, again)
+            then(True)
+
+        def unread(error: BaseException) -> None:
+            self._fail(report, "restart-service", action, target, error, again)
+            then(False)
+
+        record = Recorded("service-restart", service=display)
+        if not self._start_as(target, read, ask, unread):
+            then(False)
+
+    def start_service(
+        self,
+        target: HostTarget,
+        report: Report,
+        name: str,
+        display: str,
+        *,
+        then: Callable[[bool], None],
+        parent: QWidget | None = None,
+    ) -> None:
+        from capypanel.ui.hosts_tool.services_window import ask_start_service
+
+        service, host = bold(display), escape(target.name)
+
+        def act(account: Account | None) -> None:
+            services.start_service(target.address, name, account)
+
+        def done(_value: object) -> None:
+            text = _("{service} started on {host}.").format(service=service, host=host)
+            report("restart-service", Outcome(text))
+            then(True)
+
+        def failed(error: BaseException) -> None:
+            if isinstance(error, RemoteError) and error.code == services.DISABLED:
+                text = _("{service} on {host} is disabled, so it wasn't started.")
+                report("restart-service", Outcome(text.format(service=service, host=host), error))
+            else:
+                again = lambda: self.start_service(  # noqa: E731
+                    target, report, name, display, then=then, parent=parent
+                )
+                action = _("start {service}").format(service=service)
+                self._fail(report, "restart-service", action, target, error, again)
+            then(True)
+
+        if not ask_start_service(parent or self._window(), target.name, display):
+            then(False)
+            return
+        record = Recorded("service-start", service=display)
+        if not self._start_as(target, act, done, failed, record=record):
+            then(False)
 
     def call(
         self,
@@ -577,7 +833,7 @@ class Runner(QObject):
         )
         if not go:
             return
-        self._tool.facts_reading(target.key)
+        self._tool.facts_reading(target)
         self.facts_changed.emit(target.key)
         from capypanel.core.remote import inventory
 
@@ -589,31 +845,44 @@ class Runner(QObject):
             return inventory.pc_facts(target.address, account)
 
         def quick_done(found: tuple[Any, Any]) -> None:
-            self._tool.keep_facts(target.key, quick=found)
+            self._tool.keep_facts(target, quick=found)
             self.facts_changed.emit(target.key)
             self._start(slow, slow_done, slow_failed)
 
         def quick_failed(error: BaseException) -> None:
             windows.log_failed("Disk space and last restart", target.name, error)
-            self._tool.keep_facts(target.key, quick_error=error)
+            self._tool.keep_facts(target, quick_error=error)
             self.facts_changed.emit(target.key)
             if isinstance(error, RemoteError) and error.reason is Reason.UNREACHABLE:
-                self._tool.keep_facts(target.key, slow_error=error)
+                self._tool.keep_facts(target, slow_error=error)
                 self._facts_failed(target, error, report)
                 return
             self._start(slow, slow_done, slow_failed)
 
         def slow_done(found: Any) -> None:
-            self._tool.keep_facts(target.key, slow=found)
+            self._tool.keep_facts(target, slow=found)
             self.facts_changed.emit(target.key)
 
         def slow_failed(error: BaseException) -> None:
             windows.log_failed("PC facts", target.name, error)
-            self._tool.keep_facts(target.key, slow_error=error)
+            self._tool.keep_facts(target, slow_error=error)
             self.facts_changed.emit(target.key)
             self._facts_failed(target, error, report)
 
         self._start(quick, quick_done, quick_failed)
+
+    def read_light_facts(self, target: HostTarget) -> None:
+        from capypanel.core.remote import inventory
+
+        def read(account: Account | None) -> tuple[Any, Any]:
+            return (inventory.disk_space(target.address, account),
+                    inventory.last_restart(target.address, account))  # fmt: skip
+
+        def done(found: tuple[Any, Any]) -> None:
+            self._tool.keep_light_facts(target, found)
+            self.facts_changed.emit(target.key)
+
+        self._start_as(target, read, done, lambda _error: None, ask=False)
 
     def _facts_failed(
         self, target: HostTarget, error: BaseException, report: Report | None
@@ -627,7 +896,7 @@ class Runner(QObject):
         run_modal(dialog)
 
 
-def _sender() -> str:
+def sender() -> str:
     try:
         return getpass.getuser()
     except (OSError, KeyError):

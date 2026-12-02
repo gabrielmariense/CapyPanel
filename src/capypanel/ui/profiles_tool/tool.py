@@ -1,5 +1,6 @@
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
@@ -21,17 +22,19 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from capypanel.core.hosts import history
 from capypanel.core.hosts.model import NO_GROUP, Host
 from capypanel.core.i18n import _, ngettext
+from capypanel.core.remote.access import Account
 from capypanel.core.remote.status import Status
-from capypanel.core.remote.user_profiles import Kind, Profile, Scan, State
+from capypanel.core.remote.user_profiles import Deleted, Kind, Outcome, Profile, Scan, State
 from capypanel.ui import checks as check_texts
 from capypanel.ui.dialogs import run_modal
 from capypanel.ui.guides import Guide, Step
 from capypanel.ui.hosts import group_path
 from capypanel.ui.hosts_tool.accounts import windows_account
 from capypanel.ui.hosts_tool.command_windows import Question
-from capypanel.ui.hosts_tool.runner import HostTarget
+from capypanel.ui.hosts_tool.runner import HostTarget, Recorded
 from capypanel.ui.hosts_tool.tool import HostsTool
 from capypanel.ui.icons import tabler_icon
 from capypanel.ui.list_workspace.panels import (
@@ -57,6 +60,7 @@ from capypanel.ui.themes import engine as themes
 PANES_KEY = "pane_widths"  # the side panels' widths (the narrower 0.24 ones aren't kept)
 WIDEST_LEFT = 360
 VIEWS_KEY = "views"
+CLOSED_KEY = "closed_groups"
 SHOWN_KEY = "shown"
 
 
@@ -129,6 +133,8 @@ class ProfilesTool(Tool):
         self._shown: list[Host] = []
         self._hosts_waiting = False
         self._quitting = False
+        self._side_wanted = 0
+        self._table_frame: int | None = None
 
         self.nav = NavigationPane(lambda: _("All hosts"))
         self.nav.add_group_button.hide()
@@ -214,6 +220,27 @@ class ProfilesTool(Tool):
             right = round(DETAILS * scale)
         self.splitter.setSizes([left, 1100 - left])
         self.inner.setSizes([max(400, 1100 - left - right), right])
+        self._side_wanted = right
+
+    def _side_dragged(self) -> None:
+        sizes = self.inner.sizes()
+        if len(sizes) == 2 and sizes[1]:
+            self._side_wanted = sizes[1]
+
+    def _give_side(self) -> None:
+        sizes, table = self.inner.sizes(), self.hosts_page.table
+        need = table.squeeze.least_room()
+        if len(sizes) != 2 or not sizes[1] or not need or self.side.isHidden():
+            return
+        if table.tree.isVisible():
+            self._table_frame = self.middle.width() - table.tree.viewport().width()
+        if self._table_frame is None:
+            return
+        total = sum(sizes)
+        room = total - need - self._table_frame
+        side = min(self._side_wanted, max(self.side.minimumWidth(), room))
+        if side != sizes[1]:
+            self.inner.setSizes([total - side, side])
 
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
@@ -228,7 +255,11 @@ class ProfilesTool(Tool):
         bar.sizes_button.clicked.connect(self._toggle_sizes)
         bar.delete_button.clicked.connect(self.delete_ticked)
         self.splitter.splitterMoved.connect(self.align_toolbar_later)
+        self.inner.splitterMoved.connect(self._side_dragged)
+        self.inner.resized.connect(self._give_side)
+        self.hosts_page.table.fitted.connect(self._give_side)
         self.nav.filter_changed.connect(self._group_picked)
+        self.nav.groups.closed_changed.connect(self._remember_closed)
         for tree in (self.nav.everything, self.nav.groups):
             tree.itemClicked.connect(lambda *_a: self._group_clicked())
         self.hosts_page.search.textChanged.connect(self._fill_hosts)
@@ -284,7 +315,7 @@ class ProfilesTool(Tool):
     def save_state(self) -> None:
         outer, inner = self.splitter.sizes(), self.inner.sizes()
         if len(outer) == 2 and len(inner) == 2 and outer[0] and inner[1]:
-            self.prefs[PANES_KEY] = [outer[0], inner[1]]
+            self.prefs[PANES_KEY] = [outer[0], self._side_wanted]
 
     def first_use_pending(self) -> bool:
         return self.prefs.get(first_use.UNDERSTOOD_KEY) is not True
@@ -516,7 +547,9 @@ class ProfilesTool(Tool):
         name = next((n for _p, n, current in choices if current), doc.path.stem)
         self.list_picker.setText(name)
         self.list_picker.setToolTip(str(doc.path))
-        self.nav.show_list(doc.hosts)
+        kept = self.prefs.get(CLOSED_KEY)
+        closed = kept.get(str(doc.path)) if isinstance(kept, dict) else None
+        self.nav.show_list(doc.hosts, closed if isinstance(closed, list) else [])
         kind, value = self._view_of(str(doc.path))
         self.nav.blockSignals(True)
         self.nav.show_view(kind, value)
@@ -530,6 +563,16 @@ class ProfilesTool(Tool):
         if isinstance(view, list) and len(view) == 2 and all(isinstance(v, str) for v in view):
             return view[0], view[1]
         return "all", ""
+
+    def _remember_closed(self) -> None:
+        doc = self._hosts.document if self._hosts is not None else None
+        if doc is None:
+            return
+        kept = self.prefs.get(CLOSED_KEY)
+        kept = dict(kept) if isinstance(kept, dict) else {}
+        kept[str(doc.path)] = self.nav.groups.closed_ids()
+        self.prefs[CLOSED_KEY] = kept
+        self._shell.save_prefs()
 
     def _group_picked(self) -> None:
         doc = self._hosts.document if self._hosts is not None else None
@@ -699,7 +742,8 @@ class ProfilesTool(Tool):
         elif host.id in self._kept:
             profiles, deletable, when = self._kept[host.id]
             words, time = check_texts.clock_text(when), when.timestamp()
-        return RowFacts(status, color, tip, profiles, deletable, words, time, scan_color)
+        cleaned = self._hosts.cleaned_at(host.id) if self._hosts is not None else None
+        return RowFacts(status, color, tip, profiles, deletable, words, time, scan_color, cleaned)
 
     def _hosts_picked(self) -> None:
         self._show_side()
@@ -1072,12 +1116,18 @@ class ProfilesTool(Tool):
         return self._pages.get(key)
 
     def _context(self, hosts: HostsTool) -> Context:
+        path = hosts.list_path()
         return Context(
             pool=self.pool,
             log_file=lambda: self._shell.paths.user_profiles_log_file,
             message=self._shell.show_message,
             gap=self.inner.handleWidth(),
             another_account=hosts.runner.another_account,
+            cleaned=lambda target, at: hosts.keep_cleaned(target, at, path),
+            ended=lambda target, ended, account, run: _record_deleted(
+                hosts, target, ended, account, run, path
+            ),
+            history=lambda: hosts.open_history(kind="delete-profile"),
         )
 
     def _save_shown(self) -> None:
@@ -1115,6 +1165,26 @@ def _sample_scan(host: str) -> Scan:
         for n, (user, folder, state, used) in enumerate(people)
     )
     return Scan(host=host, root=root, profiles=profiles)
+
+
+def _record_deleted(
+    hosts: HostsTool,
+    target: HostTarget,
+    ended: Deleted,
+    account: Account | None,
+    run: str,
+    list_path: Path | None,
+) -> None:
+    result = {
+        Outcome.DELETED: history.Result.DONE,
+        Outcome.SKIPPED: history.Result.SKIPPED,
+    }.get(ended.outcome, history.Result.FAILED)
+    error = None
+    if result is history.Result.FAILED:
+        error = RuntimeError(ended.detail or (ended.why.value if ended.why else ""))
+    record = Recorded("delete-profile", (ended.profile.user,))
+    line = hosts.history_line(target, record, account, error, result=result, run=run)
+    hosts.record([line], list_path)
 
 
 def _target(host: Host) -> HostTarget:

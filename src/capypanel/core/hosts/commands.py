@@ -1,5 +1,6 @@
 """No command installs or runs a program on the PC."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -10,6 +11,7 @@ class Need(StrEnum):
     READ = "read"
     OPEN_HERE = "open-here"
     ASK_WINDOWS = "ask-windows"
+    WAKE = "wake"
 
 
 class Group(StrEnum):
@@ -43,6 +45,7 @@ class HostCommand:
     needs_user: bool = False
     per_person: bool = False
     apart: bool = False
+    service: str = ""
 
 
 COMMANDS: tuple[HostCommand, ...] = (
@@ -100,6 +103,11 @@ COMMANDS: tuple[HostCommand, ...] = (
         N_("The PC's Windows services."), "services-play", Need.OPEN_HERE,
     ),
     HostCommand(
+        "restart-service", Group.ADMIN, N_("Restart a service…"),
+        N_("The PC's services in a list: restart one, or start one that's stopped."),
+        "service-restart", Need.ASK_WINDOWS, risky=True,
+    ),
+    HostCommand(
         "message", Group.USERS, N_("Send a message…"),
         N_("A pop-up on the screen of everyone signed in."), "message", Need.ASK_WINDOWS,
         needs_user=True,
@@ -130,6 +138,11 @@ COMMANDS: tuple[HostCommand, ...] = (
         Need.ASK_WINDOWS, risky=True,
     ),
     HostCommand(
+        "wake", Group.POWER, N_("Wake"),
+        N_("Sends the signal that turns on a PC that's off. Nothing is installed or run on it."),
+        "sunrise", Need.WAKE,
+    ),
+    HostCommand(
         "restart", Group.POWER, N_("Restart…"),
         N_("Restarts Windows, now or after a delay with a message."), "refresh",
         Need.ASK_WINDOWS, risky=True,
@@ -154,21 +167,92 @@ CAN_BE_QUICK = (
     "spooler",
 )  # fmt: skip
 MENU_QUICK = 4
+PINNED = "service:"
+WORD_MOST = 9
+
+
+@dataclass(frozen=True)
+class Pin:
+    name: str
+    display: str
+    word: str
+
+    @property
+    def id(self) -> str:
+        return PINNED + self.name.casefold()
+
+
+_pins: tuple[Pin, ...] = ()
+
+
+def set_pins(pins: Sequence[Pin]) -> None:
+    global _pins  # noqa: PLW0603 - one admin's pins, as their quick commands are
+    _pins = tuple(pins)
+
+
+def pins() -> tuple[Pin, ...]:
+    return _pins
+
+
+def pin_of(command_id: str) -> Pin | None:
+    return next((pin for pin in _pins if pin.id == command_id), None)
+
+
+def pins_from(kept: object) -> tuple[Pin, ...]:
+    found: dict[str, Pin] = {}
+    for entry in kept if isinstance(kept, list) else ():
+        if not isinstance(entry, dict):
+            continue
+        name, display, word = (entry.get(key) for key in ("name", "display", "word"))
+        if all(isinstance(text, str) and text.strip() for text in (name, display, word)):
+            pin = Pin(str(name).strip(), str(display).strip(), str(word).strip()[:WORD_MOST])
+            found.setdefault(pin.id, pin)
+    return tuple(found.values())
+
+
+def pins_data(pins: Sequence[Pin]) -> list[dict[str, str]]:
+    return [{"name": pin.name, "display": pin.display, "word": pin.word} for pin in pins]
+
+
+def can_be_quick(command_id: str) -> bool:
+    return command_id in CAN_BE_QUICK or pin_of(command_id) is not None
 
 
 def quick_from(kept: object) -> tuple[str, ...]:
     """None ever chosen: the starting four; an empty choice stays empty."""
     if not isinstance(kept, list):
         return QUICK
-    return tuple(command_id for command_id in CAN_BE_QUICK if command_id in kept)
+    picked: list[str] = []
+    for command_id in CAN_BE_QUICK:
+        if command_id in kept:
+            picked.append(command_id)
+        if command_id == "services":
+            picked.extend(pin.id for pin in _pins if pin.id in kept)
+    return tuple(picked)
+
+
+def pin_command(pin: Pin) -> HostCommand:
+    return HostCommand(
+        pin.id, Group.ADMIN, N_("Restart {service}…"), N_("Restarts the {service} service."),
+        "service-restart", Need.ASK_WINDOWS, risky=True, service=pin.display,
+    )  # fmt: skip
 
 
 def command(command_id: str) -> HostCommand:
-    return _BY_ID[command_id]
+    found = _BY_ID.get(command_id)
+    if found is not None:
+        return found
+    pin = pin_of(command_id)
+    if pin is None:
+        raise KeyError(command_id)
+    return pin_command(pin)
 
 
 def in_group(group: Group) -> list[HostCommand]:
-    return [c for c in COMMANDS if c.group is group and not c.per_person]
+    found = [c for c in COMMANDS if c.group is group and not c.per_person]
+    if group is Group.ADMIN:
+        found.extend(pin_command(pin) for pin in _pins)
+    return found
 
 
 _BY_ID = {c.id: c for c in COMMANDS}

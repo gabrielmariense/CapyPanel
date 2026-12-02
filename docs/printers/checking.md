@@ -31,10 +31,14 @@ Nothing is read until you ask, unless you turn on
       whose Source is **Doc360 MPS** gets its count from the portal instead (see
       [below](#get-page-counts-from-doc360-mps)); CapyPanel never falls back to its own SNMP
       counter, because that isn't the source you picked.
-    - Where the brand, model or serial number differ from your list, or your list has nothing,
-      Details adds the printer's own answer under the value, as "The printer says **RICOH IM
-      C3000** · Use this". **Use this** copies it into the list. Only you can do that: CapyPanel
-      never writes to a list on its own, and the link isn't offered on a read-only list.
+    - At the end of a Refresh, a printer's empty brand, model or serial number in the list takes
+      what the printer gives, and every later Refresh keeps it up to date, so a printer swapped at
+      the same address shows the new one, and its Doc360 counts follow the new serial.
+    - A value someone typed or imported is never changed. Where it differs from the printer's,
+      Details adds the printer's own answer under it, as "The printer says **RICOH IM C3000** ·
+      Use this". **Use this** copies it into the list, and from then on that field follows the
+      printer too; editing the field by hand stops that. On a read-only list nothing is written,
+      and the link isn't offered.
     - A printer with no address is asked by its name.
     - After a Refresh the status bar adds how many printers answered, as in "9 online". A printer
       that refused or answered something unreadable counts, since it's on.

@@ -54,6 +54,7 @@ RECENT_PATHS = 10
 DELAYS = (0, 60, 5 * 60, 15 * 60)
 DEFAULT_DELAY = 0
 WIDE = 460
+SEARCH = 240
 
 
 def where_text(session: Session) -> str:
@@ -63,6 +64,8 @@ def where_text(session: Session) -> str:
     if session.client:
         parts[0] = _("{kind} from {computer}").format(kind=parts[0], computer=session.client)
     parts.append(states.get(session.state, session.state))
+    if session.locked:
+        parts.append(_("locked"))
     if session.logon_time is not None:
         parts.append(_("since {when}").format(when=check_texts.clock_text(session.logon_time)))
     return ", ".join(p for p in parts if p)
@@ -189,12 +192,25 @@ def ask_clear_queue(parent: QWidget | None, host: str, printer: HostPrinter) -> 
 
 
 class OpenPathDialog(QDialog):
-    def __init__(self, parent: QWidget | None, host: str, recent: Sequence[str]) -> None:
+    def __init__(
+        self, parent: QWidget | None, host: str, recent: Sequence[str], *, several: int = 0,
+        more: bool = False,
+    ) -> None:  # fmt: skip
         super().__init__(parent)
-        self._host = host
-        self.setWindowTitle(_("Open a folder on {host}").format(host=host))
-        intro = QLabel(_("Opens a folder on {host} in File Explorer, over file sharing.").format(
-            host=host))  # fmt: skip
+        self._host, self._several = host, several
+        if several:
+            self.setWindowTitle(_("Open a folder on {n} hosts").format(n=several))
+            intro = QLabel(
+                _("Opens the same folder on the first {n} hosts in File Explorer, one window "
+                  "per PC, over file sharing.").format(n=several) if more
+                else _("Opens the same folder on each host in File Explorer, one window per PC, "
+                       "over file sharing.")
+            )  # fmt: skip
+            intro.setWordWrap(True)
+        else:
+            self.setWindowTitle(_("Open a folder on {host}").format(host=host))
+            intro = QLabel(_("Opens a folder on {host} in File Explorer, over file sharing.")
+                           .format(host=host))  # fmt: skip
         self.path = QComboBox()
         self.path.setEditable(True)
         self.path.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
@@ -206,13 +222,18 @@ class OpenPathDialog(QDialog):
         line.setPlaceholderText(_("D:\\Logs"))
         self.path.setMinimumWidth(340)
         form = QFormLayout()
-        form.addRow(_("&Folder on {host}:").format(host=host), self.path)
+        label = _("&Folder on each host:") if several else _("&Folder on {host}:").format(host=host)
+        form.addRow(label, self.path)
         self.opens = QLabel()
         self.opens.setWordWrap(True)
         self.opens.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        note = hint(_("Paste a path as File Explorer copies it, quotes and all, or a full "
-                      "\\\\{host}\\D$\\… path. The list keeps the last {n} folders you "
-                      "opened.").format(host=host, n=RECENT_PATHS))  # fmt: skip
+        if several:
+            note = hint(_("Paste a path as File Explorer copies it, quotes and all. The list keeps "
+                          "the last {n} folders you opened.").format(n=RECENT_PATHS))  # fmt: skip
+        else:
+            note = hint(_("Paste a path as File Explorer copies it, quotes and all, or a full "
+                          "\\\\{host}\\D$\\… path. The list keeps the last {n} folders you "
+                          "opened.").format(host=host, n=RECENT_PATHS))  # fmt: skip
         self.open_button = QPushButton(_("&Open"))
         self.open_button.setDefault(True)
         cancel = QPushButton(_("Cancel"))
@@ -242,7 +263,15 @@ class OpenPathDialog(QDialog):
             shown = places.typed_path(self._host, self.typed())
         except ValueError:
             shown = ""
-        self.opens.setText(_("Opens {path}").format(path=shown) if shown else "")
+        if self._several and self.typed().strip('"').replace("/", "\\").startswith("\\\\"):
+            self.opens.setText(_("A \\\\name\\… path opens one PC. Use a path like D:\\Logs to "
+                                 "open it on each."))  # fmt: skip
+            self.open_button.setEnabled(False)
+            return
+        if self._several:
+            self.opens.setText("")
+        else:
+            self.opens.setText(_("Opens {path}").format(path=shown) if shown else "")
         self.open_button.setEnabled(bool(shown))
 
 
@@ -322,7 +351,7 @@ class PowerDialog(Question):
         )
         self.when = QComboBox()
         for delay in DELAYS:
-            self.when.addItem(_delay_text(delay), delay)
+            self.when.addItem(delay_text(delay), delay)
         self.when.setCurrentIndex(DELAYS.index(DEFAULT_DELAY))
         self.box = QPlainTextEdit()
         self.box.setTabChangesFocus(True)
@@ -410,7 +439,7 @@ class PowerDialog(Question):
             self.action.setText(_("&Restart") if self._restart else _("&Shut down"))
 
 
-def _delay_text(delay: int) -> str:
+def delay_text(delay: int) -> str:
     if not delay:
         return _("Now")
     minutes = delay // 60
@@ -592,6 +621,7 @@ class ProgramsDialog(ReadList):
         self.search = QLineEdit()
         self.search.setPlaceholderText(_("Search programs"))
         self.search.setClearButtonEnabled(True)
+        self.search.setMinimumWidth(SEARCH)
         self.search.setMaximumWidth(280)
         self.search.textChanged.connect(self._filter)
         self.copy_button = QPushButton(_("&Copy list"))

@@ -55,6 +55,7 @@ def test_the_website_opens_in_the_app_s_language(qapp: QApplication) -> None:
     try:
         assert about.docs_url().endswith("/CapyPanel/pt-BR/")
         assert about.source_url().endswith("/README.pt-BR.md")
+        assert about.security_url().endswith("/CapyPanel/pt-BR/security/")
     finally:
         language.apply(i18n.DEFAULT_LANGUAGE)
 
@@ -70,6 +71,8 @@ def test_about_names_the_creator_the_version_and_the_license(qapp: QApplication)
     notice = next(t for t in texts if "with no warranty" in t)
     assert "GPL-3.0" in notice and 'href="#licenses"' in notice
     assert any(t.endswith("portable mode") for t in texts)
+    security = "https://gabrielmariense.github.io/CapyPanel/security/"
+    assert "Security:" in texts and any(f'href="{security}"' in t for t in texts)
     assert not any(b.isDefault() or b.autoDefault() for b in page.findChildren(QPushButton))
 
 
@@ -137,3 +140,14 @@ def test_help_about_opens_settings_on_the_about_page(
     )
     window.commands.about.trigger()
     assert shown == ["about"]
+
+
+def test_a_test_build_says_so_in_about_and_in_a_problem_report(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert AboutPage(Path("."), portable=False).test_build.isHidden()
+    assert "test build" not in unquote(about.report_url(False))
+    monkeypatch.setattr(about, "TEST_BUILD", True)
+    page = AboutPage(Path("."), portable=False)
+    assert not page.test_build.isHidden() and page.test_build.text() == "test build"
+    assert f"{BUILD} · test build" in unquote(about.report_url(False))

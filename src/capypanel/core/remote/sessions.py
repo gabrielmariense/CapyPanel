@@ -19,6 +19,7 @@ class Session:
     logon_time: datetime | None
     client: str = ""
     session_id: int = -1
+    locked: bool | None = None
 
 
 def read_sessions(host: str | None, account: Account | None = None) -> list[Session]:
@@ -152,15 +153,17 @@ def _enumerate(host: str | None) -> list[Session]:
                 seen.append(f"{info.SessionId}:{station or '-'}:{state}:{'user' if user else '-'}")
                 if not user:
                     continue
+                logon_time, locked = _ex_info(server, info.SessionId)
                 found.append(
                     Session(
                         user=user,
                         domain=_text(server, info.SessionId, _DOMAIN_NAME),
                         kind=session_kind(station or ""),
                         state=state,
-                        logon_time=_logon_time(server, info.SessionId),
+                        logon_time=logon_time,
                         client=_text(server, info.SessionId, _CLIENT_NAME),
                         session_id=info.SessionId,
+                        locked=locked if state == "active" else None,
                     )
                 )
             log.info("Sessions on %s: %s", host or "this PC", " ".join(seen))
@@ -208,12 +211,19 @@ def _text(server: int | None, session: int, kind: int) -> str:
         _wts.WTSFreeMemory(buffer)
 
 
-def _logon_time(server: int | None, session: int) -> datetime | None:
+def _ex_info(server: int | None, session: int) -> tuple[datetime | None, bool | None]:
     buffer = _query(server, session, _INFO_EX)
     if buffer is None:
-        return None
+        return None, None
     try:
         info = ctypes.cast(buffer, ctypes.POINTER(_InfoEx)).contents
-        return filetime(info.Data.LogonTime) if info.Level == 1 else None
+        if info.Level != 1:
+            return None, None
+        return filetime(info.Data.LogonTime), lock_state(info.Data.SessionFlags)
     finally:
         _wts.WTSFreeMemory(buffer)
+
+
+def lock_state(flags: int) -> bool | None:
+    # WTS_SESSIONSTATE_LOCK is 0 and UNLOCK 1; Windows 7 and Server 2008 R2 swap the two.
+    return {0: True, 1: False}.get(flags)

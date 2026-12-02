@@ -38,6 +38,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from capypanel.core.hosts import card
 from capypanel.core.hosts.bulk import host_fields, list_separator, write_csv
 from capypanel.core.hosts.model import Host, HostList
 from capypanel.core.i18n import N_, _, ngettext
@@ -55,6 +56,7 @@ from capypanel.ui.tables import fit_menu
 TITLES = {
     "name": N_("Name"),
     "address": N_("Address"),
+    card.KEY: N_("MAC address"),
     "group": N_("Group"),
     ssh_bulk.PORT: N_("SSH port"),
     ssh_bulk.LOGIN: N_("SSH login"),
@@ -64,13 +66,15 @@ TITLES = {
     "users": N_("Logged-on users"),
 }
 SECTIONS = (
-    (N_("Host"), ("name", "address", "group", ssh_bulk.PORT, ssh_bulk.LOGIN)),
+    (N_("Host"), ("name", "address", card.KEY, "group", ssh_bulk.PORT, ssh_bulk.LOGIN)),
     (N_("Tags and notes"), ("tags", "notes")),
     (N_("Last check"), ("status", "users")),
 )
 CHECKED = ("status", "users")
 SAYS_NOT_CHECKED = frozenset({"status"})
-FOR_IMPORT = ("name", "address", "group", ssh_bulk.PORT, ssh_bulk.LOGIN, "tags", "notes")
+FOR_IMPORT = (
+    "name", "address", card.KEY, "group", ssh_bulk.PORT, ssh_bulk.LOGIN, "tags", "notes",
+)  # fmt: skip
 PRESETS_KEY, LAST_KEY, FOLDER_KEY = "export_presets", "export_columns", "export_folder"
 DEPTH = Qt.ItemDataRole.UserRole + 1
 WIDEST = 240
@@ -111,6 +115,7 @@ class ExportDialog(QDialog):
         stop: Callable[[], None],
         progress: Callable[[], tuple[int, int] | None],
         checked_at: Callable[[str], Sequence[datetime | None]] | None = None,
+        mac_of: Callable[[str], str] | None = None,
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle(_("Report"))
@@ -122,6 +127,7 @@ class ExportDialog(QDialog):
             results, refresh, stop, progress
         )  # fmt: skip
         self._checked_at = checked_at
+        self._mac_of = mac_of
         self.outcome = ""
 
         self.source = QComboBox()
@@ -312,7 +318,12 @@ class ExportDialog(QDialog):
     NOTE_UNDER = "users"
 
     def fields(self, host: Host, between_tags: str) -> dict[str, str]:
-        return {**host_fields(self._hosts, host, between_tags), **ssh_bulk.fields(info_of(host))}
+        mac = self._mac_of(host.id) if self._mac_of is not None else card.mac_of(host)
+        return {
+            **host_fields(self._hosts, host, between_tags),
+            **ssh_bulk.fields(info_of(host)),
+            card.KEY: mac,
+        }
 
     def checks_note(self) -> str:
         return _("People's names: keep the file private.")

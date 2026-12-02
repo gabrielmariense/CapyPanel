@@ -28,6 +28,7 @@ from capypanel.core.remote.access import Reason, RemoteError
 from capypanel.core.remote.host_printers import HostPrinter
 from capypanel.core.remote.inventory import DiskSpace, PcFacts, Program
 from capypanel.core.remote.sessions import Session
+from capypanel.ui import checks as check_texts
 from capypanel.ui.hosts_tool import command_windows, runner
 from capypanel.ui.hosts_tool.command_windows import (
     MessageDialog,
@@ -148,8 +149,10 @@ def test_the_host_menu_has_a_submenu_per_group_greyed_for_several_hosts(
         "Refresh host", "Status", "Logged-on users", "PC facts", "—", "Installed programs",
     ]  # fmt: skip
     assert names("Folders") == ["C$ share", "User's folder", "Startup folder", "Open a path…"]
-    assert names("Admin tools") == ["Computer Management", "Event Viewer", "Services"]
-    assert names("Power") == ["Restart…", "Shut down…", "—", "Cancel the pending restart"]
+    assert names("Admin tools") == [
+        "Computer Management", "Event Viewer", "Services", "Restart a service…",
+    ]  # fmt: skip
+    assert names("Power") == ["Wake", "Restart…", "Shut down…", "—", "Cancel the pending restart"]
     window.hosts.table.select_ids([window.hosts.table.selected_ids()[0], *_ids(window, "PC-2")])
     menu = QMenu()
     window.hosts._add_command_menus(menu)
@@ -246,6 +249,25 @@ def test_a_spooler_that_hasnt_stopped_says_it_wasnt_started_again(
         "again. Try again in a minute."
     )
     assert strip.help_place() == "command-spooler-still-stopping"
+    assert not strip.retry_button.isVisibleTo(window.hosts)
+
+
+def test_a_spooler_that_stopped_and_won_t_start_says_it_stayed_stopped(
+    window: CapyWindow, calls: list[Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def wont_start(_host: str, _name: str, _account: Any = None) -> None:
+        raise services.NotStartedAgain((), RemoteError(Reason.NOT_ADMIN, 5))
+
+    monkeypatch.setattr(services, "restart_service", wont_start)
+    target = _select(window, "PC-1")
+    window.hosts.runner.restart_spooler(target, window.hosts.show_outcome)
+    _settle(window)
+    strip = window.hosts.result_strip
+    assert strip.property("failed") is True
+    assert strip.text().startswith(
+        "The Print Spooler stopped on PC-1 and didn't start again: access denied."
+    )
+    assert strip.help_place() == "command-spooler-stayed-stopped"
     assert not strip.retry_button.isVisibleTo(window.hosts)
 
 
@@ -402,8 +424,9 @@ def test_pc_facts_read_quick_ones_first_then_the_rest(
     window: CapyWindow, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     gb = 1024**3
+    restarted = datetime.now(UTC)
     monkeypatch.setattr(inventory, "disk_space", lambda *_a: DiskSpace(int(21.3 * gb), 222 * gb))
-    monkeypatch.setattr(inventory, "last_restart", lambda *_a: datetime.now(UTC))
+    monkeypatch.setattr(inventory, "last_restart", lambda *_a: restarted)
     monkeypatch.setattr(
         inventory,
         "pc_facts",
@@ -426,7 +449,7 @@ def test_pc_facts_read_quick_ones_first_then_the_rest(
     assert details.shown_value("windows") == "Windows 11 Pro 25H2 · 26200.9168"
     assert details.shown_value("model") == "SAMPLE Desk 3000"
     assert details.shown_value("memory") == "16 GB"
-    assert details.shown_value("restarted").startswith("Today ")
+    assert details.shown_value("restarted") == check_texts.clock_text(restarted)
 
 
 def test_pc_facts_say_which_part_needs_an_admin(
@@ -641,7 +664,7 @@ def test_a_group_s_menu_has_one_refresh(window: CapyWindow) -> None:
     menu = QMenu()
     window.hosts.fill_group_menu(menu, doc.hosts.groups[0])
     texts = [label(a) for a in menu.actions() if a.text()]
-    assert texts[-1] == "Re&fresh group" and sum("fresh" in t for t in texts) == 1
+    assert texts[-2] == "Re&fresh group" and sum("fresh" in t for t in texts) == 1
 
 
 def _rows(table: Any) -> list[Any]:
