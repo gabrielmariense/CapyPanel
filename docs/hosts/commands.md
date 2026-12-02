@@ -300,8 +300,9 @@ PC last. Every PC that can be ticked is, to begin with.
       can't be stopped.": for **Shut down** always, **Restart** with **Now**, and **Log off**,
       which counts people. Log off ticks people, not PCs.
     - **Send a message** has a **Message** box, and **Send to 12 hosts** stays greyed until
-      something is typed. "Only the people at their screen right now get it. It isn't kept for
-      anyone who comes back later." Each row says "Sent to bruno" or "No one at their screen".
+      something is typed. "Everyone logged on and connected gets it, even with the screen
+      locked: it stays there until they close it. Anyone disconnected doesn't get it, not even
+      when they come back." Each row says "Sent to bruno" or "No one at their screen".
     - **Shut down** adds a **Wake later** column, **Yes**, **No: another subnet** or **No: MAC not
       read**, and with **Now** a line such as "12 hosts turn off now. 9 of them can be woken
       later." (see [Wake a PC](#commands-wake-a-pc)).

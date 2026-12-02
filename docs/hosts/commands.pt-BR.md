@@ -330,9 +330,9 @@ seu próprio PC por último. De início, todo PC que pode ser marcado está marc
       **Reiniciar** com **Agora**, e no **Fazer logoff**, que conta pessoas. O Fazer logoff marca
       pessoas, não PCs.
     - O **Enviar uma mensagem** tem uma caixa **Mensagem**, e o **Enviar para 12 hosts** fica
-      esmaecido até algo ser digitado. "Só quem está na frente da tela agora recebe. A mensagem não
-      fica guardada para quem voltar depois." Cada linha diz "Enviada para bruno" ou "Ninguém na
-      frente da tela".
+      esmaecido até algo ser digitado. "Quem está logado e conectado recebe, mesmo com a tela
+      bloqueada: a mensagem fica lá até a pessoa fechar. Quem está desconectado não recebe, nem
+      quando voltar." Cada linha diz "Enviada para bruno" ou "Ninguém na frente da tela".
     - O **Desligar** acrescenta uma coluna **Despertar depois**, com **Sim**, **Não: outra
       sub-rede** ou **Não: MAC não lido**, e com **Agora** uma linha como "12 hosts desligam agora.
       9 deles podem ser despertados depois." (veja [Despertar um PC](#commands-wake-a-pc)).
