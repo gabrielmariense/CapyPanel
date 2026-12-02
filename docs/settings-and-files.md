@@ -204,8 +204,8 @@ SSH uses Hosts' lists, so they're set on **Hosts > General**.
 
 | Card | What it holds |
 |---|---|
-| **CapyPanel** | The version (click it to copy it with its commit), the copyright and license, links to the documentation, the source code and the [security page](security.md), a **Build** line, and **Report a problem** beside **Open log folder** |
-| **Credits** | Who made CapyPanel, its mascot, and the icons it uses |
+| **CapyPanel** | The version (click it to copy it with its commit), the copyright and license, links to the documentation, the source code and the [security page](security.md), a **Build** line, and the buttons **Check for updates**, **Report a problem** and **Open log folder** |
+| **Credits** | Who made CapyPanel and the icons it uses |
 | **Licenses** | Every library CapyPanel ships, with its license; **Read license** opens the shipped text |
 | **Folders** | Where CapyPanel keeps everything, with an **Open folder** button |
 
