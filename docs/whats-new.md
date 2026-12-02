@@ -30,7 +30,8 @@ The changes in each release that you'll notice. The
   once](hosts/checking.md#hosts-checking-see-several-hosts-at-once).
 - **Wake**, under **Power**, turns on a PC that's off, for one host or many. CapyPanel learns each
   PC's MAC address when it reads its facts, and a list you import can bring them in a **MAC
-  address** column. See [Wake a PC](hosts/commands.md#commands-wake-a-pc).
+  address** column. The Report can export them too. See [Wake a
+  PC](hosts/commands.md#commands-wake-a-pc).
 - **Restart a service…**, in **Admin tools**, lists a PC's services to restart or start one, and
   **Pin…** makes one a quick command. See [Restart a
   service](hosts/commands.md#commands-restart-a-service).
@@ -49,6 +50,9 @@ The changes in each release that you'll notice. The
   the printer gives, and keeps them up to date, so a printer swapped at the same address shows the
   new one. A value you typed or imported is never changed. See [Check your
   printers](printers/checking.md#printers-checking-check-your-printers).
+- The new [Security](security.md) page is for a security team deciding whether to let CapyPanel
+  in: the ports it uses, the Windows functions it calls on other PCs, the files it writes, how
+  updates arrive, and what it never does, each "never" with the test or code that holds it.
 - A greyed button now looks faded, so it's easy to tell from the ones you can click.
 - **Restart Print Spooler** says so when the spooler stopped and Windows didn't start it again, so
   you know the PC can't print. Before, it said only that the restart failed.

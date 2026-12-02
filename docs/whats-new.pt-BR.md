@@ -32,7 +32,7 @@ As mudanças de cada versão que você vai notar. As
   vez](hosts/checking.pt-BR.md#hosts-checking-see-several-hosts-at-once).
 - O **Despertar**, em **Energia**, liga um PC desligado, para um host ou muitos. O CapyPanel
   descobre o endereço MAC de cada PC quando lê os dados dele, e uma lista que você importa pode
-  trazê-los numa coluna **Endereço MAC**. Veja [Despertar um
+  trazê-los numa coluna **Endereço MAC**. O Relatório também pode exportá-los. Veja [Despertar um
   PC](hosts/commands.pt-BR.md#commands-wake-a-pc).
 - O **Reiniciar um serviço…**, em **Ferramentas administrativas**, lista os serviços de um PC para
   reiniciar ou iniciar um, e o **Fixar…** transforma um deles em comando rápido. Veja [Reiniciar um
@@ -52,6 +52,10 @@ As mudanças de cada versão que você vai notar. As
   lista com o que a impressora informa, e os mantém em dia, então uma impressora trocada no mesmo
   endereço mostra a nova. Um valor que você digitou ou importou nunca muda. Veja [Verificar as suas
   impressoras](printers/checking.pt-BR.md#printers-checking-check-your-printers).
+- A nova página [Segurança](security.pt-BR.md) é para a equipe de segurança que decide se o
+  CapyPanel pode entrar: as portas que ele usa, as funções do Windows que ele chama em outros PCs,
+  os arquivos que ele grava, como chegam as atualizações e o que ele nunca faz, cada "nunca" com o
+  teste ou o código que o garante.
 - Um botão esmaecido agora parece apagado, então é fácil diferenciá-lo dos que você pode clicar.
 - O **Reiniciar o Spooler de Impressão** avisa quando o spooler parou e o Windows não o iniciou de
   novo, para você saber que o PC não imprime. Antes, só dizia que a reinicialização falhou.
