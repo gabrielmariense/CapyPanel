@@ -90,7 +90,7 @@ ORDER = (
     "hosts.manage_groups", "hosts.import_hosts", "hosts.export_hosts",
     "hosts.copy_address", "hosts.edit", "hosts.remove",
     "hosts.show_groups", "hosts.show_tags", "hosts.show_details", "hosts.customize_details",
-    "hosts.show_domains", "hosts.new_list", "hosts.open_list",
+    "hosts.show_domains", "hosts.show_history", "hosts.new_list", "hosts.open_list",
     "command.all-checks", "command.status", "command.users", "command.facts", "command.programs",
     "command.c-share", "command.user-folder", "command.startup", "command.path",
     "command.computer-management", "command.event-viewer", "command.services",

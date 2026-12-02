@@ -815,6 +815,17 @@ msgstr "Depois de atualizar, o ponto mostra como está cada impressora: verde fu
 msgid "All"
 msgstr "Todas"
 
+msgctxt "what"
+msgid "All"
+msgstr "Tudo"
+
+msgctxt "when"
+msgid "All"
+msgstr "Tudo"
+
+msgid "All PCs"
+msgstr "Todos os PCs"
+
 msgid "All details"
 msgstr "Todos os detalhes"
 
@@ -982,6 +993,9 @@ msgstr "Espaço reservado malformado em “{arg}”."
 msgid "Build:"
 msgstr "Build:"
 
+msgid "By"
+msgstr "Por"
+
 msgid "By the last sign-in or sign-out Windows wrote down; a row that has none goes by its folder's date"
 msgstr "Pela última entrada ou saída que o Windows anotou; uma linha que não tem nenhuma vale pela data da pasta"
 
@@ -1043,6 +1057,10 @@ msgid_plural "Cancel the pending &restart on {n} hosts"
 msgstr[0] "Cancelar a &reinicialização pendente em {n} host"
 msgstr[1] "Cancelar a &reinicialização pendente em {n} hosts"
 
+msgid "Cancel the pending restart"
+msgstr "Cancelar a reinicialização pendente"
+
+msgctxt "history kind"
 msgid "Cancel the pending restart"
 msgstr "Cancelar a reinicialização pendente"
 
@@ -1696,6 +1714,9 @@ msgstr "DOMÍNIO\\usuário"
 msgid "DOMAIN\\user, or empty for your Windows account"
 msgstr "DOMÍNIO\\usuário, ou vazio para a sua conta do Windows"
 
+msgid "Day"
+msgstr "Dia"
+
 msgid "Default"
 msgstr "Padrão"
 
@@ -1796,6 +1817,10 @@ msgstr "Serviços desativados não podem ser iniciados aqui: o CapyPanel não mu
 msgid "Disconnect"
 msgstr "Desconectar"
 
+msgctxt "history kind"
+msgid "Disconnect"
+msgstr "Desconectar"
+
 #, python-brace-format
 msgid "Disconnect {user} on {host}?"
 msgstr "Desconectar {user} em {host}?"
@@ -1861,6 +1886,10 @@ msgstr "Não perguntar de novo (altere em Configurações › CapyPanel › Gera
 
 msgid "Done"
 msgstr "Concluir"
+
+msgctxt "history"
+msgid "Done"
+msgstr "Concluído"
 
 msgid "Door open"
 msgstr "Porta aberta"
@@ -2219,6 +2248,9 @@ msgstr "Os grupos e as tags são os da lista aberta."
 msgid "Groups inside other groups are sorted too. The order they're in now isn't kept."
 msgstr "Os grupos dentro de outros grupos também são classificados. A ordem atual não é mantida."
 
+msgid "H&istory…"
+msgstr "His&tórico…"
+
 msgid "HOSTS SHOWN"
 msgstr "HOSTS EXIBIDOS"
 
@@ -2239,6 +2271,10 @@ msgstr "Ocultar os do Windows, Só sobras e Sem uso há deixam na lista só os p
 
 msgid "History"
 msgstr "Histórico"
+
+#, python-brace-format
+msgid "History of {list}"
+msgstr "Histórico de {list}"
 
 msgid "Hom&e"
 msgstr "I&nício"
@@ -2479,6 +2515,12 @@ msgstr "Atalhos de teclado"
 msgid "Kind"
 msgstr "Tipo"
 
+msgid "Last 30 days"
+msgstr "Últimos 30 dias"
+
+msgid "Last 7 days"
+msgstr "Últimos 7 dias"
+
 msgid "Last check"
 msgstr "Última verificação"
 
@@ -2525,6 +2567,10 @@ msgstr "Listas salvas numa pasta de listas aparecem aqui sozinhas; Remover pergu
 msgid "Log in as"
 msgstr "Entrar como"
 
+msgid "Log off"
+msgstr "Fazer logoff"
+
+msgctxt "history kind"
 msgid "Log off"
 msgstr "Fazer logoff"
 
@@ -2805,6 +2851,9 @@ msgstr "Nenhum host deste grupo tem todas as tags escolhidas."
 msgid "No hosts to refresh"
 msgstr "Nenhum host para atualizar"
 
+msgid "No line matches"
+msgstr "Nenhuma linha corresponde"
+
 msgid "No list open"
 msgstr "Nenhuma lista aberta"
 
@@ -2993,6 +3042,9 @@ msgstr "Nada muda até você clicar em Adicionar."
 
 msgid "Nothing changes until you click Save."
 msgstr "Nada muda até você clicar em Salvar."
+
+msgid "Nothing done on this list yet"
+msgstr "Nada feito nesta lista ainda"
 
 msgid "Nothing is deleted yet"
 msgstr "Nada é excluído por enquanto"
@@ -3333,6 +3385,9 @@ msgstr "Fora de Users"
 msgid "P&ort:"
 msgstr "P&orta:"
 
+msgid "PC"
+msgstr "PC"
+
 msgid "PC facts"
 msgstr "Dados do PC"
 
@@ -3584,6 +3639,10 @@ msgstr "Perfil {user} em {host}"
 
 msgid "Profiles"
 msgstr "Perfis"
+
+msgctxt "history kind"
+msgid "Profiles deleted"
+msgstr "Perfis excluídos"
 
 msgid "Profiles found by the last scan"
 msgstr "Perfis encontrados no último escaneamento"
@@ -3930,9 +3989,17 @@ msgstr[1] "Relatório salvo: {n} impressoras de {source}."
 msgid "Reset to &default"
 msgstr "Restaurar &padrão"
 
+msgctxt "history kind"
+msgid "Restart"
+msgstr "Reiniciar"
+
 msgid "Restart Print &Spooler…"
 msgstr "Reiniciar o &Spooler de Impressão…"
 
+msgid "Restart Print Spooler"
+msgstr "Reiniciar o Spooler de Impressão"
+
+msgctxt "history kind"
 msgid "Restart Print Spooler"
 msgstr "Reiniciar o Spooler de Impressão"
 
@@ -4240,6 +4307,9 @@ msgstr "Pesquisar serviços"
 msgid "Search settings"
 msgstr "Pesquisar configurações"
 
+msgid "Search the history"
+msgstr "Pesquisar no histórico"
+
 #, python-brace-format
 msgid "Search {fields}"
 msgstr "Pesquisar {fields}"
@@ -4271,6 +4341,10 @@ msgstr "Hosts selecionados"
 msgid "Selected printers"
 msgstr "Impressoras selecionadas"
 
+msgid "Send a message"
+msgstr "Enviar uma mensagem"
+
+msgctxt "history kind"
 msgid "Send a message"
 msgstr "Enviar uma mensagem"
 
@@ -4367,6 +4441,10 @@ msgstr "Mostrar &primeiro"
 msgid "Show all"
 msgstr "Mostrar todas"
 
+msgctxt "history"
+msgid "Show all"
+msgstr "Mostrar todas"
+
 msgid "Show every printer again"
 msgstr "Mostrar todas as impressoras de novo"
 
@@ -4392,6 +4470,10 @@ msgstr "Mostra"
 msgctxt "history"
 msgid "Shut down"
 msgstr "Desligado"
+
+msgctxt "history kind"
+msgid "Shut down"
+msgstr "Desligar"
 
 msgid "Shut down hosts"
 msgstr "Desligar hosts"
@@ -4449,6 +4531,10 @@ msgstr "Tamanho"
 msgid "Skip"
 msgstr "Pular"
 
+msgid "Skipped"
+msgstr "Ignorado"
+
+msgctxt "history"
 msgid "Skipped"
 msgstr "Ignorado"
 
@@ -4867,9 +4953,6 @@ msgstr "Os grupos já estão de A a Z."
 msgid "The groups changed meanwhile; try again."
 msgstr "Os grupos mudaram enquanto isso; tente de novo."
 
-msgid "The history has nothing yet."
-msgstr "O histórico ainda não tem nada."
-
 msgid "The history is kept on this PC only: CapyPanel can't write to the list's folder."
 msgstr "O histórico fica só neste PC: o CapyPanel não consegue gravar na pasta da lista."
 
@@ -5267,6 +5350,9 @@ msgstr "Marcados para excluir"
 msgid "Ticked: it's deleted once you click Delete and confirm"
 msgstr "Marcado: é excluído quando você clicar em Excluir e confirmar"
 
+msgid "Time"
+msgstr "Hora"
+
 #, python-brace-format
 msgid "To confirm, type <b>{word}</b>:"
 msgstr "Para confirmar, digite <b>{word}</b>:"
@@ -5276,6 +5362,14 @@ msgstr "Para manter uma conexão fora do CapyPanel, clique com o botão direito 
 
 msgid "To:"
 msgstr "Para:"
+
+msgctxt "day"
+msgid "Today"
+msgstr "Hoje"
+
+msgctxt "when"
+msgid "Today"
+msgstr "Hoje"
 
 msgid "Toner"
 msgstr "Toner"
@@ -5495,6 +5589,10 @@ msgstr "Aguardando…"
 msgid "Wake"
 msgstr "Despertar"
 
+msgctxt "history kind"
+msgid "Wake"
+msgstr "Despertar"
+
 msgid "Wake later"
 msgstr "Despertar depois"
 
@@ -5546,6 +5644,9 @@ msgstr "Página web"
 msgid "Welcome to CapyPanel"
 msgstr "Boas-vindas ao CapyPanel"
 
+msgid "What"
+msgstr "O quê"
+
 msgid "What Connect opens, and the login it uses. Refresh's logged-on users and the commands use the account under it."
 msgstr "O que o Conectar abre, e o login que ele usa. Os usuários logados do Atualizar e os comandos usam a conta abaixo."
 
@@ -5557,6 +5658,9 @@ msgstr "O que a janela mostra quando o CapyPanel inicia."
 
 msgid "What the window's ✕ does. In the tray, Refresh on its own and warnings keep working."
 msgstr "O que o ✕ da janela faz. Na bandeja, a atualização sozinha e os avisos continuam funcionando."
+
+msgid "When"
+msgstr "Quando"
 
 msgid "When &closing"
 msgstr "Ao &fechar"
@@ -5674,6 +5778,10 @@ msgstr "Amarelo"
 
 msgid "Yes"
 msgstr "Sim"
+
+msgctxt "day"
+msgid "Yesterday"
+msgstr "Ontem"
 
 msgid "You already have the newest version."
 msgstr "Você já tem a versão mais nova."
@@ -6530,6 +6638,12 @@ msgstr[0] "{n} guardado: {places}."
 msgstr[1] "{n} guardados: {places}."
 
 #, python-brace-format
+msgid "{n} line"
+msgid_plural "{n} lines"
+msgstr[0] "{n} linha"
+msgstr[1] "{n} linhas"
+
+#, python-brace-format
 msgid "{n} locked"
 msgid_plural "{n} locked"
 msgstr[0] "{n} bloqueada"
@@ -6872,6 +6986,10 @@ msgstr "{service} iniciado"
 #, python-brace-format
 msgid "{service} started on {host}."
 msgstr "{service} iniciado em {host}."
+
+#, python-brace-format
+msgid "{shown} of {total} lines"
+msgstr "{shown} de {total} linhas"
 
 #, python-brace-format
 msgid "{shown} of {total} programs"

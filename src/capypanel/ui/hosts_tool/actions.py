@@ -22,6 +22,7 @@ class HostsActions(ListActions):
     connection_profiles: QAction
     saved_credentials: QAction
     show_domains: QAction
+    show_history: QAction
 
 
 SHORTCUTS = {
@@ -31,6 +32,7 @@ SHORTCUTS = {
     "manual_connect": "Ctrl+M",
     "copy_address": "Ctrl+Shift+C",
     "refresh_shown": "F5",
+    "show_history": "Ctrl+H",
 }
 CHECKABLE = {*list_actions.CHECKABLE, "show_domains"}
 
@@ -54,3 +56,4 @@ def retranslate_actions(a: HostsActions) -> None:
     a.connection_profiles.setText(_("Connection &profiles…"))
     a.saved_credentials.setText(_("Sa&ved credentials…"))
     a.show_domains.setText(_("Show users' do&main"))
+    a.show_history.setText(_("H&istory…"))

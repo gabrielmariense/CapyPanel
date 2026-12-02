@@ -35,6 +35,7 @@ from capypanel.core.remote.user_profiles import (
     State,
     Why,
 )
+from capypanel.ui.hosts_tool.history_window import HistoryWindow
 from capypanel.ui.main_window import window as window_module
 from capypanel.ui.menus import label
 from capypanel.ui.profiles_tool import first_use, host_page, hosts_page, panels, rows, side, work
@@ -1523,19 +1524,15 @@ def test_how_a_delete_ended_reads_in_the_log_and_in_details() -> None:
     assert rows.counts_text([]) == ""
 
 
-def test_open_the_history_says_so_when_there_is_none_yet(
-    window: CapyWindow, monkeypatch: pytest.MonkeyPatch
+def test_open_the_history_opens_the_history_window_on_profiles_deleted(
+    window: CapyWindow,
 ) -> None:
     page = _open(window)
-    opened: list[Path] = []
-    monkeypatch.setattr(host_page.os, "startfile", opened.append, raising=False)
-    page.open_log()
-    assert opened == []
-    log_file = window.paths.user_profiles_log_file
-    log_file.parent.mkdir(parents=True, exist_ok=True)
-    log_file.write_text("a line\n", encoding="utf-8")
-    page.open_log()
-    assert opened == [log_file]
+    page.run_card.log_requested.emit()
+    shown = window.hosts._history_window
+    assert isinstance(shown, HistoryWindow) and shown.isVisible()
+    assert shown.what.currentData() == "delete-profile" and shown.pc.currentData() is None
+    shown.close()
 
 
 def test_at_a_narrow_width_the_tables_fit_their_box_and_the_last_column_stays(

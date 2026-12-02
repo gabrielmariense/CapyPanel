@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 21:15-0300\n"
+"POT-Creation-Date: 2026-12-01 21:29-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -827,6 +827,17 @@ msgstr ""
 msgid "All"
 msgstr ""
 
+msgctxt "what"
+msgid "All"
+msgstr ""
+
+msgctxt "when"
+msgid "All"
+msgstr ""
+
+msgid "All PCs"
+msgstr ""
+
 msgid "All details"
 msgstr ""
 
@@ -1013,6 +1024,9 @@ msgstr ""
 msgid "Build:"
 msgstr ""
 
+msgid "By"
+msgstr ""
+
 msgid ""
 "By the last sign-in or sign-out Windows wrote down; a row that has none "
 "goes by its folder's date"
@@ -1078,6 +1092,10 @@ msgid_plural "Cancel the pending &restart on {n} hosts"
 msgstr[0] ""
 msgstr[1] ""
 
+msgid "Cancel the pending restart"
+msgstr ""
+
+msgctxt "history kind"
 msgid "Cancel the pending restart"
 msgstr ""
 
@@ -1754,6 +1772,9 @@ msgstr ""
 msgid "DOMAIN\\user, or empty for your Windows account"
 msgstr ""
 
+msgid "Day"
+msgstr ""
+
 msgid "Default"
 msgstr ""
 
@@ -1858,6 +1879,10 @@ msgstr ""
 msgid "Disconnect"
 msgstr ""
 
+msgctxt "history kind"
+msgid "Disconnect"
+msgstr ""
+
 #, python-brace-format
 msgid "Disconnect {user} on {host}?"
 msgstr ""
@@ -1923,6 +1948,10 @@ msgstr ""
 msgid "Don't ask again (change it in Settings › CapyPanel › General)"
 msgstr ""
 
+msgid "Done"
+msgstr ""
+
+msgctxt "history"
 msgid "Done"
 msgstr ""
 
@@ -2324,6 +2353,9 @@ msgid ""
 " kept."
 msgstr ""
 
+msgid "H&istory…"
+msgstr ""
+
 msgid "HOSTS SHOWN"
 msgstr ""
 
@@ -2345,6 +2377,10 @@ msgid ""
 msgstr ""
 
 msgid "History"
+msgstr ""
+
+#, python-brace-format
+msgid "History of {list}"
 msgstr ""
 
 msgid "Hom&e"
@@ -2608,6 +2644,12 @@ msgstr ""
 msgid "Kind"
 msgstr ""
 
+msgid "Last 30 days"
+msgstr ""
+
+msgid "Last 7 days"
+msgstr ""
+
 msgid "Last check"
 msgstr ""
 
@@ -2663,6 +2705,10 @@ msgstr ""
 msgid "Log in as"
 msgstr ""
 
+msgid "Log off"
+msgstr ""
+
+msgctxt "history kind"
 msgid "Log off"
 msgstr ""
 
@@ -2949,6 +2995,9 @@ msgstr ""
 msgid "No hosts to refresh"
 msgstr ""
 
+msgid "No line matches"
+msgstr ""
+
 msgid "No list open"
 msgstr ""
 
@@ -3144,6 +3193,9 @@ msgid "Nothing changes until you click Add."
 msgstr ""
 
 msgid "Nothing changes until you click Save."
+msgstr ""
+
+msgid "Nothing done on this list yet"
 msgstr ""
 
 msgid "Nothing is deleted yet"
@@ -3523,6 +3575,9 @@ msgstr ""
 msgid "P&ort:"
 msgstr ""
 
+msgid "PC"
+msgstr ""
+
 msgid "PC facts"
 msgstr ""
 
@@ -3785,6 +3840,10 @@ msgid "Profile {user} on {host}"
 msgstr ""
 
 msgid "Profiles"
+msgstr ""
+
+msgctxt "history kind"
+msgid "Profiles deleted"
 msgstr ""
 
 msgid "Profiles found by the last scan"
@@ -4146,9 +4205,17 @@ msgstr[1] ""
 msgid "Reset to &default"
 msgstr ""
 
+msgctxt "history kind"
+msgid "Restart"
+msgstr ""
+
 msgid "Restart Print &Spooler…"
 msgstr ""
 
+msgid "Restart Print Spooler"
+msgstr ""
+
+msgctxt "history kind"
 msgid "Restart Print Spooler"
 msgstr ""
 
@@ -4460,6 +4527,9 @@ msgstr ""
 msgid "Search settings"
 msgstr ""
 
+msgid "Search the history"
+msgstr ""
+
 #, python-brace-format
 msgid "Search {fields}"
 msgstr ""
@@ -4491,6 +4561,10 @@ msgstr ""
 msgid "Selected printers"
 msgstr ""
 
+msgid "Send a message"
+msgstr ""
+
+msgctxt "history kind"
 msgid "Send a message"
 msgstr ""
 
@@ -4591,6 +4665,10 @@ msgstr ""
 msgid "Show all"
 msgstr ""
 
+msgctxt "history"
+msgid "Show all"
+msgstr ""
+
 msgid "Show every printer again"
 msgstr ""
 
@@ -4614,6 +4692,10 @@ msgid "Shows"
 msgstr ""
 
 msgctxt "history"
+msgid "Shut down"
+msgstr ""
+
+msgctxt "history kind"
 msgid "Shut down"
 msgstr ""
 
@@ -4673,6 +4755,10 @@ msgstr ""
 msgid "Skip"
 msgstr ""
 
+msgid "Skipped"
+msgstr ""
+
+msgctxt "history"
 msgid "Skipped"
 msgstr ""
 
@@ -5132,9 +5218,6 @@ msgstr ""
 msgid "The groups changed meanwhile; try again."
 msgstr ""
 
-msgid "The history has nothing yet."
-msgstr ""
-
 msgid ""
 "The history is kept on this PC only: CapyPanel can't write to the list's "
 "folder."
@@ -5587,6 +5670,9 @@ msgstr ""
 msgid "Ticked: it's deleted once you click Delete and confirm"
 msgstr ""
 
+msgid "Time"
+msgstr ""
+
 #, python-brace-format
 msgid "To confirm, type <b>{word}</b>:"
 msgstr ""
@@ -5597,6 +5683,14 @@ msgid ""
 msgstr ""
 
 msgid "To:"
+msgstr ""
+
+msgctxt "day"
+msgid "Today"
+msgstr ""
+
+msgctxt "when"
+msgid "Today"
 msgstr ""
 
 msgid "Toner"
@@ -5826,6 +5920,10 @@ msgstr ""
 msgid "Wake"
 msgstr ""
 
+msgctxt "history kind"
+msgid "Wake"
+msgstr ""
+
 msgid "Wake later"
 msgstr ""
 
@@ -5877,6 +5975,9 @@ msgstr ""
 msgid "Welcome to CapyPanel"
 msgstr ""
 
+msgid "What"
+msgstr ""
+
 msgid ""
 "What Connect opens, and the login it uses. Refresh's logged-on users and "
 "the commands use the account under it."
@@ -5891,6 +5992,9 @@ msgstr ""
 msgid ""
 "What the window's ✕ does. In the tray, Refresh on its own and warnings "
 "keep working."
+msgstr ""
+
+msgid "When"
 msgstr ""
 
 msgid "When &closing"
@@ -6035,6 +6139,10 @@ msgid "Yellow"
 msgstr ""
 
 msgid "Yes"
+msgstr ""
+
+msgctxt "day"
+msgid "Yesterday"
 msgstr ""
 
 msgid "You already have the newest version."
@@ -6927,6 +7035,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-brace-format
+msgid "{n} line"
+msgid_plural "{n} lines"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
 msgid "{n} locked"
 msgid_plural "{n} locked"
 msgstr[0] ""
@@ -7276,6 +7390,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "{service} started on {host}."
+msgstr ""
+
+#, python-brace-format
+msgid "{shown} of {total} lines"
 msgstr ""
 
 #, python-brace-format

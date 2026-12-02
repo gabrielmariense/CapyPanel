@@ -177,6 +177,7 @@ class HostsTool(ListWorkspace):
         host_commands.set_pins(host_commands.pins_from(self.prefs.get(PINS_KEY)))
         self.host_actions = self._make_host_actions()
         self._commands_window: QDialog | None = None
+        self._history_window: QDialog | None = None
         self._typed_host = ""
         self._connect_typed = QAction(self)
         self._connect_typed.triggered.connect(lambda: self.manual_connect_to(self._typed_host))
@@ -227,6 +228,8 @@ class HostsTool(ListWorkspace):
         a.export_hosts.triggered.connect(self.export_hosts)
         # Toolbar menus take keys only while open: these shortcuts live on the tool.
         self.addActions([a.copy_address, a.refresh_shown, a.add_host, a.manual_connect])
+        self.addAction(a.show_history)
+        a.show_history.triggered.connect(lambda: self.open_history())
         a.refresh_shown.triggered.connect(self._run_refresh_panel)
         a.read_facts_shown.triggered.connect(lambda: self.read_many_facts(self.visible_items()))
         a.show_domains.toggled.connect(self._show_domains)
@@ -255,6 +258,7 @@ class HostsTool(ListWorkspace):
         details.power_menu.aboutToShow.connect(self._fill_power_menu)
         details.commands_requested.connect(lambda: self.open_commands(self.selected_target()))
         details.several_clicked.connect(self.run_on_several)
+        details.history_requested.connect(lambda key: self.open_history(key))
         details.commands_menu.aboutToShow.connect(self._fill_several_commands_menu)
 
     def restore_layout(self) -> None:
@@ -266,7 +270,7 @@ class HostsTool(ListWorkspace):
 
     def view_actions(self) -> list[list[QAction]]:
         panes, table = super().view_actions()
-        return [panes, [*table, self.commands.show_domains]]
+        return [panes, [*table, self.commands.show_domains], [self.commands.show_history]]
 
     def key_commands(self) -> list[KeyCommand]:
         """Never one that disturbs the PC's user (Restart, Shut down, Restart Print Spooler)."""
@@ -389,6 +393,8 @@ class HostsTool(ListWorkspace):
         for host_id in self.table.shown_ids():
             self.table.show_cells(host_id, self._cells(host_id))
         self.result_strip.restyle()
+        text = self.palette().color(QPalette.ColorRole.Text)
+        self.commands.show_history.setIcon(tabler_icon("history", text))
         self._selection_changed()
 
     def guide(self) -> Guide:
@@ -888,6 +894,9 @@ class HostsTool(ListWorkspace):
         self._cards.clear()
         self._cleaned.clear()
         self._history.clear()
+        window = self._history_window
+        if window is not None and shiboken6.isValid(window):
+            window.close()
 
     def list_opened(self, doc: OpenList | None) -> None:
         where = self._facts_places()
@@ -1149,6 +1158,7 @@ class HostsTool(ListWorkspace):
         a.add_host.setEnabled(writable)
         a.import_hosts.setEnabled(writable)
         a.export_hosts.setEnabled(doc is not None and bool(doc.hosts.hosts))
+        a.show_history.setEnabled(doc is not None)
         for action in (a.connect_host, a.copy_address):
             action.setEnabled(selected > 0)
         self._update_host_actions()
@@ -2218,6 +2228,7 @@ class HostsTool(ListWorkspace):
         where = self._history_places()
         written = history.write(where, kept, keep_days=self.history_days())
         self._history.extend(kept)
+        self._reload_history()
         if written == where.own and where.mine is not None:
             only_here = _(
                 "The history is kept on this PC only: CapyPanel can't write to the list's folder."
@@ -2226,6 +2237,50 @@ class HostsTool(ListWorkspace):
         selected = self.table.selected_ids()
         if len(selected) == 1 and any(line.host_id == selected[0] for line in kept):
             self._selection_changed()
+
+    def open_history(self, host_id: str | None = None, kind: str | None = None) -> None:
+        from capypanel.ui.hosts_tool.history_window import HistoryWindow
+
+        doc = self._doc
+        if doc is None:
+            return
+        window = self._history_window
+        if (
+            not isinstance(window, HistoryWindow)
+            or not shiboken6.isValid(window)
+            or (not window.isVisible())
+        ):
+            window = HistoryWindow(self, self._list_name(doc.path))
+            window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+            window.destroyed.connect(lambda _gone=None, w=window: self._history_closed(w))
+            self._history_window = window
+            window.move(self.window().frameGeometry().center() - window.rect().center())
+        window.show_only(host_id, kind)
+        window.show()
+        window.raise_()
+        window.activateWindow()
+
+    def _history_closed(self, window: QDialog) -> None:
+        if self._history_window is window:
+            self._history_window = None
+
+    def history_lines(self) -> list[history.Line]:
+        return list(self._history)
+
+    def history_pcs(self) -> dict[str, str]:
+        doc = self._doc
+        return {host.id: host.name for host in doc.hosts.hosts} if doc is not None else {}
+
+    def history_only_here(self) -> bool:
+        where = self._history_places()
+        return where.mine is not None and where.own.exists()
+
+    def _reload_history(self) -> None:
+        from capypanel.ui.hosts_tool.history_window import HistoryWindow
+
+        window = self._history_window
+        if isinstance(window, HistoryWindow) and shiboken6.isValid(window):
+            window.reload()
 
     def history_of(self, key: str) -> list[history.Line]:
         doc = self._doc

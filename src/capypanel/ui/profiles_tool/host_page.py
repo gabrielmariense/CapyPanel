@@ -1,4 +1,3 @@
-import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
@@ -67,6 +66,7 @@ class Context:
     another_account: Callable[[HostTarget, BaseException, Callable[[], None]], None] | None
     cleaned: Callable[[HostTarget, datetime], bool] | None = None
     ended: Callable[[HostTarget, Deleted, Account | None, str], None] | None = None
+    history: Callable[[], None] | None = None
 
 
 class HostPage(QObject):
@@ -136,7 +136,7 @@ class HostPage(QObject):
         self.table.details_requested.connect(self.show_details)
         self.ticked_card.picked.connect(self.table.select)
         self.run_card.picked.connect(self.table.select)
-        self.run_card.log_requested.connect(self.open_log)
+        self.run_card.log_requested.connect(self.open_history)
         self.run_card.closed.connect(self.close_progress)
         self.foot.delete_button.clicked.connect(lambda: self.delete_ticked(self.side.window()))
         self.foot.cancel_button.clicked.connect(self.cancel_rest)
@@ -740,12 +740,9 @@ class HostPage(QObject):
         self._show_count()
         self._show_side()
 
-    def open_log(self) -> None:
-        log_file = self._ctx.log_file()
-        if log_file.exists():
-            os.startfile(log_file)  # noqa: S606 (Windows' own "open", as a double-click)
-        else:
-            self._ctx.message(_("The history has nothing yet."))
+    def open_history(self) -> None:
+        if self._ctx.history is not None:
+            self._ctx.history()
 
     def close_progress(self) -> None:
         if self.deleting or not self._run_shown:

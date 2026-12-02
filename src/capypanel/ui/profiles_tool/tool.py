@@ -1111,6 +1111,7 @@ class ProfilesTool(Tool):
             ended=lambda target, ended, account, run: _record_deleted(
                 hosts, target, ended, account, run
             ),
+            history=lambda: hosts.open_history(kind="delete-profile"),
         )
 
     def _save_shown(self) -> None:

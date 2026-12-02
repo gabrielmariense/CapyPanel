@@ -22,15 +22,16 @@ from capypanel.core.hosts import commands as host_commands
 from capypanel.core.hosts.history import Line
 from capypanel.core.hosts.model import Host
 from capypanel.core.hosts.several import ON_SEVERAL, OPEN_TOOLS
-from capypanel.core.i18n import _, ngettext
+from capypanel.core.i18n import _, ngettext, pgettext
 from capypanel.core.remote.access import Reason, RemoteError, code_text
 from capypanel.core.remote.inventory import PowerShellBlocked
 from capypanel.core.remote.sessions import Session
 from capypanel.core.remote.status import Status
 from capypanel.ui import checks as check_texts
+from capypanel.ui import help_links
 from capypanel.ui.at_once import AT_ONCE
 from capypanel.ui.hosts_tool import quick
-from capypanel.ui.hosts_tool.history_part import HistoryLine
+from capypanel.ui.hosts_tool.history_part import MARK, HistoryLine
 from capypanel.ui.hosts_tool.host_state import Facts, PendingPower, Woken
 from capypanel.ui.hosts_tool.several_details import (
     HostsView,
@@ -81,6 +82,7 @@ class HostDetailsPanel(DetailsPanel):
     session_menu_requested = Signal(object, QPoint)
     read_facts = Signal()
     cancel_pending = Signal()
+    history_requested = Signal(str)
 
     def __init__(self) -> None:
         super().__init__()
@@ -91,6 +93,7 @@ class HostDetailsPanel(DetailsPanel):
         self.commands_menu = QMenu(self)
         self.buttons: dict[str, QToolButton] = {}
         self.hosts_list: HostsView | None = None
+        self.history_link: QLabel | None = None
 
     def show_host(
         self,
@@ -116,6 +119,7 @@ class HostDetailsPanel(DetailsPanel):
         old = self.hosts_list
         kept = old.verticalScrollBar().value() if old and shiboken6.isValid(old) else 0
         self.hosts_list = None
+        self.history_link = None
         if isinstance(shown, SeveralDetails):
             self._several_page(layout, shown, kept)
             return
@@ -137,7 +141,7 @@ class HostDetailsPanel(DetailsPanel):
         if "users" not in hidden:
             self.users(layout, shown.users, said=said)
         if "history" not in hidden:
-            self._history(layout, shown.history)
+            self._history(layout, shown.history, shown.host.id)
         if "facts" not in hidden:
             self.facts(layout, shown.facts, said=said, mac=shown.mac)
         if "tags" not in hidden:
@@ -459,7 +463,7 @@ class HostDetailsPanel(DetailsPanel):
         for session in check_texts.by_state(sessions):
             layout.addWidget(self._session(session))
 
-    def _history(self, layout: QVBoxLayout, lines: Sequence[Line]) -> None:
+    def _history(self, layout: QVBoxLayout, lines: Sequence[Line], host_id: str) -> None:
         self.section(layout, _("History"))
         if not lines:
             layout.addWidget(self.muted("—"))
@@ -468,6 +472,15 @@ class HostDetailsPanel(DetailsPanel):
             if index:
                 layout.addSpacing(HISTORY_GAP)
             layout.addWidget(HistoryLine(line))
+        color = help_links.link_color(self.palette()).name()
+        words = escape(pgettext("history", "Show all"))
+        link = self.history_link = QLabel(f'<a href="all" style="color: {color};">{words}</a>')
+        link.setTextFormat(Qt.TextFormat.RichText)
+        link.setTextInteractionFlags(help_links.LINK_KEYS)
+        link.setContentsMargins(MARK + HISTORY_GAP, 0, 0, 0)
+        link.linkActivated.connect(lambda _href: self.history_requested.emit(host_id))
+        layout.addSpacing(HISTORY_GAP)
+        layout.addWidget(link)
 
     def _session(self, session: Session) -> QWidget:
         row = QWidget()
