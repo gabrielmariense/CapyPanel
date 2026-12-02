@@ -45,7 +45,7 @@ um para uma segunda abertura achar a primeira, e um que entrega a senha ao RealV
 | Doc360 MPS | HTTPS para `mps.doc360.com.br` | O Atualizar das Impressoras, uma vez, quando uma impressora sendo atualizada tira as contagens de páginas do Doc360. Ele baixa a exportação de contagens da conta |
 | Verificação de atualização | HTTPS GET para `api.github.com` | A cada início, uma vez por dia, uma vez por semana ou nunca, como diz **Configurações > CapyPanel > Geral > Novas versões** |
 | Download de atualização | HTTPS só dos servidores do GitHub | Só depois de **Instalar e reiniciar** |
-| Tipos de login do VNC | TCP na porta VNC: lê a saudação do servidor e fecha, sem fazer login | Conectar com um perfil UltraVNC que salva usuário e senha, uma vez por servidor enquanto o CapyPanel está aberto |
+| Tipos de login do VNC | TCP na porta VNC: lê a saudação do servidor, responde com a própria versão, lê a lista de tipos de login e fecha, sem fazer login | Conectar com um perfil UltraVNC que salva usuário e senha, uma vez por servidor enquanto o CapyPanel está aberto |
 | Status do SSH | Conexão TCP na porta SSH | O Atualizar da ferramenta SSH |
 
 - O Windows decide quais portas as chamadas RPC e o WMI usam além da 135 e da 445, e se um logon
@@ -90,7 +90,7 @@ O que o CapyPanel muda, só quando alguém roda o comando. Os arriscados pergunt
 |---|---|
 | Fazer logoff, Desconectar, uma mensagem | `WTSLogoffSession`, `WTSDisconnectSession`, `WTSSendMessage` |
 | Reiniciar, Desligar, cancelar a reinicialização pendente | `InitiateSystemShutdownEx`, `AbortSystemShutdown` |
-| Reiniciar um serviço, Reiniciar o Spooler de Impressão | O Gerenciador de Controle de Serviços: parar e iniciar, com os serviços que dependem dele. Um serviço desativado nunca é parado (`test_a_disabled_service_is_never_stopped`, em `tests/core/remote/test_services.py`) |
+| Reiniciar um serviço, iniciar um parado, Reiniciar o Spooler de Impressão | O Gerenciador de Controle de Serviços: parar e iniciar, com os serviços que dependem dele. Um serviço desativado nunca é parado (`test_a_disabled_service_is_never_stopped`, em `tests/core/remote/test_services.py`) |
 | Limpar fila | `SetPrinter` com purge: exclui os documentos esperando naquela impressora |
 | Excluir um perfil de usuário | O `Win32_UserProfile.Delete` do WMI, o `DeleteKey` do StdRegProv nas entradas ProfileList e ProfileGuid do perfil, e a pasta que sobrou em `C$\Users`. Ele nunca segue um link (`test_a_folder_that_is_a_link_itself_is_never_removed`, em `tests/core/remote/test_user_profiles.py`) |
 
@@ -162,7 +162,7 @@ Tudo fica em `C:\ProgramData\CapyPanel`, ou em `userdata` ao lado do aplicativo 
 
 | Onde | Guarda | Quem pode ler |
 |---|---|---|
-| `users\<você@DOMÍNIO>\` | As suas configurações, que conta vai com que hosts (sem senha), as suas próprias listas | Você, os administradores e o Windows. O CapyPanel recusa uma pasta que outra pessoa criou no seu nome (`test_a_user_folder_made_by_someone_else_is_refused`, em `tests/core/test_settings.py`) |
+| `users\<você@DOMÍNIO>\` | As suas configurações, que conta vai com que hosts (sem senha), as suas próprias listas; os dados do PC e o histórico de uma lista cuja pasta você não pode gravar, e o histórico dos comandos rodados sem lista aberta | Você, os administradores e o Windows. O CapyPanel recusa uma pasta que outra pessoa criou no seu nome (`test_a_user_folder_made_by_someone_else_is_refused`, em `tests/core/test_settings.py`) |
 | `lists\`, `profiles\`, `tools\` | Listas compartilhadas, perfis de conexão, definições de visualizador, a configuração de atualizações | Todos no PC. Só quem criou e os administradores podem mudar um arquivo, e um arquivo criado por outro usuário que não é administrador é ignorado |
 | Uma lista, onde quer que você a guarde | Hosts: nome, endereço, grupo, tags, notas, porta e login SSH, endereço MAC. Impressoras: também marca, modelo, nº de série, patrimônio e de onde vêm as contagens de páginas. O Atualizar preenche marca, modelo ou nº de série vazios com o que a impressora informa, marca esses campos e os mantém em dia; valores digitados ficam | Quem pode ler a pasta da lista |
 | `<Lista>.facts` ao lado da lista | Os dados do PC de cada host, o endereço MAC e a sub-rede, o nome que o PC deu, e quando perfis foram excluídos ali pela última vez. Nenhum nome de pessoa | Quem pode ler a pasta da lista |
@@ -228,9 +228,13 @@ O CapyPanel não grava nada no registro do PC do administrador, e nada abre junt
 
 ## Novo na 0.32 <a id="security-new-in-0-32"></a>
 
-- Cada **Atualizar** que você roda entra em cada PC online para o **Livre em C:** e a **Última
-  reinicialização**.
+- Cada **Atualizar** que você roda entra em cada PC online que tem uma conta que o CapyPanel pode
+  usar sem perguntar, para o **Livre em C:** e a **Última reinicialização**. O **Atualizar o
+  status sozinho** não entra.
 - Os dados do PC também leem a placa de rede (Win32_NetworkAdapterConfiguration).
+- O CapyPanel lê a lista de serviços de cada PC (o Win32_Service do WMI) e pode reiniciar ou
+  iniciar qualquer um deles, com os serviços que dependem dele. A 0.31.1 só podia reiniciar o
+  Spooler de Impressão.
 - O arquivo `.facts` e a pasta `.history` ao lado de cada lista de hosts.
 - Os pacotes do **Despertar**, a leitura ARP durante o status, e a verificação de mesmo PC antes
   de um comando em vários hosts.

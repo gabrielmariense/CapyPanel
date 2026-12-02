@@ -43,7 +43,7 @@ pipes, one so a second start finds the first, and one that hands RealVNC Viewer 
 | Doc360 MPS | HTTPS to `mps.doc360.com.br` | Printers' Refresh, once, when a printer being refreshed takes its page counts from Doc360. It downloads the account's page-count export |
 | Update check | HTTPS GET to `api.github.com` | At every start, once a day, once a week or never, as **Settings > CapyPanel > General > Updates** says |
 | Update download | HTTPS from GitHub's hosts only | Only after **Install and restart** |
-| VNC login types | TCP to the VNC port: reads the server's greeting and closes, without logging in | Connect with an UltraVNC profile that saves a user and password, once per server while CapyPanel runs |
+| VNC login types | TCP to the VNC port: reads the server's greeting, answers with its own version, reads the list of login types and closes, without logging in | Connect with an UltraVNC profile that saves a user and password, once per server while CapyPanel runs |
 | SSH status | TCP connect to the SSH port | The SSH tool's Refresh |
 
 - Windows decides which ports its RPC calls and WMI use beyond 135 and 445, and whether a logon
@@ -87,7 +87,7 @@ What CapyPanel changes, only when someone runs the command. The risky ones ask f
 |---|---|
 | Log off, Disconnect, a message | `WTSLogoffSession`, `WTSDisconnectSession`, `WTSSendMessage` |
 | Restart, Shut down, cancel the pending restart | `InitiateSystemShutdownEx`, `AbortSystemShutdown` |
-| Restart a service, Restart Print Spooler | The Service Control Manager: stop and start, with the services that depend on it. A disabled service is never stopped (`test_a_disabled_service_is_never_stopped`, in `tests/core/remote/test_services.py`) |
+| Restart a service, start a stopped one, Restart Print Spooler | The Service Control Manager: stop and start, with the services that depend on it. A disabled service is never stopped (`test_a_disabled_service_is_never_stopped`, in `tests/core/remote/test_services.py`) |
 | Clear queue | `SetPrinter` with purge: deletes the documents waiting on that printer |
 | Delete a user profile | WMI's `Win32_UserProfile.Delete`, StdRegProv's `DeleteKey` on the profile's ProfileList and ProfileGuid entries, and the leftover folder under `C$\Users`. It never follows a link (`test_a_folder_that_is_a_link_itself_is_never_removed`, in `tests/core/remote/test_user_profiles.py`) |
 
@@ -155,7 +155,7 @@ Everything is in `C:\ProgramData\CapyPanel`, or in `userdata` beside the app in
 
 | Where | Holds | Who can read it |
 |---|---|---|
-| `users\<you@DOMAIN>\` | Your settings, which account goes with which hosts (no password), your own lists | You, administrators and Windows. CapyPanel refuses a folder someone else created in your name (`test_a_user_folder_made_by_someone_else_is_refused`, in `tests/core/test_settings.py`) |
+| `users\<you@DOMAIN>\` | Your settings, which account goes with which hosts (no password), your own lists; the PC facts and history of a list whose folder you can't write, and the history of commands run with no list open | You, administrators and Windows. CapyPanel refuses a folder someone else created in your name (`test_a_user_folder_made_by_someone_else_is_refused`, in `tests/core/test_settings.py`) |
 | `lists\`, `profiles\`, `tools\` | Shared lists, connection profiles, viewer definitions, the update setting | Everyone on the PC. Only the creator and administrators can change a file, and a file made by another user who isn't an administrator is ignored |
 | A list, anywhere you keep it | Hosts: name, address, group, tags, notes, SSH port and login, MAC address. Printers: also brand, model, serial number, asset tag and where the page counts come from. Refresh fills an empty brand, model or serial number with what the printer reports, marks it, and keeps the fields it marked up to date; typed values stay | Whoever can read the list's folder |
 | `<List>.facts` beside the list | Each host's PC facts, MAC address and subnet, the name the PC gave, and when profiles were last deleted there. No one's name | Whoever can read the list's folder |
@@ -219,8 +219,11 @@ CapyPanel writes nothing to the registry of the admin's PC, and nothing starts w
 
 ## New in 0.32 <a id="security-new-in-0-32"></a>
 
-- Every **Refresh** you start signs in to each online PC for **Free on C:** and **Last restart**.
+- Every **Refresh** you start signs in to each online PC that has an account CapyPanel can use
+  without asking, for **Free on C:** and **Last restart**. **Refresh status by itself** doesn't.
 - PC facts also read the network card (Win32_NetworkAdapterConfiguration).
+- CapyPanel reads each PC's list of services (WMI's Win32_Service) and can restart or start any of
+  them, with the services that depend on it. 0.31.1 could only restart the Print Spooler.
 - The `.facts` file and the `.history` folder beside each host list.
 - **Wake**'s packets, the ARP read during status, and the same-PC check before a command on
   several hosts.
