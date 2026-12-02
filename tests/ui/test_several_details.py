@@ -5,10 +5,17 @@ from typing import Any
 
 import pytest
 from capywindow import CapyWindow
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QIcon
+from PySide6.QtCore import QRect, Qt
+from PySide6.QtGui import QFontMetrics, QIcon, QImage, QPainter
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QFrame, QLabel, QMenu, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QFrame,
+    QLabel,
+    QMenu,
+    QStyleOptionViewItem,
+    QWidget,
+)
 
 from capypanel.core import settings
 from capypanel.core.hosts import listfile
@@ -19,6 +26,7 @@ from capypanel.core.remote.sessions import Session
 from capypanel.core.remote.status import Status
 from capypanel.ui import checks as check_texts
 from capypanel.ui.hosts_tool.host_state import PendingPower
+from capypanel.ui.hosts_tool.several_details import HostsView, SeveralRow
 from capypanel.ui.list_workspace.details import MENU_GAP, MENU_ICON
 from capypanel.ui.printers_tool.details import PrinterDetailsPanel
 from capypanel.ui.ssh_tool.details import SshDetailsPanel
@@ -264,3 +272,35 @@ def test_printers_and_ssh_keep_their_line_for_several(qapp: QApplication) -> Non
     ssh.show_item(None, 3)
     assert ssh._hint.text() == "3 hosts selected"  # noqa: SLF001
     assert ssh._pages.currentIndex() == 0  # noqa: SLF001
+
+
+def test_a_host_s_name_is_measured_in_the_font_it_is_drawn_in(qapp: QApplication) -> None:
+    view = HostsView([SeveralRow("a", "Desk 1")])
+    small = view.font()
+    small.setPointSizeF(6)
+    view.setFont(small)
+    view.resize(380, 120)
+    image = QImage(380, 40, QImage.Format.Format_ARGB32)
+    image.fill(0)
+    painter = QPainter(image)
+    big = painter.font()
+    big.setPointSizeF(16)
+    painter.setFont(big)
+    drawn: list[tuple[int, str]] = []
+    real = painter.drawText
+
+    class Watched:
+        def __getattr__(self, name: str) -> Any:
+            return getattr(painter, name)
+
+        def drawText(self, rect: Any, flags: Any, text: str) -> None:  # noqa: N802 (Qt's name)
+            drawn.append((rect.width(), text))
+            real(rect, flags, text)
+
+    option = QStyleOptionViewItem()
+    view.initViewItemOption(option)
+    option.rect = QRect(0, 0, 380, 40)
+    view.itemDelegate().paint(Watched(), option, view.model().index(0, 0))  # type: ignore[arg-type]
+    painter.end()
+    width, name = drawn[0]
+    assert name == "Desk 1" and width >= QFontMetrics(big).horizontalAdvance("Desk 1")

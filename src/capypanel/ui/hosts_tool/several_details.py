@@ -185,7 +185,10 @@ class HostsDelegate(QStyledItemDelegate):
         row = index.data(ROW)
         if not isinstance(row, SeveralRow):
             return
-        palette, metrics = option.palette, option.fontMetrics
+        palette = option.palette
+        # The painter's font, not the option's: under Windows' style the option says 9 pt while
+        # the words are drawn at the app's 10 pt.
+        metrics = painter.fontMetrics()
         text = palette.color(QPalette.ColorRole.Text)
         muted = palette.color(QPalette.ColorRole.PlaceholderText)
         amber = QColor(themes.status_color("attention"))
