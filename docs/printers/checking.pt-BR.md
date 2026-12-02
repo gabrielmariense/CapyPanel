@@ -31,11 +31,15 @@ Nada é lido sem você pedir, a não ser que você ligue o
       escolheu. Uma impressora cuja Origem é o **Doc360 MPS** recebe a contagem do portal (veja
       [mais abaixo](#contar-paginas-pelo-doc360-mps)); o CapyPanel nunca recorre ao contador SNMP
       dela, porque não é a origem que você escolheu.
-    - Onde a marca, o modelo ou o nº de série diferem da sua lista, ou onde ela não tem nada, os
-      detalhes acrescentam a resposta da impressora embaixo do valor, como "A impressora diz
-      **RICOH IM C3000** · Usar este". O **Usar este** copia o valor para a lista. Só você pode
-      fazer isso: o CapyPanel nunca grava numa lista sozinho, e o link não aparece numa lista
-      somente leitura.
+    - No fim de um Atualizar, a marca, o modelo ou o nº de série vazios de uma impressora na lista
+      recebem o que a impressora informa, e cada Atualizar seguinte os mantém em dia, então uma
+      impressora trocada no mesmo endereço mostra a nova, e as contagens do Doc360 seguem o novo nº
+      de série.
+    - Um valor que alguém digitou ou importou nunca muda. Onde ele difere do da impressora, os
+      detalhes acrescentam a resposta dela embaixo do valor, como "A impressora diz **RICOH IM
+      C3000** · Usar este". O **Usar este** copia o valor para a lista, e daí em diante esse campo
+      também segue a impressora; editar o campo à mão encerra isso. Numa lista somente leitura nada
+      é gravado, e o link não aparece.
     - Uma impressora sem endereço é consultada pelo nome dela.
     - Depois de um Atualizar, a barra de status acrescenta quantas impressoras responderam, como em
       "9 online". Uma impressora que recusou ou respondeu algo ilegível conta, porque está ligada.

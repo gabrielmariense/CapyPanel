@@ -48,6 +48,10 @@ As mudanças de cada versão que você vai notar. As
 - O **Configurações > CapyPanel > Geral > Linhas** pode deixar as linhas das tabelas
   **Compactas**, para caber mais na tela.
 - Um grupo que você fecha continua fechado da próxima vez que o CapyPanel abre.
+- No Impressoras, o Atualizar preenche a marca, o modelo e o nº de série vazios de uma impressora na
+  lista com o que a impressora informa, e os mantém em dia, então uma impressora trocada no mesmo
+  endereço mostra a nova. Um valor que você digitou ou importou nunca muda. Veja [Verificar as suas
+  impressoras](printers/checking.pt-BR.md#printers-checking-check-your-printers).
 - Um botão esmaecido agora parece apagado, então é fácil diferenciá-lo dos que você pode clicar.
 - O **Ler dados dos PCs com** de Configurações › Hosts › Conexão agora é **Ler outros PCs com**.
 - A **Última reinicialização** mostra só a hora para uma reinicialização de hoje, como todas as

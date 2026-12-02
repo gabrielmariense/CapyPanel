@@ -45,6 +45,10 @@ The changes in each release that you'll notice. The
 - **Settings > CapyPanel > General > Rows** can make the tables' rows **Compact**, so more fit on
   the screen.
 - A group you close stays closed the next time CapyPanel starts.
+- In Printers, Refresh fills a printer's empty brand, model and serial number in the list with what
+  the printer gives, and keeps them up to date, so a printer swapped at the same address shows the
+  new one. A value you typed or imported is never changed. See [Check your
+  printers](printers/checking.md#printers-checking-check-your-printers).
 - A greyed button now looks faded, so it's easy to tell from the ones you can click.
 - Settings › Hosts › Connecting's **Read PC data with** is now **Read other PCs with**.
 - **Last restart** gives the time alone for a restart today, like every other time. Before, it said
