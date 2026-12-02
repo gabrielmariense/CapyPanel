@@ -982,6 +982,9 @@ msgstr "Espaço reservado malformado em “{arg}”."
 msgid "Build:"
 msgstr "Build:"
 
+msgid "Built from a version's branch for testing, not a release. Check for updates offers it the release of its own number."
+msgstr "Gerada a partir do branch de uma versão para testes, não é uma versão publicada. Procurar nova versão oferece a ela a versão publicada do mesmo número."
+
 msgid "By the last sign-in or sign-out Windows wrote down; a row that has none goes by its folder's date"
 msgstr "Pela última entrada ou saída que o Windows anotou; uma linha que não tem nenhuma vale pela data da pasta"
 
@@ -6019,6 +6022,9 @@ msgstr "a tag “{tag}”"
 msgid "tags"
 msgstr "tags"
 
+msgid "test build"
+msgstr "versão de teste"
+
 msgid "the answer and its output"
 msgstr "a resposta e a saída"
 
@@ -6994,6 +7000,10 @@ msgstr "{user} (desconectado)"
 #, python-brace-format
 msgid "{user}'s folder"
 msgstr "Pasta de {user}"
+
+#, python-brace-format
+msgid "{version}, test build"
+msgstr "{version}, versão de teste"
 
 #, python-brace-format
 msgid "{what}, in {list}"

@@ -540,3 +540,22 @@ def test_the_helper_s_splash_says_it_is_updating(
     code = update_splash.run(tmp_path, 7, "0.26.3", "0.26.4", lambda: closed.append(True))
     assert code == 0 and closed == [True]
     assert swapped == [(tmp_path, 7, "0.26.3", "0.26.4", None)]
+
+
+def test_a_test_build_is_offered_the_release_of_its_own_number(
+    window: CapyWindow, github: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    same = replace(NEWER, version=__version__, zip_name=updates.zip_name(__version__))
+    github["latest"] = same
+    window.updater.look(asked=True)
+    _wait(lambda: not window.updater.looking)
+    assert window.updater.offer is None
+    monkeypatch.setattr(updater_ui, "TEST_BUILD", True)
+    window.updater.look(asked=True)
+    _wait(lambda: not window.updater.looking)
+    assert window.updater.offer == same
+    assert updater_ui.this_version() == f"{__version__}, test build"
+    dialog = UpdateWindow(window, window.updater, app_dir=Path("."), working=lambda: False,
+                          quit_for_update=lambda start: False)  # fmt: skip
+    assert dialog.chip.text() == f"{__version__}, test build → {__version__}"
+    dialog.close()

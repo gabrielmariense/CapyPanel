@@ -137,3 +137,14 @@ def test_help_about_opens_settings_on_the_about_page(
     )
     window.commands.about.trigger()
     assert shown == ["about"]
+
+
+def test_a_test_build_says_so_in_about_and_in_a_problem_report(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert AboutPage(Path("."), portable=False).test_build.isHidden()
+    assert "test build" not in unquote(about.report_url(False))
+    monkeypatch.setattr(about, "TEST_BUILD", True)
+    page = AboutPage(Path("."), portable=False)
+    assert not page.test_build.isHidden() and page.test_build.text() == "test build"
+    assert f"{BUILD} · test build" in unquote(about.report_url(False))

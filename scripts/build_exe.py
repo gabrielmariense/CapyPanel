@@ -71,7 +71,9 @@ def main() -> int:
     print(f"Building {NAME} {capypanel.BUILD}")
     WORK.mkdir(exist_ok=True)
     stamp = WORK / capypanel.STAMP
-    stamp.write_text(f"{version} {number} {commit}\n", encoding="utf-8")
+    release = os.environ.get("GITHUB_REF", "").startswith(f"refs/tags/v{version}")
+    test = "" if release else f" {capypanel.TEST_WORD}"
+    stamp.write_text(f"{version} {number} {commit}{test}\n", encoding="utf-8")
     info = WORK / "version_info.txt"
     info.write_text(version_info(version, number, capypanel.BUILD), encoding="utf-8")
 

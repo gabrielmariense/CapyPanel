@@ -49,9 +49,12 @@ def test_git_is_asked_for_the_build_number_once_per_commit(
 def test_a_packaged_build_carries_its_version_build_number_and_commit(tmp_path: Path) -> None:
     assert capypanel._stamped(tmp_path) is None
     (tmp_path / capypanel.STAMP).write_text("0.26.0 472 181cb7c\n", encoding="utf-8")
-    assert capypanel._stamped(tmp_path) == ("0.26.0", "472", "181cb7c")
-    (tmp_path / capypanel.STAMP).write_text("half written", encoding="utf-8")
-    assert capypanel._stamped(tmp_path) is None
+    assert capypanel._stamped(tmp_path) == ["0.26.0", "472", "181cb7c"]
+    (tmp_path / capypanel.STAMP).write_text("0.32.0 850 7f24205 test\n", encoding="utf-8")
+    assert capypanel._stamped(tmp_path) == ["0.32.0", "850", "7f24205", "test"]
+    for broken in ("half written", "0.32.0 850 7f24205 other", "0.32.0 850"):
+        (tmp_path / capypanel.STAMP).write_text(broken, encoding="utf-8")
+        assert capypanel._stamped(tmp_path) is None
 
 
 def test_the_packaged_exe_keeps_settings_out_of_its_own_folder(

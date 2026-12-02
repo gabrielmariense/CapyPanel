@@ -85,9 +85,11 @@ def parse_version(text: str) -> tuple[int, int, int] | None:
     return major, minor, patch
 
 
-def is_newer(release: Release, current: str) -> bool:
+def is_newer(release: Release, current: str, *, test: bool = False) -> bool:
     theirs, ours = parse_version(release.version), parse_version(current)
-    return theirs is not None and ours is not None and theirs > ours
+    if theirs is None or ours is None:
+        return False
+    return theirs > ours or (test and theirs == ours)
 
 
 def zip_name(version: str) -> str:
