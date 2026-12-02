@@ -150,13 +150,13 @@ junto: não há lixeira nem cópia."
 
 ??? note "O histórico"
 
-    Cada perfil excluído, ignorado ou que falhou vai para o histórico da lista, ao lado da lista,
-    com quando, em qual PC, de quem era o perfil, quem o excluiu e como terminou. O **Abrir o
-    histórico**, no cartão do fim, o abre em **Excluir perfis**; o **Exibir > Histórico…** do Hosts
-    (Ctrl+H) o mostra com todos os outros comandos (veja
-    [O histórico](../hosts/commands.pt-BR.md#commands-the-history)). O CapyPanel continua gravando
-    o próprio log, `logs\<você@DOMÍNIO>.user-profiles.log` na pasta dele (veja
-    [Configurações e arquivos](../settings-and-files.pt-BR.md#onde-o-capypanel-guarda-os-arquivos)).
+    Cada perfil excluído, ignorado ou que falhou vai para o histórico da lista de onde a aba veio,
+    ao lado dela, com quando, em qual PC, de quem era o perfil, quem o excluiu e como terminou. O
+    **Abrir o histórico**, no cartão do fim, o abre em **Excluir perfis**; o **Exibir > Histórico…**
+    do Hosts (Ctrl+H) o mostra com todos os outros comandos (veja [O
+    histórico](../hosts/commands.pt-BR.md#commands-the-history)). O CapyPanel continua gravando o
+    próprio log, `logs\<você@DOMÍNIO>.user-profiles.log` na pasta dele (veja [Configurações e
+    arquivos](../settings-and-files.pt-BR.md#onde-o-capypanel-guarda-os-arquivos)).
 
 ??? note "Como os perfis são lidos e excluídos"
 

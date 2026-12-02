@@ -143,12 +143,13 @@ recycle bin and no copy."
 
 ??? note "The history"
 
-    Every profile deleted, skipped or failed goes into the list's history, beside the list, with
-    when, on which PC, whose profile, who deleted it and how it ended. **Open the history**, on the
-    card at the end, opens it on **Delete profiles**; **View > History…** in Hosts (Ctrl+H) shows
-    it with every other command (see [The history](../hosts/commands.md#commands-the-history)).
-    CapyPanel still writes its own log, `logs\<you@DOMAIN>.user-profiles.log` in its folder (see
-    [Settings and files](../settings-and-files.md#where-capypanel-keeps-its-files)).
+    Every profile deleted, skipped or failed goes into the history of the list its tab came from,
+    beside that list, with when, on which PC, whose profile, who deleted it and how it ended. **Open
+    the history**, on the card at the end, opens it on **Delete profiles**; **View > History…** in
+    Hosts (Ctrl+H) shows it with every other command (see [The
+    history](../hosts/commands.md#commands-the-history)). CapyPanel still writes its own log,
+    `logs\<you@DOMAIN>.user-profiles.log` in its folder (see [Settings and
+    files](../settings-and-files.md#where-capypanel-keeps-its-files)).
 
 ??? note "How profiles are read and deleted"
 

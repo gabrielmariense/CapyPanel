@@ -116,13 +116,14 @@ ao grupo que estava escolhido.
 3. Confira a prévia, e escolha para onde vão os hosts sem grupo em **Hosts sem grupo vão para:**.
 4. Clique em **Adicionar 3 hosts**. Nada muda na sua lista antes disso.
 
-Quatro formatos são entendidos, e o **Formatos…** mostra cada um com um exemplo:
+Cinco formatos são entendidos, e o **Formatos…** mostra cada um com um exemplo:
 
 | Formato | Como é |
 |---|---|
 | **Nomes de host** | Um nome de computador por linha |
 | **Nome e endereço** | Um nome e, depois, o nome do computador na rede ou o endereço IP, separados por vírgula, ou duas colunas copiadas do Excel |
 | **CSV com cabeçalho** | Uma primeira linha dando nome às colunas: `nome, endereço, grupo, endereço MAC, porta SSH, login SSH, tags, notas` |
+| **Endereços MAC** | Uma coluna `mac` ao lado do nome e do endereço, como `00:1A:2B:3C:4D:5E` ou `00-1A-2B-3C-4D-5E`, para o [Despertar](commands.pt-BR.md#commands-wake-a-pc) até o CapyPanel ler o do próprio PC |
 | **Servidores SSH** | O mesmo, com **Porta SSH** e **Login SSH** preenchidos para os servidores que você acessa por SSH. "Uma célula vazia usa o padrão: para o nome, o Entrar como do grupo, se ele tiver um; senão, as configurações do próprio ssh.exe." |
 
 Um host que já está na sua lista é ignorado, nunca sobrescrito.

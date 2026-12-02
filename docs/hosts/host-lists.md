@@ -109,13 +109,14 @@ the first result, and **Esc** to end the search and go back to the group you had
 3. Check the preview, and pick where hosts with no group go under **Hosts with no group go to:**.
 4. Click **Add 3 hosts**. Nothing changes in your list before that.
 
-Four shapes are understood, and **Formats…** shows each one with an example:
+Five shapes are understood, and **Formats…** shows each one with an example:
 
 | Format | What it looks like |
 |---|---|
 | **Hostnames** | One computer name per line |
 | **Name and address** | A name, then the computer's name or IP address, separated by a comma, or two columns copied from Excel |
 | **CSV with headers** | A first line naming the columns: `name, address, group, MAC address, SSH port, SSH login, tags, notes` |
+| **MAC addresses** | A `mac` column beside the name and address, as `00:1A:2B:3C:4D:5E` or `00-1A-2B-3C-4D-5E`, for [Wake](commands.md#commands-wake-a-pc) until CapyPanel reads the PC's own |
 | **SSH servers** | The same, with **SSH port** and **SSH login** filled in for the servers you reach over SSH. "An empty cell uses the default: for the name, the group's Log in as if it has one; otherwise ssh.exe's own settings." |
 
 A host already in your list is skipped, never overwritten.

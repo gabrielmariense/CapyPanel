@@ -141,11 +141,12 @@ pergunta antes de rodar. O **Desafixar** o tira de todos os lugares.
 
 ??? note "Mais sobre serviços"
 
-    - Um serviço desativado não pode ser iniciado aqui: "o CapyPanel não muda o tipo de
+    - Um serviço desativado nunca é parado: o **Reiniciar…** e o **Iniciar…** ficam esmaecidos
+      para ele, porque "o Windows não os iniciaria de novo." e "o CapyPanel não muda o tipo de
       inicialização."
     - Um serviço que ainda está parando depois de 30 segundos não é iniciado de novo, e o resultado
-      avisa: tente outra vez daqui a um minuto. Um serviço que dependia dele e não iniciou de novo é
-      nomeado, com o motivo.
+      avisa: tente outra vez daqui a um minuto. Um serviço que não inicia de novo aparece como
+      parado, com os que ficam parados com ele, e o motivo.
     - Num host cujo **Conectar com** é um visualizador VNC, o servidor VNC do PC vem primeiro, num
       título próprio, e depois **Todos os serviços**. Reiniciar qualquer serviço com VNC no nome
       avisa que "Quem estiver conectado a DESK-02 por ele perde a conexão e precisa conectar de
@@ -378,9 +379,9 @@ novo para o mais velho, sob títulos de dia.
     - O **Configurações > Hosts > Geral > Histórico > Manter o histórico por** começa em 90 dias,
       de 1 a 3650. O arquivo de cada pessoa descarta as linhas mais antigas na próxima vez que é
       gravado.
-    - A janela fica aberta ao lado da principal, ganha linhas conforme as coisas acontecem e fecha
-      quando você troca de lista. O **Abrir o histórico** da Limpeza de perfis a abre em **Excluir
-      perfis**.
+    - A janela fica aberta ao lado da principal e fecha quando você troca de lista. As suas linhas
+      entram na hora; as dos outros, como estavam quando você a abriu. O **Abrir o histórico** da
+      Limpeza de perfis a abre em **Excluir perfis**.
 
 ## A janela Comandos <a id="commands-the-commands-window"></a>
 

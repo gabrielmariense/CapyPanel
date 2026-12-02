@@ -130,9 +130,11 @@ everywhere.
 
 ??? note "More about services"
 
-    - A disabled service can't be started here: "CapyPanel doesn't change a start type."
+    - A disabled service is never stopped: **Restart…** and **Start…** are greyed for it, since
+      "Windows wouldn't start them again." and "CapyPanel doesn't change a start type."
     - A service still stopping after 30 seconds isn't started again, and the result says so: try
-      again in a minute. A service that depended on it and didn't start again is named, with why.
+      again in a minute. A service that doesn't start again is said to have stayed stopped, with
+      the ones that stay stopped with it, and why.
     - On a host whose **Connect with** is a VNC viewer, the PC's VNC server comes first, under its
       own heading, then **All services**. Restarting any service with VNC in its name warns that
       "Anyone connected to DESK-02 through it loses the connection and has to connect again."
@@ -342,9 +344,9 @@ profile done from CapyPanel, by anyone using the list, newest first under day he
       beside the list once you can.
     - **Settings > Hosts > General > History > Keep the history for** is 90 days to begin with, from
       1 to 3650. Each person's file drops older lines the next time it's written.
-    - The window stays open beside the main one, adds lines as they happen, and closes when you
-      switch to another list. Profile cleanup's **Open the history** opens it on **Delete
-      profiles**.
+    - The window stays open beside the main one and closes when you switch to another list. Your own
+      lines come in as they happen; other people's are as of when you opened it. Profile cleanup's
+      **Open the history** opens it on **Delete profiles**.
 
 ## The Commands window <a id="commands-the-commands-window"></a>
 
