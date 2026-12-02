@@ -267,6 +267,7 @@ def test_a_spooler_that_stopped_and_won_t_start_says_it_stayed_stopped(
     assert strip.text().startswith(
         "The Print Spooler stopped on PC-1 and didn't start again: access denied."
     )
+    assert strip.help_place() == "command-spooler-stayed-stopped"
     assert not strip.retry_button.isVisibleTo(window.hosts)
 
 

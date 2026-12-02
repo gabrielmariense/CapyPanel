@@ -127,6 +127,8 @@ def reason_place(error: BaseException) -> str:
         return "pc-powershell-blocked"
     if isinstance(error, services.NotStopped):
         return "command-spooler-still-stopping"
+    if isinstance(error, services.NotStartedAgain):
+        return "command-spooler-stayed-stopped"
     if isinstance(error, TimeoutError):
         return "command-timed-out"
     if isinstance(error, NotADirectoryError):
@@ -684,7 +686,7 @@ class Runner(QObject):
                 report("spooler", Outcome(text.format(host=escape(target.name)), error))
                 return
             if isinstance(error, services.NotStartedAgain):
-                report("spooler", Outcome(spooler_stayed_stopped(target.name, error), error.error))
+                report("spooler", Outcome(spooler_stayed_stopped(target.name, error), error))
                 return
             again = lambda: self.restart_spooler(target, report, then)  # noqa: E731
             action = _("restart the Print Spooler")
