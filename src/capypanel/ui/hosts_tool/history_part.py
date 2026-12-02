@@ -4,12 +4,15 @@ from capypanel.core.hosts.history import Line, Result
 from capypanel.core.i18n import _, npgettext, pgettext
 from capypanel.core.remote.access import Reason, RemoteError
 from capypanel.core.remote.inventory import PowerShellBlocked
+from capypanel.core.remote.services import NotStartedAgain
 from capypanel.ui.hosts_tool.runner import reason_text
 
 MARK = 14
 
 
 def error_fields(error: BaseException) -> tuple[str, str]:
+    if isinstance(error, NotStartedAgain):
+        return error_fields(error.error)
     if isinstance(error, RemoteError):
         return error.reason.value, str(error.code) if error.code else ""
     if isinstance(error, PowerShellBlocked):

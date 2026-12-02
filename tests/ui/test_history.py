@@ -168,6 +168,20 @@ def test_a_failed_command_says_why_and_a_typed_password_is_never_kept(
     assert SECRET.encode() not in _files(window)
 
 
+def test_a_spooler_that_stayed_stopped_keeps_windows_reason(
+    window: CapyWindow, pc: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def wont_start(_host: str, _name: str, _account: Any = None) -> None:
+        raise services.NotStartedAgain((), RemoteError(Reason.OTHER, 1058))
+
+    monkeypatch.setattr(services, "restart_service", wont_start)
+    window.hosts.runner.restart_spooler(_select(window, "PC-1"), window.hosts.show_outcome)
+    _settle(window)
+    assert _shown(window) == [
+        ("Couldn't restart the Print Spooler", _shown(window)[0][1], "Windows error 1058.")
+    ]
+
+
 def test_a_list_folder_that_cant_be_written_keeps_the_history_here_and_says_so(
     window: CapyWindow, pc: list[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
