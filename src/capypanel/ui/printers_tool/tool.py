@@ -8,9 +8,10 @@ from PySide6.QtGui import QAction, QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import QDialog, QLabel, QMenu, QToolButton, QVBoxLayout, QWidget
 
 from capypanel.core.hosts.document import OpenList, starter_list
+from capypanel.core.hosts.listfile import HostListFileError
 from capypanel.core.hosts.model import NO_GROUP, Group, Host, HostListRuleError
 from capypanel.core.i18n import _, ngettext, npgettext, pgettext
-from capypanel.core.printers.printer import DOC360, info_of, with_info
+from capypanel.core.printers.printer import DOC360, info_of, keep_current, with_info
 from capypanel.core.printers.reading import Device, Problem, Reading, State, Supply, SupplyKind
 from capypanel.ui.at_once import AT_ONCE, at_once_note
 from capypanel.ui.dialogs import run_modal
@@ -103,6 +104,7 @@ class PrintersTool(ListWorkspace):
         self.details: PrinterDetailsPanel = PrinterDetailsPanel()
         self.toolbar: PrintersToolBar = PrintersToolBar(self.commands)
         self._checked: dict[str, Checked] = {}
+        self._read_now: set[str] = set()
         self._counted: Counted | None = None
         self.attention_strip = AttentionStrip()
         self._attention: dict[str, Reason] = {}
@@ -826,6 +828,7 @@ class PrintersTool(ListWorkspace):
         run.counted.connect(self._doc360_counted)
         run.finished.connect(self._run_finished)
         self._run = run
+        self._read_now = set()
         self._show_progress()
         self._stop_button.setEnabled(True)
         self._update_state()
@@ -847,12 +850,33 @@ class PrintersTool(ListWorkspace):
             return
         run.done += 1
         self._checked[printer_id] = checked
+        self._read_now.add(printer_id)
         self.table.show_cells(printer_id)
         self._count_attention()
         if self.table.selected_ids() in ([printer_id], []):
             self._selection_changed()
         self._show_progress()
         self.checks_changed.emit()
+
+    def _keep_printers_current(self) -> None:
+        read, self._read_now = self._read_now, set()
+        doc = self._writable()
+        if doc is None or self.sample_shown():
+            return
+        given = {
+            printer_id: (c.reading.brand, c.reading.model, c.reading.serial)
+            for printer_id in read
+            if (c := self._checked.get(printer_id)) is not None and c.reading is not None
+        }
+        new = keep_current(doc.hosts, given)
+        if new is doc.hosts:
+            return
+        try:
+            doc.commit(new)
+        except (HostListFileError, OSError) as e:
+            log.info("Refresh: the printers' own values weren't saved: %s", e)
+            return
+        self._owner().refresh()
 
     def _set_doc360_account(self) -> None:
         if change_doc360_account(self.details):
@@ -881,6 +905,7 @@ class PrintersTool(ListWorkspace):
         if run is None:
             return
         self._run = None
+        self._keep_printers_current()
         before, self._before_auto = self._before_auto, None
         self._show_progress()
         self._update_state()
@@ -934,7 +959,8 @@ class PrintersTool(ListWorkspace):
             return
         if key in ("brand", "serial"):
             value = value.upper()
-        info = replace(info_of(printer), **{key: value})
+        info = info_of(printer)
+        info = replace(info, **{key: value}, from_printer=info.from_printer | {key})
         try:
             new = doc.hosts.update_host(with_info(printer, info))
         except HostListRuleError as e:

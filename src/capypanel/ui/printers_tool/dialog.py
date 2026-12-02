@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from PySide6.QtWidgets import (
     QComboBox,
@@ -49,6 +49,7 @@ class PrinterDialog(QDialog):
         self.setWindowTitle(_("Edit printer") if printer else _("Add printer"))
         info = info_of(printer) if printer else PrinterInfo()
         self._extra = info.extra
+        self._from_printer = {name: getattr(info, name) for name in info.from_printer}
 
         self.name = QLineEdit(printer.name if printer else "")
         self.name.setMaxLength(MAX_NAME)
@@ -128,6 +129,8 @@ class PrinterDialog(QDialog):
             counter_source=str(self.source.currentData()),
             extra=self._extra,
         )
+        kept = {name for name, value in self._from_printer.items() if getattr(info, name) == value}
+        info = replace(info, from_printer=frozenset(kept))
         return PrinterValues(
             name=self.name.text().strip(),
             address=self.address.text().strip(),
