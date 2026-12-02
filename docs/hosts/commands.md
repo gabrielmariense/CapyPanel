@@ -211,7 +211,7 @@ can't be woken: "read its PC facts once while it's on".
     - CapyPanel looks the PC up every 15 seconds. After 5 minutes with no answer, the cell clears
       and the status bar says the PC didn't answer, and why that may be.
     - The MAC also comes from a status check that finds the PC on your own subnet (CapyPanel asks
-      your PC, which already knows it), or from a **MAC address** column when you
+      your PC, which usually knows it already), or from a **MAC address** column when you
       [add hosts from a spreadsheet](host-lists.md#host-lists-add-hosts-from-a-spreadsheet). The
       newest read MAC is used; the imported one only when none was read.
     - Windows wakes from sleep and hibernation. From a full shutdown, which is what **Shut down**
@@ -286,7 +286,8 @@ PC last. Every PC that can be ticked is, to begin with.
       same PC**: CapyPanel remembers the name and reads that PC again.
     - "Couldn't confirm it's DESK-02: the network didn't let CapyPanel read its name.": it stays
       ticked if CapyPanel can read who is signed in there, and the line on top counts it.
-    - A host given by its IP address is compared with the name it gave the last time.
+    - A host given by its IP address is compared with the name it gave the last time; the first
+      time, the name it gives is taken as its own.
 
 ??? note "More about the window"
 
@@ -309,8 +310,8 @@ PC last. Every PC that can be ticked is, to begin with.
       shutdown adds "· Cancel", which calls it off on those PCs.
     - **Copy** copies the summary and every row. **Try again** runs the rows that didn't work on
       the PCs that were read; **Try another account…** asks for an account for the PCs that
-      refused yours, or where it isn't an administrator. Once a PC refuses an account, the PCs left
-      aren't tried with it.
+      refused yours, or where it isn't an administrator. A typed account is tried on one PC at a
+      time until one accepts it: if one refuses it first, the PCs left aren't tried with it.
     - Closing the window leaves the summary in the status bar.
     - Selected hosts hidden by the search or a closed group are left out, and a line says how many.
       Hosts without an address are skipped.

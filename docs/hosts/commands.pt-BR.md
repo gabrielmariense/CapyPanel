@@ -233,7 +233,8 @@ conhecido não pode ser despertado: "leia os dados do PC uma vez com ele ligado"
     - O CapyPanel procura o PC a cada 15 segundos. Depois de 5 minutos sem resposta, a célula se
       apaga e a barra de status diz que o PC não respondeu, e por que isso pode ter acontecido.
     - O MAC também vem de uma verificação de status que encontra o PC na sua própria sub-rede (o
-      CapyPanel pergunta ao seu PC, que já o conhece), ou de uma coluna **Endereço MAC** quando você
+      CapyPanel pergunta ao seu PC, que em geral já o conhece), ou de uma coluna **Endereço MAC**
+      quando você
       [adiciona hosts de uma planilha](host-lists.pt-BR.md#host-lists-add-hosts-from-a-spreadsheet).
       Vale o MAC lido mais recente; o importado, só quando nenhum foi lido.
     - O Windows desperta da suspensão e da hibernação. De um desligamento completo, que é o que o
@@ -315,7 +316,8 @@ seu próprio PC por último. De início, todo PC que pode ser marcado está marc
     - "Não foi possível confirmar que é DESK-02: a rede não deixou o CapyPanel ler o nome dele.":
       ele continua marcado se o CapyPanel consegue ler quem está conectado nele, e a linha de cima
       o conta.
-    - Um host dado pelo endereço IP é comparado com o nome que deu da última vez.
+    - Um host dado pelo endereço IP é comparado com o nome que deu da última vez; na primeira
+      vez, o nome que ele der é tomado como o dele.
 
 ??? note "Mais sobre a janela"
 
@@ -341,8 +343,8 @@ seu próprio PC por último. De início, todo PC que pode ser marcado está marc
       PCs.
     - O **Copiar** copia o resumo e todas as linhas. O **Tentar de novo** roda as linhas que não
       deram certo nos PCs que foram lidos; o **Tentar outra conta…** pede uma conta para os PCs que
-      recusaram a sua, ou onde ela não é administradora. Depois que um PC recusa uma conta, os PCs
-      que faltam não são tentados com ela.
+      recusaram a sua, ou onde ela não é administradora. Uma conta digitada é tentada num PC por
+      vez até um aceitá-la: se um a recusar antes disso, os PCs que faltam não são tentados com ela.
     - Fechar a janela deixa o resumo na barra de status.
     - Hosts selecionados escondidos pela pesquisa ou por um grupo fechado ficam de fora, e uma
       linha diz quantos. Hosts sem endereço são pulados.
