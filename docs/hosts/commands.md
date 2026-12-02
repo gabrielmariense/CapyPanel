@@ -329,6 +329,8 @@ PC last. Every PC that can be ticked is, to begin with.
 cancelled restart, wake, log off, disconnect, message, restarted service or spooler and deleted
 profile done from CapyPanel, by anyone using the list, newest first under day headings.
 
+![The History window: ten lines over three days under Today, Yesterday and a date, one failed with Access denied and one profile skipped, at All PCs, All commands and Any time](../images/history-window-dark.png)
+
 1. Read each line's **Time**, **PC**, **What**, **Result** and **By**.
 2. Narrow it with **Search the history**, a PC (**All PCs**), a command (**All commands**) or a
    time (**Any time**, **Today**, **Last 7 days**, **Last 30 days**). The count on the right says

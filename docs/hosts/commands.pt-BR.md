@@ -362,6 +362,8 @@ desligamento, reinicialização cancelada, sinal para despertar, logoff, descone
 ou spooler reiniciado e perfil excluído pelo CapyPanel, por qualquer pessoa que usa a lista, do mais
 novo para o mais velho, sob títulos de dia.
 
+![A janela Histórico: dez linhas em três dias sob Hoje, Ontem e uma data, uma com falha por Acesso negado e um perfil ignorado, em Todos os PCs, Todos os comandos e Qualquer data](../images/history-window-dark-pt-BR.png)
+
 1. Leia a **Hora**, o **PC**, o **O quê**, o **Resultado** e o **Por** de cada linha.
 2. Filtre com o **Pesquisar no histórico**, um PC (**Todos os PCs**), um comando (**Todos os
    comandos**) ou um período (**Qualquer data**, **Hoje**, **Últimos 7 dias**, **Últimos 30
