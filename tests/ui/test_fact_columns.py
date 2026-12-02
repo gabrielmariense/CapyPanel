@@ -128,6 +128,32 @@ def test_name_and_status_stay_greyed_and_ticked_and_a_saved_hide_skips_them(
     win.close()
 
 
+def test_a_dragged_column_order_is_kept_and_restore_puts_it_back(
+    qapp: QApplication, folder: Path
+) -> None:
+    win = _open(folder)
+    table = win.hosts.table
+    header = table.header()
+    header.moveSection(header.visualIndex(table.STATUS), 1)
+    assert table.order()[:3] == ["computer", "status", "address"]
+    assert win.hosts.prefs["column_order"][:3] == ["computer", "status", "address"]
+    menu = QMenu()
+    table.fill_columns_menu(menu)
+    titles = [a.text() for a in menu.actions() if a.isCheckable()]
+    assert titles[:3] == ["Name", "Status", "Address"]
+    restore = next(a for a in menu.actions() if a.text() == "&Restore column order")
+    assert restore.isEnabled()
+    again = CapyWindow(win.paths, dict(win.prefs))
+    assert again.hosts.table.order()[:3] == ["computer", "status", "address"]
+    again.close()
+    restore.trigger()
+    assert table.order() == list(table.COLUMNS)
+    assert win.hosts.prefs["column_order"] == list(table.COLUMNS)
+    table.set_order(["status", "computer"])
+    assert table.order()[:2] == ["computer", "status"]
+    win.close()
+
+
 def test_a_column_ticked_outside_the_view_is_scrolled_into_it(
     window: CapyWindow, qapp: QApplication
 ) -> None:

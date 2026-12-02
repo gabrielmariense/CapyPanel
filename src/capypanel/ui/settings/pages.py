@@ -193,8 +193,9 @@ class GeneralPage(Page):
             SettingRow(_("&Language"), _("The app's language. Changes at once."), self.language),
             SettingRow(
                 _("&Rows"),
-                _("Compact takes about a quarter off the height of table rows and Details' lines, "
-                  "so more fit on the screen. Buttons and fields keep their size."),
+                _("Compact takes about a quarter off the height of table rows and brings the "
+                  "Details panel's lines closer together, so more fit on the screen. Buttons and "
+                  "fields keep their size."),
                 self.rows,
             ),
         )  # fmt: skip

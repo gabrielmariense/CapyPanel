@@ -427,6 +427,9 @@ msgstr "&Restaurar"
 msgid "&Restore built-in…"
 msgstr "&Restaurar originais…"
 
+msgid "&Restore column order"
+msgstr "&Restaurar a ordem das colunas"
+
 msgid "&Restore default"
 msgstr "Restaurar &padrão"
 
@@ -1310,8 +1313,8 @@ msgctxt "rows"
 msgid "Compact"
 msgstr "Compactas"
 
-msgid "Compact takes about a quarter off the height of table rows and Details' lines, so more fit on the screen. Buttons and fields keep their size."
-msgstr "Compactas tiram cerca de um quarto da altura das linhas das tabelas e dos Detalhes, para caber mais na tela. Botões e campos mantêm o tamanho."
+msgid "Compact takes about a quarter off the height of table rows and brings the Details panel's lines closer together, so more fit on the screen. Buttons and fields keep their size."
+msgstr "Compactas tiram cerca de um quarto da altura das linhas das tabelas e aproximam as linhas do painel de detalhes, para caber mais na tela. Botões e campos mantêm o tamanho."
 
 msgid "Computer Management"
 msgstr "Gerenciamento do Computador"

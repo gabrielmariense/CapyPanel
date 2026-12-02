@@ -613,7 +613,8 @@ def fill_sort_menu(menu: QMenu, tree: QTreeView) -> None:
     header, model = tree.header(), tree.model()
     section, order = header.sortIndicatorSection(), header.sortIndicatorOrder()
     columns, ways = QActionGroup(menu), QActionGroup(menu)
-    for index in range(header.count()):
+    for visual in range(header.count()):
+        index = header.logicalIndex(visual)
         title = model.headerData(index, Qt.Orientation.Horizontal)
         if tree.isColumnHidden(index) or not isinstance(title, str) or not title:
             continue
@@ -650,6 +651,7 @@ class ItemTable(QTreeWidget):
         self._rows: dict[str, SortedRow] = {}
         self._widths: dict[str, int] = {}
         self._sizing = False
+        self._ordering = False
         middle = {self.GIVES_WAY[0]} if self.GIVES_WAY is not None else set()
         self._marker = MatchMarker(self, columns=set(self.SEARCHED), middle=middle)
         self.setItemDelegate(self._marker)
@@ -658,7 +660,9 @@ class ItemTable(QTreeWidget):
             self.setColumnHidden(index, key in self.OFF)
         header = self.header()
         header.setStretchLastSection(False)
-        header.setSectionsMovable(False)
+        header.setSectionsMovable(True)
+        header.setFirstSectionMovable(False)
+        header.sectionMoved.connect(self._moved)
         header.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         header.customContextMenuRequested.connect(self._columns_menu)
         header.sectionResized.connect(self._resized)
@@ -838,9 +842,35 @@ class ItemTable(QTreeWidget):
         self.fill_columns_menu(menu)
         popup(menu, self.header().viewport().mapToGlobal(position))
 
+    def order(self) -> list[str]:
+        header = self.header()
+        return [self.COLUMNS[header.logicalIndex(v)] for v in range(header.count())]
+
+    def set_order(self, keys: object) -> None:
+        wanted = [k for k in keys if k in self.COLUMNS] if isinstance(keys, list) else []
+        wanted = [self.COLUMNS[0], *(k for k in wanted if k != self.COLUMNS[0])]
+        wanted += [k for k in self.COLUMNS if k not in wanted]
+        header = self.header()
+        self._ordering = True
+        for visual, key in enumerate(wanted):
+            header.moveSection(header.visualIndex(self.COLUMNS.index(key)), visual)
+        self._ordering = False
+        self._place_columns()
+
+    def restore_order(self) -> None:
+        self.set_order(list(self.COLUMNS))
+        self.columns_changed.emit()
+
+    def _moved(self, _logical: int, _old: int, _new: int) -> None:
+        if self._ordering:
+            return
+        self._place_columns()
+        self.columns_changed.emit()
+
     def fill_columns_menu(self, menu: QMenu) -> None:
         header = self.headerItem()
-        for index in range(len(self.COLUMNS)):
+        for visual in range(len(self.COLUMNS)):
+            index = self.header().logicalIndex(visual)
             item = menu.addAction(header.text(index))
             item.setCheckable(True)
             item.setChecked(not self.isColumnHidden(index))
@@ -850,6 +880,8 @@ class ItemTable(QTreeWidget):
             item.toggled.connect(lambda shown, i=index: self._show_column(i, shown))
         menu.addSeparator()
         menu.addAction(_("&Fit columns to content"), self.fit_columns)
+        restore = menu.addAction(_("&Restore column order"), self.restore_order)
+        restore.setEnabled(self.order() != list(self.COLUMNS))
 
     def fill_sort_menu(self, menu: QMenu) -> None:
         fill_sort_menu(menu, self)

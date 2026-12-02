@@ -292,6 +292,7 @@ class ListWorkspace(Tool):
         self.nav.set_tags_visible(a.show_tags.isChecked())
         self.nav.restore_split(self.prefs.get("nav_splitter"))
         self.table.set_widths(self.prefs.get("column_widths"))
+        self.table.set_order(self.prefs.get("column_order"))
         self.table.set_ticked_columns(self.prefs.get("shown_columns"))
         self.table.set_hidden_columns(self.prefs.get("hidden_columns"))
         self._columns_shown()
@@ -404,6 +405,7 @@ class ListWorkspace(Tool):
 
     def _save_columns(self) -> None:
         self.prefs["hidden_columns"] = self.table.hidden_columns()
+        self.prefs["column_order"] = self.table.order()
         if self.table.OFF:
             self.prefs["shown_columns"] = self.table.ticked_columns()
         self._save_prefs()
@@ -1219,7 +1221,10 @@ class ListWorkspace(Tool):
     def add_copy_menu(self, menu: QMenu) -> None:
         copy = menu.addMenu(_("Co&py"))
         rows = sorted(self.table.selectedItems(), key=self.table.indexOfTopLevelItem)
-        for column, key in enumerate(self.table.COLUMNS):
+        header = self.table.header()
+        for visual in range(header.count()):
+            column = header.logicalIndex(visual)
+            key = self.table.COLUMNS[column]
             if self.table.isColumnHidden(column):
                 continue
             if (action := self.copy_action(key)) is not None:
