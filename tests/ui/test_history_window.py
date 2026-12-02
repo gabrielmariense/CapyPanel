@@ -206,6 +206,7 @@ def test_it_opens_on_one_pc_when_asked_and_view_history_has_ctrl_h(
     window.hosts.open_history(_id(window, "PC-1"))
     shown = window.hosts._history_window
     assert isinstance(shown, HistoryWindow) and shown.pc.currentText() == "PC-1"
+    assert shown.help_button.place() == "commands-the-history"
     a = window.hosts.commands
     assert a.show_history.shortcut().toString() == "Ctrl+H" and a.show_history.isEnabled()
     assert a.show_history in window.hosts.view_actions()[-1]

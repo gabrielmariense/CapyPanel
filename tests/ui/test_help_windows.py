@@ -180,6 +180,10 @@ def test_the_commands_window_s_question_mark_follows_the_command_picked(
     commands.pick(next(r for r in commands.rows if r.command.id == "restart"))
     commands.help_button.click()
     assert no_browser == [f"{SITE}hosts/commands/#commands-restart-or-shut-down-a-pc"]
+    for command_id, place in [("wake", "commands-wake-a-pc"),
+                              ("restart-service", "commands-restart-a-service")]:  # fmt: skip
+        commands.pick(next(r for r in commands.rows if r.command.id == command_id))
+        assert commands.help_place() == place
     monkeypatch.setattr(commands, "picked", lambda: None)
     assert commands.help_place() == "commands-the-commands-window"
     assert set(COMMAND_PLACES) == {c.id for c in COMMANDS}

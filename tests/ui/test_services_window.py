@@ -270,6 +270,7 @@ def test_the_window_opens_from_the_command_on_the_hosts_own_connection_kind(
 
     def run(dialog: QDialog) -> int:
         assert isinstance(dialog, ServicesDialog)
+        assert dialog.help_button.place() == "commands-restart-a-service"
         opened.append(dialog._vnc)  # noqa: SLF001
         return 0
 

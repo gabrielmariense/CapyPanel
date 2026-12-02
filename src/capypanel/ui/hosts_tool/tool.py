@@ -966,11 +966,7 @@ class HostsTool(ListWorkspace):
         accounts = self._accounts_of([(t.key, t.address) for t in targets])
         if accounts is None:
             return
-        groups: list[str] = []
-        for host in shown:
-            group = doc.hosts.group(host.group) if host.group else None
-            if group is not None and group.name not in groups:
-                groups.append(group.name)
+        groups = group_names(shown, doc.hosts)
         dialog = SeveralDialog(
             self, self, command_id, targets, accounts=accounts, kept=self.kept_names(),
             groups=groups, hidden=len(picked) - len(shown),
@@ -1088,22 +1084,15 @@ class HostsTool(ListWorkspace):
         assert self._doc is not None
         host_list, now = self._doc.hosts, datetime.now(UTC)
         rows: list[SeveralRow] = []
-        groups: list[str] = []
-        loose = False
-        for host in self.table.in_shown_order(items):
+        ordered = self.table.in_shown_order(items)
+        for host in ordered:
             status, pending = self._status_found.get(host.id), self._pending.get(host.id)
             rows.append(SeveralRow(
                 host.id, host.name, (status[0], status[1]) if status else None,
                 self._users_found.get(host.id),
                 pending if pending is not None and pending.at > now else None,
             ))  # fmt: skip
-            group = host_list.group(host.group) if host.group else None
-            if group is None:
-                loose = True
-            elif group.name not in groups:
-                groups.append(group.name)
-        if groups and loose:
-            groups.append(_("No group"))
+        groups = group_names(ordered, host_list)
         return SeveralDetails(
             tuple(rows), tuple(groups), self.quick_commands(),
             reachable=any(h.connect_address for h in items), refreshing=self._run is not None,
@@ -2431,6 +2420,20 @@ class HostsTool(ListWorkspace):
     def show_attention(self) -> None:
         if self._back_online is not None:
             self.table.select_ids([self._back_online])
+
+
+def group_names(hosts: Sequence[Host], host_list: HostList) -> list[str]:
+    names: list[str] = []
+    loose = False
+    for host in hosts:
+        group = host_list.group(host.group) if host.group else None
+        if group is None:
+            loose = True
+        elif group.name not in names:
+            names.append(group.name)
+    if names and loose:
+        names.append(_("No group"))
+    return names
 
 
 def _braces(text: str) -> str:

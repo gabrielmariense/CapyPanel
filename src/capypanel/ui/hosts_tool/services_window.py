@@ -189,7 +189,7 @@ def ask_start_service(parent: QWidget | None, host: str, service: str) -> bool:
 
 class ServicesDialog(ReadList):
     READ = "Services"
-    HELP_PLACE = "commands-open-a-pcs-folders-and-admin-tools"
+    HELP_PLACE = "commands-restart-a-service"
 
     def __init__(self, parent: QWidget | None, runner: "Runner", target: "HostTarget",
                  report: "Report", *, vnc: bool,

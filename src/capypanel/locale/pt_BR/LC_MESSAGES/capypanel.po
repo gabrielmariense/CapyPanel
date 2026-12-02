@@ -670,6 +670,9 @@ msgstr "Um host com este nome já está na lista, {place}"
 msgid "A list named “{name}” is already there. Replace it with an empty one?"
 msgstr "Já existe uma lista chamada “{name}” ali. Substituí-la por uma vazia?"
 
+msgid "A mac column gives each PC's MAC address, for Wake. Wake uses it until CapyPanel reads the PC's own. Colons or dashes both work."
+msgstr "Uma coluna mac traz o endereço MAC de cada PC, para o Despertar. O Despertar usa esse endereço até o CapyPanel ler o do próprio PC. Dois-pontos ou hifens, os dois servem."
+
 msgid "A name is required."
 msgstr "O nome é obrigatório."
 
@@ -2641,6 +2644,9 @@ msgstr "Procura em todos os hosts da lista, em qualquer grupo"
 
 msgid "MAC address"
 msgstr "Endereço MAC"
+
+msgid "MAC addresses"
+msgstr "Endereços MAC"
 
 msgid "Made for testing, not a release. Check for updates offers the release of the same number once it's out."
 msgstr "Feita para testes, não é uma versão publicada. Procurar nova versão oferece a publicada do mesmo número quando ela sair."

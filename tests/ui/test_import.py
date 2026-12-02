@@ -5,7 +5,14 @@ import pytest
 from capywindow import CapyWindow
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QLineEdit, QMessageBox
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QDialogButtonBox,
+    QLineEdit,
+    QMessageBox,
+    QPlainTextEdit,
+)
 
 from capypanel.core import settings
 from capypanel.core.hosts import card, listfile
@@ -180,11 +187,22 @@ def test_ssh_s_inventory_imports_hosts_too(
     assert window.statusBar().currentMessage() == "Added 2 hosts."
 
 
-def test_formats_shows_hosts_the_ssh_columns(qapp: QApplication) -> None:
+def test_formats_shows_hosts_the_mac_and_ssh_columns(qapp: QApplication) -> None:
     hosts, base = HostsFormats(None), FormatsDialog(None)
     titles = [b.text() for b in hosts.buttons.buttons()]
-    assert titles == ["Hostnames", "Name and address", "CSV with headers", "SSH servers"]
+    assert titles == [
+        "Hostnames", "Name and address", "CSV with headers", "MAC addresses", "SSH servers",
+    ]  # fmt: skip
     assert len(base.buttons.buttons()) == 3
+    page = hosts.findChildren(QPlainTextEdit)[3].toPlainText().splitlines()
+    assert page[0] == "name,address,mac" and len(page) == 3
+    dialog = HostsImportDialog(None, HostList(), NO_GROUP)
+    dialog.set_text("\n".join(page))
+    shown = [dialog.table.topLevelItem(i) for i in range(2)]
+    assert [r.text(dialog.col["mac"]) for r in shown if r is not None] == [
+        "00:1A:2B:3C:4D:5E", "00:1A:2B:3C:4D:5F",
+    ]  # fmt: skip
+    assert dialog.imported_list() is not None
 
 
 def test_a_port_ssh_exe_can_t_take_is_said_in_the_row(qapp: QApplication) -> None:

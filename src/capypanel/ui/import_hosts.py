@@ -670,4 +670,16 @@ class HostsFormats(FormatsDialog):
             "one; otherwise ssh.exe's own settings."
         )
         typed = "\n".join(",".join(row) for row in [header, *rows])
-        return [*super()._formats(), (_("SSH servers"), self._page(about, typed, header, rows))]
+        mac_header = ["name", "address", "mac"]
+        mac_rows = [["Desk 01", "192.0.2.21", "00:1A:2B:3C:4D:5E"],
+                    ["Desk 02", "192.0.2.22", "00-1A-2B-3C-4D-5F"]]  # fmt: skip
+        mac_about = _(
+            "A mac column gives each PC's MAC address, for Wake. Wake uses it until CapyPanel "
+            "reads the PC's own. Colons or dashes both work."
+        )
+        mac_typed = "\n".join(",".join(row) for row in [mac_header, *mac_rows])
+        return [
+            *super()._formats(),
+            (_("MAC addresses"), self._page(mac_about, mac_typed, mac_header, mac_rows)),
+            (_("SSH servers"), self._page(about, typed, header, rows)),
+        ]

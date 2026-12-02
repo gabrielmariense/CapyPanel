@@ -638,7 +638,7 @@ class SeveralDialog(QDialog):
 
         typed = not self._ran and several.needs_typed_number(self.command_id, n, self.delay())
         self.note.setText(self._note_text())
-        self.note.setVisible(not typed and not self._ran)
+        self.note.setVisible(not self._ran)
         self.wake_line.setText(self._wake_line_text(n))
         self.wake_line.setVisible(bool(self.wake_line.text()))
         self.typed_label.setVisible(typed)

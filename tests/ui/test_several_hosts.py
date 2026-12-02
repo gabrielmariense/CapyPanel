@@ -27,6 +27,7 @@ from capypanel.ui.hosts_tool import tool as hosts_tool
 from capypanel.ui.hosts_tool.command_windows import OpenPathDialog
 from capypanel.ui.hosts_tool.host_state import Facts
 from capypanel.ui.hosts_tool.several import CHECK, HOST, RESULT, WAKE, SeveralDialog
+from capypanel.ui.hosts_tool.tool import group_names
 
 ANA = Session("ana", "", "console", "active", None, session_id=1, locked=False)
 BRUNO = Session("bruno", "", "rdp", "disconnected", None, session_id=2)
@@ -264,6 +265,14 @@ def test_shut_down_says_which_hosts_wake_can_bring_back(
     dialog.reject()
 
 
+def test_the_window_and_details_name_no_group_the_same_way(qapp: QApplication) -> None:
+    hl, lab = HostList().add_group("Lab A")
+    hl, one = hl.add_host("Desk 1", lab.id, address="192.0.2.1")
+    hl, loose = hl.add_host("Desk 9", "", address="192.0.2.9")
+    assert group_names([one, loose], hl) == ["Lab A", "No group"]
+    assert group_names([loose], hl) == [] and group_names([one, one], hl) == ["Lab A"]
+
+
 def test_ten_pcs_or_more_with_nothing_to_take_it_back_need_the_number_typed(
     window: CapyWindow, calls: list[tuple[Any, ...]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -271,7 +280,8 @@ def test_ten_pcs_or_more_with_nothing_to_take_it_back_need_the_number_typed(
     monkeypatch.setattr(several_ui.several, "TYPED_FROM", 2)
     dialog.when.setCurrentIndex(0)
     assert dialog.action.text() == "&Restart 2 hosts now"
-    assert not dialog.typed.isHidden() and dialog.note.isHidden()
+    assert not dialog.typed.isHidden() and not dialog.note.isHidden()
+    assert dialog.note.text().startswith("Now restarts them at once, with no warning on their")
     assert dialog.typed_label.text() == "&Type 2 to confirm. Once sent, it can't be stopped."
     assert not dialog.action.isEnabled()
     dialog.typed.setText("3")

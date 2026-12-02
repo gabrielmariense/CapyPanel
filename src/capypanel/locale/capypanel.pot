@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 10:35-0300\n"
+"POT-Creation-Date: 2026-12-02 16:25-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -677,6 +677,11 @@ msgstr ""
 
 #, python-brace-format
 msgid "A list named “{name}” is already there. Replace it with an empty one?"
+msgstr ""
+
+msgid ""
+"A mac column gives each PC's MAC address, for Wake. Wake uses it until "
+"CapyPanel reads the PC's own. Colons or dashes both work."
 msgstr ""
 
 msgid "A name is required."
@@ -2784,6 +2789,9 @@ msgid "Looks through every host of the list, whatever the group"
 msgstr ""
 
 msgid "MAC address"
+msgstr ""
+
+msgid "MAC addresses"
 msgstr ""
 
 msgid ""

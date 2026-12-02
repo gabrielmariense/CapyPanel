@@ -168,7 +168,7 @@ class HistoryWindow(QDialog):
         self.close_button = QPushButton(_("Close"))
         quiet_default(self.close_button)
         self.close_button.clicked.connect(self.close)
-        self.help_button = help_links.HelpButton("commands-the-commands-window")
+        self.help_button = help_links.HelpButton("commands-the-history")
         top = QHBoxLayout()
         top.addWidget(self.search)
         for combo in (self.pc, self.what, self.when):
