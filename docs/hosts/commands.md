@@ -234,7 +234,8 @@ can't be woken: "read its PC facts once while it's on".
 3. Or click **Restart Print Spooler…**, which stops every printer on that PC for a few seconds;
    documents waiting stay, and print once it's back. A spooler still stopping after 30 seconds
    isn't started, and CapyPanel says so; run it again in a minute, and it waits for the stop
-   before starting the spooler.
+   before starting the spooler. If the spooler stops and doesn't start again, CapyPanel says so,
+   with Windows' reason: until it runs again, that PC can't print.
 
 Both ask first. These are the PC's own printers, not the ones a user added from a print server, and
 not the network printers of the [Printers tool](../printers/printers.md).
@@ -401,5 +402,6 @@ and stays until you close it.
 | <a id="command-nobody-signed-in"></a>"… (nobody signed in)" on a greyed command | The last refresh, under 10 minutes old, found nobody at the PC | Refresh the host if someone has signed in since |
 | <a id="command-no-folder"></a>"there's no folder there." | The path in **Open a path…** isn't a folder | Check the path |
 | <a id="command-spooler-still-stopping"></a>"The Print Spooler on DESK-02 is still stopping after 30 seconds, so it wasn't started again. Try again in a minute." | The spooler took more than 30 seconds to stop, so CapyPanel didn't start it again. Until it runs again, that PC can't print | In a minute, run **Restart Print Spooler…** again: it waits for the stop, then starts the spooler. If it's still stopping after that, restart the PC |
+| <a id="command-spooler-stayed-stopped"></a>"The Print Spooler stopped on DESK-02 and didn't start again: …", or on several hosts **Stopped: didn't start again** | The spooler stopped, but Windows refused to start it again. That PC can't print until it runs | Read Windows' reason. Start it from **Services**, or restart the PC |
 | <a id="command-timed-out"></a>"Couldn't … on DESK-02: it took too long to answer." | No answer came in time: the PC is busy, the network is slow, or the command got stuck there | Try again. If it keeps happening, check the PC |
 | <a id="command-windows-error"></a>"Couldn't … on DESK-02: Windows error …." | Windows on that PC refused the command with a code CapyPanel has no words for | Try again. The code is one of Windows' system error codes, which Microsoft lists by number |

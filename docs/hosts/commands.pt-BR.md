@@ -257,7 +257,9 @@ conhecido não pode ser despertado: "leia os dados do PC uma vez com ele ligado"
 3. Ou clique em **Reiniciar o Spooler de Impressão…**, que para todas as impressoras daquele PC por
    alguns segundos; os documentos aguardando ficam, e saem quando ele volta. Um spooler que ainda
    está parando depois de 30 segundos não é iniciado, e o CapyPanel avisa; use o comando de novo
-   daqui a um minuto, e ele espera o spooler parar antes de iniciá-lo.
+   daqui a um minuto, e ele espera o spooler parar antes de iniciá-lo. Se o spooler parar e não
+   iniciar de novo, o CapyPanel avisa, com o motivo do Windows: até ele voltar, aquele PC não
+   imprime.
 
 Os dois perguntam antes. Estas são as impressoras do próprio PC, não as que um usuário adicionou de
 um servidor de impressão, nem as impressoras de rede da
@@ -438,5 +440,6 @@ próprio Windows, e fica até você fechá-la.
 | <a id="command-nobody-signed-in"></a>"… (ninguém conectado)" num comando esmaecido | A última atualização, de menos de 10 minutos atrás, não achou ninguém no PC | Atualize o host se alguém entrou desde então |
 | <a id="command-no-folder"></a>"não há uma pasta aí." | O caminho em **Abrir um caminho…** não é uma pasta | Confira o caminho |
 | <a id="command-spooler-still-stopping"></a>"O Spooler de Impressão em DESK-02 ainda está parando após 30 segundos, então não foi iniciado de novo. Tente outra vez daqui a um minuto." | O spooler levou mais de 30 segundos para parar, então o CapyPanel não o iniciou de novo. Até o spooler voltar, esse PC não imprime | Daqui a um minuto, use **Reiniciar o Spooler de Impressão…** de novo: ele espera o spooler parar e depois o inicia. Se ainda estiver parando depois disso, reinicie o PC |
+| <a id="command-spooler-stayed-stopped"></a>"O Spooler de Impressão parou em DESK-02 e não iniciou de novo: …", ou em vários hosts **Parado: não iniciou de novo** | O spooler parou, mas o Windows se recusou a iniciá-lo de novo. Aquele PC não imprime até ele voltar | Leia o motivo do Windows. Inicie-o pelos **Serviços**, ou reinicie o PC |
 | <a id="command-timed-out"></a>"Não foi possível … em DESK-02: demorou demais para responder." | A resposta não chegou a tempo: o PC está ocupado, a rede está lenta, ou o comando travou lá | Tente de novo. Se continuar acontecendo, confira o PC |
 | <a id="command-windows-error"></a>"Não foi possível … em DESK-02: Erro do Windows …." | O Windows daquele PC recusou o comando com um código para o qual o CapyPanel não tem palavras | Tente de novo. O código é um dos códigos de erro de sistema do Windows, que a Microsoft lista por número |
