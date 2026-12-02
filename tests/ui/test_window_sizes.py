@@ -39,7 +39,7 @@ RECORDED = {
 
 
 @pytest.fixture
-def window(qapp: QApplication, tmp_path: Path) -> Iterator[CapyWindow]:
+def window(qapp: QApplication, tmp_path: Path, default_theme_after: None) -> Iterator[CapyWindow]:
     (tmp_path / settings.PORTABLE_MARKER).touch()
     hl, desks = HostList().add_group("Front desks")
     hl, _desk = hl.add_host("DESK-01", desks.id, address="192.0.2.11")
