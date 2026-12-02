@@ -385,7 +385,8 @@ class ServicesDialog(ReadList):
 
     def _update(self) -> None:
         picked = None if self._busy else self.picked()
-        can_restart = picked is not None and picked.state == "running"
+        can_restart = (picked is not None and picked.state == "running"
+                       and picked.start is not StartType.DISABLED)  # fmt: skip
         can_start = (picked is not None and picked.state == "stopped"
                      and picked.start is not StartType.DISABLED)  # fmt: skip
         self.restart_button.setEnabled(can_restart)
@@ -396,9 +397,11 @@ class ServicesDialog(ReadList):
             disabled = _("Disabled services can't be started here: CapyPanel doesn't change a "
                          "start type.")  # fmt: skip
             self.start_button.setToolTip(disabled)
+            self.restart_button.setToolTip(_("Disabled services can't be restarted here: Windows "
+                                             "wouldn't start them again."))  # fmt: skip
         else:
             self.start_button.setToolTip("" if can_start else why)
-        self.restart_button.setToolTip("" if can_restart else why)
+            self.restart_button.setToolTip("" if can_restart else why)
         pinned = picked is not None and self._pinned(picked)
         self.pin_button.setText(_("&Unpin") if pinned else _("&Pin…"))
         off = picked is not None and picked.start is StartType.DISABLED and not pinned

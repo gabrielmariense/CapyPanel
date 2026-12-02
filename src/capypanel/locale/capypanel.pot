@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 16:25-0300\n"
+"POT-Creation-Date: 2026-12-02 16:42-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1887,6 +1887,11 @@ msgid "Disabled"
 msgstr ""
 
 msgid ""
+"Disabled services can't be restarted here: Windows wouldn't start them "
+"again."
+msgstr ""
+
+msgid ""
 "Disabled services can't be started here: CapyPanel doesn't change a start"
 " type."
 msgstr ""
@@ -3185,6 +3190,10 @@ msgid "Not reached: the PC didn't answer"
 msgstr ""
 
 msgid "Not read yet"
+msgstr ""
+
+msgctxt "row"
+msgid "Not restarted: disabled"
 msgstr ""
 
 msgid "Not run."
@@ -4944,6 +4953,10 @@ msgctxt "service"
 msgid "Stopped"
 msgstr ""
 
+msgctxt "row"
+msgid "Stopped: didn't start again"
+msgstr ""
+
 msgid "Stopped: the printer stopped without saying why."
 msgstr ""
 
@@ -5103,6 +5116,12 @@ msgstr ""
 msgid ""
 "The Print Spooler is still stopping after {seconds} seconds, so it wasn't"
 " started again. Try again in a minute."
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"The Print Spooler on {host} is disabled, so it was left as it is: Windows"
+" wouldn't start it again."
 msgstr ""
 
 #, python-brace-format
@@ -7394,6 +7413,12 @@ msgid ""
 msgstr ""
 
 #, python-brace-format
+msgid ""
+"{service} on {host} is disabled, so it was left as it is: Windows "
+"wouldn't start it again."
+msgstr ""
+
+#, python-brace-format
 msgid "{service} on {host} is disabled, so it wasn't started."
 msgstr ""
 
@@ -7429,6 +7454,20 @@ msgstr ""
 
 #, python-brace-format
 msgid "{service} started on {host}."
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"{service} stopped on {host} and didn't start again, so {names} stays "
+"stopped too: {reason}"
+msgid_plural ""
+"{service} stopped on {host} and didn't start again, so {names} stay "
+"stopped too: {reason}"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{service} stopped on {host} and didn't start again: {reason}"
 msgstr ""
 
 #, python-brace-format

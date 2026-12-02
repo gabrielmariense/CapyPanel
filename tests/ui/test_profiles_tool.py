@@ -1455,6 +1455,31 @@ def test_last_cleaned_fills_only_when_a_profile_was_deleted_and_comes_back_with_
     assert _host_row(tool, "DESK-03")[hosts_page.CLEANED] != ""
 
 
+def test_a_tab_kept_open_across_a_list_switch_writes_to_its_own_list(
+    window: CapyWindow, monkeypatch: pytest.MonkeyPatch, deletes: Deletes, tmp_path: Path
+) -> None:
+    tool = _tool(window)
+    page = _open(window)
+    first = window.hosts.list_path()
+    assert first is not None
+    lines_where = window.hosts._history_places()  # noqa: SLF001
+    facts_where = window.hosts._facts_places()  # noqa: SLF001
+    assert facts_where is not None
+    key = _id(window, "DESK-03")
+    other = tmp_path / "office.json"
+    listfile.save(other, HostList(), expected=None)
+    window.hosts.open_list(other)
+    assert window.hosts.list_path() == other
+    page.table.tick(RUI.ident)
+    _answer(monkeypatch, _typed("delete"))
+    tool.bar.delete_button.click()
+    assert deletes.asked == [RUI.user]
+    assert [line.host_id for line in history.read(lines_where)] == [key]
+    assert history.read(window.hosts._history_places()) == []  # noqa: SLF001
+    assert window.hosts.history_lines() == []
+    assert facts_store.load(facts_where)[key].cleaned_at is not None
+
+
 def test_while_a_host_deletes_its_tab_wont_close_and_its_rows_always_show(
     window: CapyWindow, monkeypatch: pytest.MonkeyPatch, deletes: Deletes, worker: Worker
 ) -> None:

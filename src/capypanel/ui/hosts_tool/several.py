@@ -3,7 +3,7 @@ import threading
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import shiboken6
 from PySide6.QtCore import QEvent, QObject, Qt, Signal
@@ -53,6 +53,7 @@ from capypanel.ui.hosts_tool.runner import (
     reason_text,
     recipients,
     sender,
+    stayed_stopped,
 )
 from capypanel.ui.notes import escape, hint
 from capypanel.ui.tables import fit_menu
@@ -165,6 +166,29 @@ class Work(QObject):
 
     def _report(self, key: str, value: object, error: Exception | None) -> None:
         self.one.emit(key, value, error)
+
+
+class Recorder(QObject):
+    """Qt drops a signal's link to a deleted window's methods; this outlives the window, so
+    commands already sent when it closes still get their History lines."""
+
+    running: ClassVar[set["Recorder"]] = set()
+
+    def __init__(
+        self, got: Callable[[str, object, object], None], finished: Callable[[], None]
+    ) -> None:
+        super().__init__()
+        self._got, self._finished = got, finished
+        Recorder.running.add(self)
+
+    def one(self, key: str, value: object, error: object) -> None:
+        self._got(key, value, error)
+
+    def done(self) -> None:
+        try:
+            self._finished()
+        finally:
+            Recorder.running.discard(self)
 
 
 def by_account(
@@ -449,7 +473,9 @@ class SeveralDialog(QDialog):
             found = tuple(read.found) if read.found is not None else None
             self.tool.keep_users(key, found, users_error)
         if read.seen.verdict is Verdict.SAME and read.seen.name:
-            self._names[key] = (self.targets[key].address, read.seen.name)
+            kept = self._kept.get(key)
+            if not (kept and identity.cut_short(read.seen.name, kept.name)):
+                self._names[key] = (self.targets[key].address, read.seen.name)
         self._fill()
 
     def _reads_finished(self) -> None:
@@ -806,11 +832,13 @@ class SeveralDialog(QDialog):
         others = [r.key for r in rows if r.key not in mine]
         account_of = lambda key: self._accounts.get(self._rows_by_key[key].target.key)  # noqa: E731
         parts = by_account(others, account_of) + by_account(mine, account_of)
-        self._running = Work(parts, self._do)
-        self._running.one.connect(self._got_result)
-        self._running.finished.connect(self._run_finished)
+        work = Work(parts, self._do)
+        recorder = Recorder(self._got_result, self._run_finished)
+        work.one.connect(recorder.one)
+        work.finished.connect(recorder.done)
+        self._running = work
         self._fill()
-        self._running.start()
+        work.start()
 
     def _do(self, key: str, account: Account | None) -> object:
         row = self._rows_by_key[key]
@@ -838,8 +866,6 @@ class SeveralDialog(QDialog):
         return None
 
     def _got_result(self, key: str, value: object, error: object) -> None:
-        if not self._alive():
-            return
         row = self._rows_by_key[key]
         failed = error if isinstance(error, BaseException) else None
         if failed is not None:
@@ -859,7 +885,8 @@ class SeveralDialog(QDialog):
             account = self._accounts.get(row.target.key)
             line = self.tool.history_line(row.target, record, account, failed, run=self._run)
             self.tool.record([line])
-        self._fill()
+        if self._alive():
+            self._fill()
 
     def _done_text(self, row: Row, value: object) -> str:
         host = row.target.name
@@ -895,7 +922,9 @@ class SeveralDialog(QDialog):
                 text = npgettext("row", "Not started again: {names}", "Not started again: {names}",
                                  len(error.dependents))  # fmt: skip
                 return text.format(names=names)
-            return _("Failed: {reason}").format(reason=reason_text(error.error, row.target.name))
+            return pgettext("row", "Stopped: didn't start again")
+        if isinstance(error, RemoteError) and error.code == services.DISABLED:
+            return pgettext("row", "Not restarted: disabled")
         if self._pin is not None and isinstance(error, services.NotStopped):
             return pgettext("row", "Not started: still stopping")
         if isinstance(error, services.NotStopped) and error.state == "stopping":
@@ -912,6 +941,12 @@ class SeveralDialog(QDialog):
             text = _("{service} on {host} is still stopping after {seconds} seconds, so it wasn't "
                      "started again. Try again in a minute.")  # fmt: skip
             return text.format(service=service, host=host, seconds=f"{services.STOP_TIMEOUT:.0f}")
+        if isinstance(error, services.NotStartedAgain) and not error.restarted:
+            return stayed_stopped(service, host, error, rich=False)
+        if isinstance(error, RemoteError) and error.code == services.DISABLED:
+            text = _("{service} on {host} is disabled, so it was left as it is: Windows wouldn't "
+                     "start it again.")  # fmt: skip
+            return text.format(service=service, host=host)
         if isinstance(error, services.NotStartedAgain) and error.restarted:
             names = ", ".join(dependent.display for dependent in error.dependents)
             text = ngettext(
@@ -930,7 +965,7 @@ class SeveralDialog(QDialog):
             people = [s.user for s in (read.found if read and read.found else [])
                       if s.state == "active"]  # fmt: skip
             at = self._asked + timedelta(seconds=self._sent_delay)
-            told = people if self.message() else []
+            told = people if self._text else []
             self.tool.power_started(target, restart=self.doing == "restart", at=at,
                                     asked=self._asked, told=told)  # fmt: skip
         elif self.doing == "cancel-restart" and value:
@@ -944,7 +979,7 @@ class SeveralDialog(QDialog):
             self.stop.setEnabled(False)
 
     def _run_finished(self) -> None:
-        if not self._alive() or self._running is None:
+        if self._running is None:
             return
         halted = self._running.halted
         for key in self.run_keys:
@@ -953,6 +988,9 @@ class SeveralDialog(QDialog):
                           "here.") if halted else _("Not run."))  # fmt: skip
                 self.results[key] = Result(text, skipped="not-run")
         self._running = None
+        if not self._alive():
+            self.tool.keep_saying(self._summary())
+            return
         self.stop.setEnabled(True)
         self._fill()
 
@@ -967,8 +1005,10 @@ class SeveralDialog(QDialog):
     def _left_out(self) -> tuple[int, int]:
         if not self._first_pass() or self.command_id == "log-off":
             return 0, 0
-        unreached = sum(1 for r in self.reads.values() if unanswered(r.error))
-        return unreached, self._others()
+        late = set(self._late())
+        reads = [read for key, read in self.reads.items() if key not in late]
+        unreached = sum(1 for r in reads if unanswered(r.error))
+        return unreached, sum(1 for r in reads if r.seen.verdict is Verdict.OTHER)
 
     def _summary(self) -> str:
         results = [self.results[k] for k in self.run_keys if k in self.results]
@@ -1054,10 +1094,14 @@ class SeveralDialog(QDialog):
         self._start(rows, fresh=True)
 
     def _not_reached(self) -> list[Row]:
-        keys = [*self.run_keys, *self._late()]
-        return [self._rows_by_key[k] for k in keys
-                if (r := self.results.get(k)) is not None and not r.done
-                and self._rows_by_key[k].target.key in self.reads]  # fmt: skip
+        rows = []
+        for key in [*self.run_keys, *self._late()]:
+            result, read = self.results.get(key), self.reads.get(self._rows_by_key[key].target.key)
+            if result is None or result.done or read is None:
+                continue
+            if read.seen.verdict is not Verdict.OTHER and not unanswered(read.error):
+                rows.append(self._rows_by_key[key])
+        return rows
 
     def _refused_rows(self) -> list[Row]:
         return [row for row in self._not_reached()

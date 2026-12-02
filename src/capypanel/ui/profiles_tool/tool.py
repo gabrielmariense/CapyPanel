@@ -1,5 +1,6 @@
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
@@ -1115,15 +1116,16 @@ class ProfilesTool(Tool):
         return self._pages.get(key)
 
     def _context(self, hosts: HostsTool) -> Context:
+        path = hosts.list_path()
         return Context(
             pool=self.pool,
             log_file=lambda: self._shell.paths.user_profiles_log_file,
             message=self._shell.show_message,
             gap=self.inner.handleWidth(),
             another_account=hosts.runner.another_account,
-            cleaned=hosts.keep_cleaned,
+            cleaned=lambda target, at: hosts.keep_cleaned(target, at, path),
             ended=lambda target, ended, account, run: _record_deleted(
-                hosts, target, ended, account, run
+                hosts, target, ended, account, run, path
             ),
             history=lambda: hosts.open_history(kind="delete-profile"),
         )
@@ -1166,7 +1168,12 @@ def _sample_scan(host: str) -> Scan:
 
 
 def _record_deleted(
-    hosts: HostsTool, target: HostTarget, ended: Deleted, account: Account | None, run: str
+    hosts: HostsTool,
+    target: HostTarget,
+    ended: Deleted,
+    account: Account | None,
+    run: str,
+    list_path: Path | None,
 ) -> None:
     result = {
         Outcome.DELETED: history.Result.DONE,
@@ -1176,7 +1183,8 @@ def _record_deleted(
     if result is history.Result.FAILED:
         error = RuntimeError(ended.detail or (ended.why.value if ended.why else ""))
     record = Recorded("delete-profile", (ended.profile.user,))
-    hosts.record([hosts.history_line(target, record, account, error, result=result, run=run)])
+    line = hosts.history_line(target, record, account, error, result=result, run=run)
+    hosts.record([line], list_path)
 
 
 def _target(host: Host) -> HostTarget:

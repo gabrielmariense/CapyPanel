@@ -140,6 +140,27 @@ def failed_text(action: str, host: str, error: BaseException) -> str:
     )
 
 
+def stayed_stopped(
+    service: str, host: str, error: services.NotStartedAgain, *, rich: bool = True
+) -> str:
+    def wrap(text: str) -> str:
+        return escape(text) if rich else text
+
+    named = bold(service) if rich else service
+    reason = wrap(reason_text(error.error, host))
+    if not error.dependents:
+        text = _("{service} stopped on {host} and didn't start again: {reason}")
+        return text.format(service=named, host=wrap(host), reason=reason)
+    text = ngettext(
+        "{service} stopped on {host} and didn't start again, so {names} stays stopped too: "
+        "{reason}",
+        "{service} stopped on {host} and didn't start again, so {names} stay stopped too: {reason}",
+        len(error.dependents),
+    )
+    names = ", ".join(wrap(dependent.display) for dependent in error.dependents)
+    return text.format(service=named, host=wrap(host), names=names, reason=reason)
+
+
 def person(session: Session) -> str:
     return session.user
 
@@ -651,6 +672,11 @@ class Runner(QObject):
                 ).format(host=escape(target.name), seconds=f"{services.STOP_TIMEOUT:.0f}")
                 report("spooler", Outcome(text, error))
                 return
+            if isinstance(error, RemoteError) and error.code == services.DISABLED:
+                text = _("The Print Spooler on {host} is disabled, so it was left as it is: "
+                         "Windows wouldn't start it again.")  # fmt: skip
+                report("spooler", Outcome(text.format(host=escape(target.name)), error))
+                return
             again = lambda: self.restart_spooler(target, report, then)  # noqa: E731
             action = _("restart the Print Spooler")
             self._fail(report, "spooler", action, target, error, again)
@@ -717,6 +743,13 @@ class Runner(QObject):
                 ).format(service=service, host=host, names=names,
                          reason=escape(reason_text(error.error, target.name)))  # fmt: skip
                 report("restart-service", Outcome(text, error.error))
+            elif isinstance(error, services.NotStartedAgain):
+                text = stayed_stopped(display, target.name, error)
+                report("restart-service", Outcome(text, error.error))
+            elif isinstance(error, RemoteError) and error.code == services.DISABLED:
+                text = _("{service} on {host} is disabled, so it was left as it is: Windows "
+                         "wouldn't start it again.").format(service=service, host=host)  # fmt: skip
+                report("restart-service", Outcome(text, error))
             else:
                 cause = error.error if isinstance(error, services.NotStartedAgain) else error
                 self._fail(report, "restart-service", action, target, cause, again)

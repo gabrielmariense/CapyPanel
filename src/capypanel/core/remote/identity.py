@@ -64,6 +64,11 @@ def _same(seen: str, wanted: str) -> bool:
     return len(shorter) == _NETBIOS_NAME and longer.startswith(shorter)
 
 
+def cut_short(seen: str, kept: str) -> bool:
+    a, b = short_name(seen), short_name(kept)
+    return len(a) == _NETBIOS_NAME and len(b) > len(a) and b.startswith(a)
+
+
 def is_ip(address: str) -> bool:
     try:
         ipaddress.ip_address(address.strip("[]"))

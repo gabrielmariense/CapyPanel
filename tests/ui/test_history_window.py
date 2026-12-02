@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -8,7 +9,7 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import QApplication
 
 from capypanel.core import settings
-from capypanel.core.hosts import listfile
+from capypanel.core.hosts import history, listfile
 from capypanel.core.hosts.history import Line, Result
 from capypanel.core.hosts.model import HostList
 from capypanel.ui.hosts_tool.history_window import (
@@ -65,9 +66,11 @@ def _three(win: CapyWindow) -> list[Line]:
 
 
 def _open(win: CapyWindow, host_id: str | None = None, kind: str | None = None) -> HistoryWindow:
-    win.hosts.open_history(host_id, kind)
+    win.hosts.open_history(kind)
     shown = win.hosts._history_window
     assert isinstance(shown, HistoryWindow)
+    if host_id is not None:
+        shown.pc.setCurrentIndex(shown.pc.findData(host_id))
     return shown
 
 
@@ -161,6 +164,18 @@ def test_opening_again_brings_the_same_window_with_the_asked_filter_and_lines_co
     shown.close()
 
 
+def test_opening_the_window_reads_lines_others_wrote_since_the_list_opened(
+    window: CapyWindow,
+) -> None:
+    _three(window)
+    rui = history.places(window.hosts.list_path(), window.hosts._user_dir, "rui@EXAMPLE")
+    theirs = replace(_line(window, "PC-2", "wake", Result.DONE, 0), by="EXAMPLE\\rui")
+    history.write(rui, [theirs])
+    shown = _open(window)
+    assert shown.count.text() == "4 lines"
+    shown.close()
+
+
 def test_copy_takes_the_picked_lines_or_every_line_shown_with_its_day(
     window: CapyWindow,
 ) -> None:
@@ -199,19 +214,19 @@ def test_an_empty_history_says_so_and_the_kept_here_line_shows_only_when_it_appl
     shown.close()
 
 
-def test_it_opens_on_one_pc_when_asked_and_view_history_has_ctrl_h(
+def test_it_opens_on_one_kind_when_asked_and_view_history_has_ctrl_h(
     window: CapyWindow, tmp_path: Path
 ) -> None:
     _three(window)
-    window.hosts.open_history(_id(window, "PC-1"))
+    window.hosts.open_history("restart")
     shown = window.hosts._history_window
-    assert isinstance(shown, HistoryWindow) and shown.pc.currentText() == "PC-1"
+    assert isinstance(shown, HistoryWindow) and shown.what.currentData() == "restart"
     assert shown.help_button.place() == "commands-the-history"
     a = window.hosts.commands
     assert a.show_history.shortcut().toString() == "Ctrl+H" and a.show_history.isEnabled()
     assert a.show_history in window.hosts.view_actions()[-1]
     a.show_history.trigger()
-    assert shown.pc.currentText() == "All PCs" and window.hosts._history_window is shown
+    assert shown.what.currentData() is None and window.hosts._history_window is shown
     other = tmp_path / "lab.json"
     listfile.save(other, HostList(), expected=None)
     window.hosts.open_list(other)

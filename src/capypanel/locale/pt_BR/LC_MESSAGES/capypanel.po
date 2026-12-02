@@ -1822,6 +1822,9 @@ msgctxt "service"
 msgid "Disabled"
 msgstr "Desativado"
 
+msgid "Disabled services can't be restarted here: Windows wouldn't start them again."
+msgstr "Serviços desativados não podem ser reiniciados aqui: o Windows não os iniciaria de novo."
+
 msgid "Disabled services can't be started here: CapyPanel doesn't change a start type."
 msgstr "Serviços desativados não podem ser iniciados aqui: o CapyPanel não muda o tipo de inicialização."
 
@@ -3032,6 +3035,10 @@ msgstr "Sem resposta: o PC não respondeu"
 
 msgid "Not read yet"
 msgstr "Ainda não lido"
+
+msgctxt "row"
+msgid "Not restarted: disabled"
+msgstr "Não reiniciado: desativado"
 
 msgid "Not run."
 msgstr "Não executado."
@@ -4707,6 +4714,10 @@ msgctxt "service"
 msgid "Stopped"
 msgstr "Parado"
 
+msgctxt "row"
+msgid "Stopped: didn't start again"
+msgstr "Parado: não iniciou de novo"
+
 msgid "Stopped: the printer stopped without saying why."
 msgstr "Parada: a impressora parou sem dizer o motivo."
 
@@ -4855,6 +4866,10 @@ msgstr "Os serviços do PC numa lista: reinicie um, ou inicie um que está parad
 #, python-brace-format
 msgid "The Print Spooler is still stopping after {seconds} seconds, so it wasn't started again. Try again in a minute."
 msgstr "O Spooler de Impressão ainda está parando após {seconds} segundos, então não foi iniciado de novo. Tente outra vez daqui a um minuto."
+
+#, python-brace-format
+msgid "The Print Spooler on {host} is disabled, so it was left as it is: Windows wouldn't start it again."
+msgstr "O Spooler de Impressão em {host} está desativado, então ficou como estava: o Windows não o iniciaria de novo."
 
 #, python-brace-format
 msgid "The Print Spooler on {host} is still stopping after {seconds} seconds, so it wasn't started again. Try again in a minute."
@@ -6985,6 +7000,10 @@ msgid "{reason}, so the update can't be installed from here. Open Notes on GitHu
 msgstr "{reason}, então a atualização não pode ser instalada daqui. Abra Notas no GitHub, baixe o zip e descompacte-o no lugar desta cópia."
 
 #, python-brace-format
+msgid "{service} on {host} is disabled, so it was left as it is: Windows wouldn't start it again."
+msgstr "{service} em {host} está desativado, então ficou como estava: o Windows não o iniciaria de novo."
+
+#, python-brace-format
 msgid "{service} on {host} is disabled, so it wasn't started."
 msgstr "{service} em {host} está desativado, então não foi iniciado."
 
@@ -7019,6 +7038,16 @@ msgstr "{service} iniciado"
 #, python-brace-format
 msgid "{service} started on {host}."
 msgstr "{service} iniciado em {host}."
+
+#, python-brace-format
+msgid "{service} stopped on {host} and didn't start again, so {names} stays stopped too: {reason}"
+msgid_plural "{service} stopped on {host} and didn't start again, so {names} stay stopped too: {reason}"
+msgstr[0] "{service} parou em {host} e não iniciou de novo, então {names} continua parado também: {reason}"
+msgstr[1] "{service} parou em {host} e não iniciou de novo, então {names} continuam parados também: {reason}"
+
+#, python-brace-format
+msgid "{service} stopped on {host} and didn't start again: {reason}"
+msgstr "{service} parou em {host} e não iniciou de novo: {reason}"
 
 #, python-brace-format
 msgid "{shown} of {total} lines"

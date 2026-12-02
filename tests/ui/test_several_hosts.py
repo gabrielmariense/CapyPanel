@@ -7,8 +7,9 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+import shiboken6
 from capywindow import CapyWindow
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QLabel, QMenu
 
@@ -394,6 +395,69 @@ def test_a_pc_still_reading_when_the_button_is_pressed_is_skipped(
     dialog.reject()
 
 
+def test_a_late_read_that_answers_as_another_pc_is_never_tried_again_nor_counted_twice(
+    window: CapyWindow, calls: list[tuple[Any, ...]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    slow, release = threading.Event(), threading.Event()
+    check = identity.check
+
+    def held(address: str, known: str = "", also: frozenset[str] = frozenset()) -> Seen:
+        if address == "127.0.0.1":
+            slow.set()
+            release.wait(10)
+            return Seen(Verdict.OTHER, "SOMEONE-ELSE")
+        return check(address, known, also)
+
+    monkeypatch.setattr(identity, "check", held)
+    opened: list[QDialog] = []
+    monkeypatch.setattr(hosts_tool, "run_modal", lambda d: opened.append(d) or 0)
+    assert window.hosts.document is not None
+    window.hosts.open_several("restart", window.hosts.document.hosts.hosts)
+    dialog = opened[0]
+    assert isinstance(dialog, SeveralDialog)
+    _wait(lambda: slow.is_set() and len(dialog.reads) == 3)
+    dialog.go()
+    release.set()
+    _wait(lambda: dialog._running is None and dialog._reading is None)  # noqa: SLF001
+    assert _results(dialog)["Mine"] == "Skipped: not read in time"
+    assert dialog.again.isHidden()
+    dialog._try_again()  # noqa: SLF001
+    assert [c[1] for c in calls if c[0] == "restart"] == ["192.0.2.1"]
+    head = dialog.where.text().split("<br>")[0]
+    assert head.startswith("1 of 4 restarts at ")
+    assert head.endswith(
+        "1 didn't answer; 1 answered as another PC; 1 skipped: not read in time."
+    )  # fmt: skip
+    dialog.reject()
+
+
+def test_closing_the_window_mid_run_still_records_what_was_already_sent(
+    window: CapyWindow, calls: list[tuple[Any, ...]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    started, gate = threading.Event(), threading.Event()
+
+    def slow(address: str, *_args: Any) -> None:
+        calls.append(("restart", address))
+        started.set()
+        gate.wait(10)
+
+    monkeypatch.setattr(power, "restart", slow)
+    said: list[str] = []
+    monkeypatch.setattr(window.hosts, "keep_saying", said.append)
+    dialog = _open(window, monkeypatch, "restart")
+    dialog.go()
+    _wait(started.is_set)
+    dialog.reject()
+    dialog.deleteLater()
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    assert not shiboken6.isValid(dialog)
+    gate.set()
+    kept = lambda: history.read(window.hosts._history_places())  # noqa: E731, SLF001
+    _wait(lambda: bool(kept()) and len(said) == 2)
+    assert [(line.host, line.command) for line in kept()] == [("Desk 1", "restart")]
+    assert said[-1].startswith("1 of 4 restarts at ") and said[-1].endswith("1 not run.")
+
+
 def test_cancel_the_rest_starts_no_new_host(
     window: CapyWindow, calls: list[tuple[Any, ...]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -685,6 +749,18 @@ def test_a_pinned_service_restarts_with_its_dependents_on_every_ticked_pc(
     assert dialog._failed_text(row, slow) == "Not started: still stopping"  # noqa: SLF001
     assert dialog._failed_tip(row, slow).endswith(  # noqa: SLF001
         "is still stopping after 30 seconds, so it wasn't started again. Try again in a minute."
+    )
+    left = (services.Dependent("DoSvc", "Delivery"),)
+    gone = services.NotStartedAgain(left, RemoteError(Reason.NOT_ADMIN, 5))
+    assert dialog._failed_text(row, gone) == "Stopped: didn't start again"  # noqa: SLF001
+    assert dialog._failed_tip(row, gone) == (  # noqa: SLF001
+        f"Windows Update stopped on {row.target.name} and didn't start again, so Delivery stays "
+        "stopped too: access denied. It needs an admin account on that PC."
+    )
+    off = RemoteError(Reason.OTHER, services.DISABLED)
+    assert dialog._failed_text(row, off) == "Not restarted: disabled"  # noqa: SLF001
+    assert dialog._failed_tip(row, off).endswith(  # noqa: SLF001
+        "is disabled, so it was left as it is: Windows wouldn't start it again."
     )
     lines = [line for line in window.hosts.history_lines() if line.run]
     assert {(line.command, line.service) for line in lines} == {

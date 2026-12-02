@@ -86,6 +86,9 @@ def test_netbios_s_fifteen_characters_still_match_the_longer_name(
     answers["reception-desk-0413.example.com"] = "RECEPTION-DESK"
     assert identity.check("reception-desk-0412").verdict is Verdict.SAME
     assert identity.check("reception-desk-0413.example.com").verdict is Verdict.OTHER
+    assert identity.cut_short("RECEPTION-DESK-", "reception-desk-0412.example.com")
+    assert not identity.cut_short("RECEPTION-DESK-0412", "reception-desk-0412")
+    assert not identity.cut_short("RECEPTION-DESK-", "front-desk-0412")
 
 
 class FakeSmb:

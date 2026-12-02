@@ -4,6 +4,7 @@ import re
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
 import shiboken6
@@ -1303,7 +1304,7 @@ class HostsTool(ListWorkspace):
 
     def quick_word_taken(self, word: str) -> bool:
         wanted = word.strip().casefold()
-        return any(quick.short_label(c).casefold() == wanted for c in self.quick_commands())
+        return any(word.casefold() == wanted for word in quick.words())
 
     def pin_service(self, name: str, display: str, word: str) -> None:
         if _pin_id(name) != "spooler":
@@ -2175,19 +2176,26 @@ class HostsTool(ListWorkspace):
         host = doc.hosts.host(key) if doc is not None else None
         return kept[1] if kept and host is not None and kept[0] == host.connect_address else None
 
-    def keep_cleaned(self, target: HostTarget, at: datetime) -> bool:
+    def list_path(self) -> Path | None:
+        return self._doc.path if self._doc is not None else None
+
+    def _is_open(self, list_path: Path | None) -> bool:
+        return list_path is None or list_path == self.list_path()
+
+    def keep_cleaned(self, target: HostTarget, at: datetime, list_path: Path | None = None) -> bool:
         if is_sample(target.key):
             return True
-        self._cleaned[target.key] = (target.address, at)
-        where = self._facts_places()
-        if where is None:
+        if self._is_open(list_path):
+            self._cleaned[target.key] = (target.address, at)
+        path = list_path or self.list_path()
+        if path is None:
             return True
+        where = facts_store.places(path, self._user_dir)
         kept = facts_store.KeptFacts(target.address, cleaned_at=at)
         return facts_store.save(where, {target.key: kept}) != where.own
 
-    def _history_places(self) -> history.Places:
-        doc = self._doc
-        return history.places(doc.path if doc else None, self._user_dir, self._account)
+    def _history_places(self, list_path: Path | None = None) -> history.Places:
+        return history.places(list_path or self.list_path(), self._user_dir, self._account)
 
     def history_days(self) -> int:
         return history.clamp_days(self.prefs.get(HISTORY_DAYS_KEY, history.KEEP_DAYS))
@@ -2213,12 +2221,14 @@ class HostsTool(ListWorkspace):
             record.delay, reason, text, run, record.service,
         )  # fmt: skip
 
-    def record(self, lines: Sequence[history.Line]) -> None:
+    def record(self, lines: Sequence[history.Line], list_path: Path | None = None) -> None:
         kept = [line for line in lines if not is_sample(line.host_id)]
         if not kept:
             return
-        where = self._history_places()
+        where = self._history_places(list_path)
         written = history.write(where, kept, keep_days=self.history_days())
+        if not self._is_open(list_path):
+            return
         self._history.extend(kept)
         self._reload_history()
         if written == where.own and where.mine is not None:
@@ -2226,11 +2236,8 @@ class HostsTool(ListWorkspace):
                 "The history is kept on this PC only: CapyPanel can't write to the list's folder."
             )
             self._shell.show_message(only_here)
-        selected = self.table.selected_ids()
-        if len(selected) == 1 and any(line.host_id == selected[0] for line in kept):
-            self._selection_changed()
 
-    def open_history(self, host_id: str | None = None, kind: str | None = None) -> None:
+    def open_history(self, kind: str | None = None) -> None:
         from capypanel.ui.hosts_tool.history_window import HistoryWindow
 
         doc = self._doc
@@ -2242,12 +2249,13 @@ class HostsTool(ListWorkspace):
             or not shiboken6.isValid(window)
             or (not window.isVisible())
         ):
+            self._history = history.read(self._history_places())
             window = HistoryWindow(self, self._list_name(doc.path))
             window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
             window.destroyed.connect(lambda _gone=None, w=window: self._history_closed(w))
             self._history_window = window
             window.move(self.window().frameGeometry().center() - window.rect().center())
-        window.show_only(host_id, kind)
+        window.show_only(kind)
         window.show()
         window.raise_()
         window.activateWindow()

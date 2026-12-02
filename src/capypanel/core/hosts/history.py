@@ -3,7 +3,7 @@ import json
 import logging
 import os
 import uuid
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
@@ -107,11 +107,6 @@ def read(where: Places) -> list[Line]:
     return lines
 
 
-def for_host(lines: Iterable[Line], host_id: str, address: str, last: int) -> list[Line]:
-    found = [line for line in lines if line.host_id == host_id and line.address == address]
-    return found[-last:][::-1] if last > 0 else []
-
-
 def run_id() -> str:
     return uuid.uuid4().hex[:12]
 
@@ -137,8 +132,9 @@ def _append(path: Path, lines: Sequence[Line], oldest: datetime) -> None:
             body = "".join(_text(line) for line in [*fresh, *lines])
             files.write_atomic(path, (_header() + body).encode("utf-8"))
             return
+        cut = not path.read_bytes().endswith(b"\n")
         with path.open("a", encoding="utf-8", newline="\n") as f:
-            f.write("".join(_text(line) for line in lines))
+            f.write("\n" * cut + "".join(_text(line) for line in lines))
         return
     files.write_atomic(path, (_header() + "".join(_text(ln) for ln in lines)).encode("utf-8"))
 
@@ -166,16 +162,16 @@ def _text(line: Line) -> str:
 
 def _read(path: Path) -> tuple[int, list[Line]]:
     try:
-        raw = path.read_bytes().decode("utf-8-sig")
+        raw = path.read_bytes().removeprefix(b"\xef\xbb\xbf")
     except FileNotFoundError:
         return 0, []
-    except (OSError, UnicodeDecodeError) as e:
+    except OSError as e:
         log.warning("History in %s can't be read: %s", path, e)
         return 0, []
     schema, lines = 0, []
-    for text in raw.splitlines():
+    for chunk in raw.split(b"\n"):
         try:
-            data = json.loads(text)
+            data = json.loads(chunk.decode("utf-8"))
         except ValueError:
             continue
         if not isinstance(data, dict):

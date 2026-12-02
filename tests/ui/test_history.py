@@ -85,9 +85,10 @@ def _answer(monkeypatch: pytest.MonkeyPatch, answer: Callable[[QDialog], int]) -
 def _shown(win: CapyWindow) -> list[tuple[str, str, str]]:
     target = win.hosts.selected_target()
     assert target is not None
-    win.hosts.open_history(target.key)
+    win.hosts.open_history()
     shown = win.hosts._history_window  # noqa: SLF001
     assert isinstance(shown, HistoryWindow)
+    shown.pc.setCurrentIndex(shown.pc.findData(target.key))
     lines = shown.lines_shown()
     shown.close()
     failed = Result.FAILED

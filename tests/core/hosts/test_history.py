@@ -103,6 +103,20 @@ def test_a_line_holds_only_its_fields_and_damaged_lines_are_passed_over(tmp_path
     assert kept[0].service == "Print Spooler"
 
 
+def test_a_cut_line_hides_only_itself_and_a_line_separator_stays_inside_its_line(
+    tmp_path: Path,
+) -> None:
+    where = _places(tmp_path)
+    odd = _line(people=("ana bia\u0085",))
+    history.write(where, [_line(), odd])
+    assert where.mine is not None
+    with where.mine.open("ab") as f:
+        f.write(b'{"at": "2026-11-28T12:00:00+00:00", "by": "Jo\xc3')
+    later = _line(NOON + timedelta(minutes=1), "wake")
+    history.write(where, [later])
+    assert history.read(where) == [_line(), odd, later]
+
+
 def test_a_file_from_a_newer_capypanel_is_left_alone(tmp_path: Path) -> None:
     where = _places(tmp_path)
     assert where.mine is not None
@@ -112,15 +126,6 @@ def test_a_file_from_a_newer_capypanel_is_left_alone(tmp_path: Path) -> None:
     assert history.read(where) == []
     assert history.write(where, [_line()]) == where.own
     assert where.mine.read_bytes().decode() == newer + "\n"
-
-
-def test_a_hosts_last_lines_come_newest_first_and_only_for_its_address(tmp_path: Path) -> None:
-    lines = [_line(NOON + timedelta(minutes=n), f"c{n}") for n in range(8)]
-    lines.append(_line(NOON + timedelta(hours=1), "moved", address="192.0.2.99"))
-    lines.append(_line(NOON + timedelta(hours=2), "other", host_id="h2"))
-    shown = history.for_host(lines, "h1", "192.0.2.11", 5)
-    assert [line.command for line in shown] == ["c7", "c6", "c5", "c4", "c3"]
-    assert history.for_host(lines, "h1", "192.0.2.11", 0) == []
 
 
 def test_with_no_list_open_it_goes_to_this_pcs_own_file(tmp_path: Path) -> None:

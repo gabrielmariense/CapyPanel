@@ -226,6 +226,37 @@ def test_a_dependent_that_doesnt_start_again_is_named_in_the_result(
     assert what_text(line) == "Couldn't restart Print Spooler"
 
 
+def test_a_disabled_service_can_t_be_restarted_and_one_left_stopped_says_so(
+    window: CapyWindow, pc: list[Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    held = Service("SysMain", "SysMain", "running", StartType.DISABLED)
+    monkeypatch.setattr(services, "read_services", lambda *_a: [*FOUND, held])
+    _asked(monkeypatch)
+    dialog = _open(window, vnc=False)
+    _pick(dialog, "SysMain")
+    assert not dialog.restart_button.isEnabled()
+    assert dialog.restart_button.toolTip().startswith("Disabled services can't be restarted here")
+
+    def stopped(*_a: Any, **_k: Any) -> None:
+        error = RemoteError(Reason.NOT_ADMIN, 5)
+        raise services.NotStartedAgain((Dependent("Fax", "Fax"),), error)
+
+    def disabled(*_a: Any, **_k: Any) -> None:
+        raise RemoteError(Reason.OTHER, services.DISABLED)
+
+    for fails, said in [
+        (stopped, "<b>Print Spooler</b> stopped on PC-1 and didn't start again, so Fax stays "
+                  "stopped too: access denied."),
+        (disabled, "<b>Print Spooler</b> on PC-1 is disabled, so it was left as it is: Windows "
+                   "wouldn't start it again."),
+    ]:  # fmt: skip
+        monkeypatch.setattr(services, "restart_service", fails)
+        _pick(dialog, "Spooler")
+        dialog.restart_button.click()
+        _settle(window)
+        assert window.hosts.result_strip.text().startswith(said)
+
+
 def test_start_asks_then_starts_and_a_service_disabled_since_says_so(
     window: CapyWindow, pc: list[Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -329,9 +360,13 @@ def test_a_pin_asks_for_its_word_and_becomes_a_quick_command(
     assert "Restart Windows Update…" in _host_menu(window)
     admin = [c.id for c in host_commands.in_group(host_commands.Group.ADMIN)]
     assert admin[-2:] == ["restart-service", pin_id]
+    window.hosts.set_quick_commands(["user-folder"])
+    assert window.hosts.quick_word_taken("updates") and window.hosts.quick_word_taken("Events")
+    window.hosts.set_quick_commands(["user-folder", pin_id])
     dialog.pin_button.click()
     assert window.hosts.prefs["pinned_services"] == []
     assert window.hosts.quick_commands() == ("user-folder",)
+    assert not window.hosts.quick_word_taken("Updates")
     assert pin_id not in window.hosts.host_actions
 
 

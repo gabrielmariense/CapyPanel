@@ -7,11 +7,24 @@ from capypanel.core.remote import services
 from capypanel.core.remote.access import Reason, RemoteError
 
 
+def start_type(buffer: Any, needed: Any, start: int) -> bool:
+    if buffer is None:
+        needed._obj.value = 36
+        ctypes.set_last_error(122)  # ERROR_INSUFFICIENT_BUFFER
+        return False
+    ctypes.c_uint32.from_buffer(buffer, 4).value = start
+    return True
+
+
 class FakeAdvapi:
-    def __init__(self, states: list[int], stop_error: int = 0) -> None:
+    def __init__(self, states: list[int], stop_error: int = 0, start: int = 2) -> None:
         self.calls: list[str] = []
         self.states = states
         self.stop_error = stop_error
+        self.start = start
+
+    def QueryServiceConfigW(self, service: int, buffer: Any, size: int, needed: Any) -> bool:  # noqa: N802
+        return start_type(buffer, needed, self.start)
 
     def OpenSCManagerW(self, host: str, database: None, access: int) -> int:  # noqa: N802
         self.calls.append(f"manager {host}")
@@ -154,6 +167,9 @@ class FakeScm:
         self.refuse_stop, self.refuse_start = refuse_stop, refuse_start
         self.keep: list[Any] = []
 
+    def QueryServiceConfigW(self, service: int, buffer: Any, size: int, needed: Any) -> bool:  # noqa: N802
+        return start_type(buffer, needed, 2)
+
     def OpenSCManagerW(self, host: str, database: None, access: int) -> int:  # noqa: N802
         return 1
 
@@ -265,6 +281,28 @@ def test_a_dependent_that_wont_start_again_is_named_after_the_rest_start(
         services.restart_service("192.0.2.10", "Spooler", sleep=lambda s: None, dependents=True)
     assert [d.name for d in caught.value.dependents] == ["Fax"]
     assert fake.calls[-3:] == ["start Spooler", "start Fax", "start ScanAgent"]
+
+
+def test_a_service_with_no_dependents_that_wont_start_again_says_it_stayed_stopped(
+    monkeypatch: pytest.MonkeyPatch, reachable: None
+) -> None:
+    fake = FakeScm(refuse_start=("Spooler",))
+    monkeypatch.setattr(services, "_advapi32", fake)
+    with pytest.raises(services.NotStartedAgain) as caught:
+        services.restart_service("192.0.2.10", "Spooler", sleep=lambda s: None, dependents=True)
+    assert caught.value.dependents == () and not caught.value.restarted
+    assert fake.calls == ["dependents Spooler", "stop Spooler", "start Spooler"]
+
+
+def test_a_disabled_service_is_never_stopped(
+    monkeypatch: pytest.MonkeyPatch, reachable: None
+) -> None:
+    fake = FakeAdvapi(states=[], start=4)  # SERVICE_DISABLED
+    monkeypatch.setattr(services, "_advapi32", fake)
+    with pytest.raises(RemoteError) as caught:
+        services.restart_service("192.0.2.10", services.SPOOLER, sleep=lambda s: None)
+    assert caught.value.code == services.DISABLED
+    assert fake.calls == ["manager 192.0.2.10", "open Spooler", "close 2", "close 1"]
 
 
 def test_start_takes_a_running_service_as_done_and_says_why_one_wont(

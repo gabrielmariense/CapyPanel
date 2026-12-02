@@ -196,16 +196,17 @@ class HistoryWindow(QDialog):
         self.reload()
 
     def reload(self) -> None:
-        self._lines = sorted(self._source.history_lines(), key=lambda line: line.at, reverse=True)
+        written = reversed(self._source.history_lines())
+        self._lines = sorted(written, key=lambda line: line.at, reverse=True)
         self._names = self._source.history_pcs()
         self.only_here.setVisible(self._source.history_only_here())
         self._fill_pcs()
         self._fill_rows()
 
-    def show_only(self, host_id: str | None = None, kind: str | None = None) -> None:
+    def show_only(self, kind: str | None = None) -> None:
         self.search.clear()
         self.when.setCurrentIndex(self.when.findData(ALL))
-        self.pc.setCurrentIndex(max(self.pc.findData(host_id), 0) if host_id else 0)
+        self.pc.setCurrentIndex(0)
         self.what.setCurrentIndex(max(self.what.findData(kind), 0) if kind else 0)
         self._filter()
 
@@ -216,7 +217,8 @@ class HistoryWindow(QDialog):
     def copy(self) -> None:
         picked = [item.data(TIME, LINE) for item in self.table.selectedItems()]
         lines = [line for line in picked if isinstance(line, Line)] or self.lines_shown()
-        lines.sort(key=lambda line: line.at, reverse=True)
+        place = {id(line): n for n, line in enumerate(self._lines)}
+        lines.sort(key=lambda line: place.get(id(line), 0))
         header = [_("Day"), _("Time"), _("PC"), _("What"), _("Result"), _("By")]
         rows = [[check_texts.date_text(day_of(line)), time_text(line.at), self._pc_name(line),
                  what_text(line), result_text(line), who_text(line)] for line in lines]  # fmt: skip

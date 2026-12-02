@@ -9,6 +9,7 @@ from typing import Any
 
 from capypanel.core.remote.access import (
     Account,
+    Reason,
     RemoteError,
     as_account,
     check_reachable,
@@ -19,7 +20,9 @@ from capypanel.core.remote.inventory import reads, run_cim
 SPOOLER = "Spooler"
 STOP_TIMEOUT = 30.0  # seconds
 _CONNECT = 0x0001
-_QUERY, _DEPENDENTS, _START, _STOP = 0x0004, 0x0008, 0x0010, 0x0020
+_CONFIG, _QUERY, _DEPENDENTS, _START, _STOP = 0x0001, 0x0004, 0x0008, 0x0010, 0x0020
+_DISABLED_START = 4  # SERVICE_DISABLED
+_SHORT_BUFFER = 122  # ERROR_INSUFFICIENT_BUFFER
 _ACTIVE = 0x0001  # SERVICE_ACTIVE: running, paused or on the way to either
 _STOPPED, _STOPPING, _STOP_CONTROL = 1, 3, 1
 STATES = {
@@ -159,8 +162,10 @@ def restart_service(
     dependents: bool = False,
 ) -> tuple[Dependent, ...]:
     check_reachable(host)
-    rights = _QUERY | _START | _STOP | (_DEPENDENTS if dependents else 0)
+    rights = _CONFIG | _QUERY | _START | _STOP | (_DEPENDENTS if dependents else 0)
     with as_account(account), _manager(host) as manager, _open(manager, name, rights) as service:
+        if _start_type(service) == _DISABLED_START:
+            raise RemoteError(Reason.OTHER, DISABLED)
         found = _dependents(service) if dependents else ()
         stopped: list[Dependent] = []
         try:
@@ -174,7 +179,7 @@ def restart_service(
             raise
         if not _advapi32.StartServiceW(service, 0, None):
             error = last_error()
-            if stopped:
+            if dependents:
                 raise NotStartedAgain(tuple(stopped), error) from error
             raise error
         _start_again(manager, stopped, restarted=True)
@@ -244,6 +249,19 @@ def _start_again(
         raise NotStartedAgain(tuple(failed), error, restarted=restarted) from error
 
 
+def _start_type(service: int) -> int:
+    needed = wintypes.DWORD()
+    if _advapi32.QueryServiceConfigW(service, None, 0, ctypes.byref(needed)):
+        raise RemoteError(Reason.OTHER)
+    error = last_error()
+    if error.code != _SHORT_BUFFER:
+        raise error
+    buffer = ctypes.create_string_buffer(needed.value)
+    if not _advapi32.QueryServiceConfigW(service, buffer, needed.value, ctypes.byref(needed)):
+        raise last_error()
+    return ctypes.c_uint32.from_buffer(buffer, 4).value
+
+
 def _dependents(service: int) -> tuple[Dependent, ...]:
     """In the order they stop in: Windows lists them the reverse of how they start."""
     needed, count = wintypes.DWORD(), wintypes.DWORD()
@@ -300,6 +318,10 @@ _advapi32.EnumDependentServicesW.restype = wintypes.BOOL
 _advapi32.EnumDependentServicesW.argtypes = [
     wintypes.HANDLE, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD,
     ctypes.POINTER(wintypes.DWORD), ctypes.POINTER(wintypes.DWORD),
+]  # fmt: skip
+_advapi32.QueryServiceConfigW.restype = wintypes.BOOL
+_advapi32.QueryServiceConfigW.argtypes = [
+    wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD),
 ]  # fmt: skip
 _advapi32.CloseServiceHandle.restype = wintypes.BOOL
 _advapi32.CloseServiceHandle.argtypes = [wintypes.HANDLE]
