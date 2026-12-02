@@ -47,6 +47,10 @@ def docs_url() -> str:
     return DOCS_URL + ("pt-BR/" if i18n.language() == "pt_BR" else "")
 
 
+def security_url() -> str:
+    return docs_url() + "security/"
+
+
 def source_url() -> str:
     """In Portuguese, the Portuguese README: GitHub always shows the English one."""
     return f"{REPO_URL}/blob/main/README.pt-BR.md" if i18n.language() == "pt_BR" else REPO_URL
@@ -139,6 +143,7 @@ class AboutPage(Page):
         rows = [
             (_("Documentation:"), _link(docs_url(), DOCS_URL.removeprefix("https://").rstrip("/"))),
             (_("Source code:"), _link(source_url(), REPO_URL.removeprefix("https://"))),
+            (_("Security:"), _link(security_url(), DOCS_URL.removeprefix("https://") + "security")),
         ]
         build = [f"build {_NUMBER}"] if _NUMBER else []
         build += [f"commit {_COMMIT}"] if _COMMIT else []

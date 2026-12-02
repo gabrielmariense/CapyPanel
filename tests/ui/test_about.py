@@ -55,6 +55,7 @@ def test_the_website_opens_in_the_app_s_language(qapp: QApplication) -> None:
     try:
         assert about.docs_url().endswith("/CapyPanel/pt-BR/")
         assert about.source_url().endswith("/README.pt-BR.md")
+        assert about.security_url().endswith("/CapyPanel/pt-BR/security/")
     finally:
         language.apply(i18n.DEFAULT_LANGUAGE)
 
@@ -70,6 +71,8 @@ def test_about_names_the_creator_the_version_and_the_license(qapp: QApplication)
     notice = next(t for t in texts if "with no warranty" in t)
     assert "GPL-3.0" in notice and 'href="#licenses"' in notice
     assert any(t.endswith("portable mode") for t in texts)
+    security = "https://gabrielmariense.github.io/CapyPanel/security/"
+    assert "Security:" in texts and any(f'href="{security}"' in t for t in texts)
     assert not any(b.isDefault() or b.autoDefault() for b in page.findChildren(QPushButton))
 
 

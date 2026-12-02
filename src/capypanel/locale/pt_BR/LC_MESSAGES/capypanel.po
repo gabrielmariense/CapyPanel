@@ -4360,6 +4360,9 @@ msgstr "Pesquisa em todos os hosts da lista (Ctrl+F)"
 msgid "Searches every printer in the list (Ctrl+F)"
 msgstr "Pesquisa todas as impressoras da lista (Ctrl+F)"
 
+msgid "Security:"
+msgstr "Segurança:"
+
 msgid "See examples in Formats…"
 msgstr "Veja exemplos em Formatos…"
 
