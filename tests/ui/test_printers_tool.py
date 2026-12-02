@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QDialog,
     QDialogButtonBox,
+    QGridLayout,
     QLabel,
     QMenu,
     QStyledItemDelegate,
@@ -21,7 +22,7 @@ from capypanel.core import settings
 from capypanel.core.hosts import listfile
 from capypanel.core.hosts.model import NO_GROUP, Host, HostList
 from capypanel.core.printers.printer import DOC360, PrinterInfo, info_of, with_info
-from capypanel.ui import menus
+from capypanel.ui import menus, rows
 from capypanel.ui.checks import clock_text
 from capypanel.ui.list_workspace.panels import ROLE_NOTHING
 from capypanel.ui.printers_tool import tool as tool_module
@@ -300,6 +301,27 @@ def test_details_show_the_printer_in_sections(printers: PrintersTool) -> None:
     assert details.shown_value("asset_tag") == "INV-1021"
     assert details.shown_value("counter_source") == "SNMP"
     assert details.shown_value("tags") == "mono"
+
+
+def test_compact_rows_take_a_quarter_off_rows_with_the_toner_bar_and_tighten_details(
+    qapp: QApplication, printers: PrintersTool
+) -> None:
+    table = printers.table
+    assert not table.isColumnHidden(table.TONER)
+    table.resize(1200, 300)
+    table.show()
+    qapp.processEvents()
+    first = table.topLevelItem(0)
+    assert first is not None
+    normal = table.visualItemRect(first).height()
+    rows.set_compact(True)
+    qapp.processEvents()
+    assert table.visualItemRect(first).height() == pytest.approx(normal * rows.SHARE, abs=1)
+    _select(printers, "2F-OFFICE-01")
+    grids = printers.details.findChildren(QGridLayout)
+    assert grids and all(grid.verticalSpacing() == rows.gap(6) for grid in grids)
+    rows.set_compact(False)
+    table.close()
 
 
 def test_with_none_picked_details_count_the_printers_shown(printers: PrintersTool) -> None:
