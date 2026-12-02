@@ -528,6 +528,23 @@ def _reopened(window: CapyWindow, tmp_path: Path) -> CapyWindow:
     return again
 
 
+def test_a_closed_group_stays_closed_after_a_restart_and_an_opened_one_open(
+    window: CapyWindow, tmp_path: Path
+) -> None:
+    alpha = window.hosts.nav.groups.invisibleRootItem().child(1)
+    assert alpha is not None and alpha.childCount() and alpha.isExpanded()
+    alpha_id = alpha.data(0, ROLE_ID)
+    alpha.setExpanded(False)
+    again = _reopened(window, tmp_path)
+    shut = next(i for i in _walk_items(again.hosts.nav.groups) if i.data(0, ROLE_ID) == alpha_id)
+    assert shut.childCount() and not shut.isExpanded()
+    shut.setExpanded(True)
+    third = _reopened(again, tmp_path)
+    opened = next(i for i in _walk_items(third.hosts.nav.groups) if i.data(0, ROLE_ID) == alpha_id)
+    assert opened.isExpanded()
+    third.close()
+
+
 def test_a_list_opens_on_all_hosts_where_it_was_left_or_its_chosen_group(
     window: CapyWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

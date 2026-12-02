@@ -264,6 +264,26 @@ def test_the_status_column_is_hosts_own_last_check(window: CapyWindow) -> None:
     assert window.statusBar().currentMessage() == "Copied: DESK-03"
 
 
+def test_a_closed_group_stays_closed_after_a_restart(window: CapyWindow, tmp_path: Path) -> None:
+    hl, clinic = HostList().add_group("Clinic")
+    hl, lab = hl.add_group("Lab", parent=clinic.id)
+    hl, _host = hl.add_host("LAB-01", lab.id, address="192.0.2.31")
+    path = tmp_path / "wards.json"
+    listfile.save(path, hl, expected=None)
+    window.hosts.open_list(path)
+    tool = _tool(window)
+    item = tool.nav.groups.invisibleRootItem().child(0)
+    assert item is not None and item.isExpanded()
+    item.setExpanded(False)
+    assert tool.prefs[tool_ui.CLOSED_KEY][str(path)] == [clinic.id]
+    window.close()
+    again = CapyWindow(settings.resolve_paths(tmp_path), window.prefs)
+    again.show_tool("profiles")
+    shut = _tool(again).nav.groups.invisibleRootItem().child(0)
+    assert shut is not None and shut.childCount() and not shut.isExpanded()
+    again.close()
+
+
 def test_the_search_looks_through_every_host_and_a_group_narrows_them(
     window: CapyWindow, tmp_path: Path
 ) -> None:

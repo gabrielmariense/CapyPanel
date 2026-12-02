@@ -169,6 +169,7 @@ class ListView:
     show: str = SHOW_ALL
     group: str = ""
     last: tuple[str, str] = ("all", "")
+    closed: tuple[str, ...] = ()
 
 
 def list_view(prefs: dict[str, Any], path: Path) -> ListView:
@@ -177,18 +178,24 @@ def list_view(prefs: dict[str, Any], path: Path) -> ListView:
     if not isinstance(entry, dict):
         return ListView()
     show = entry.get("show")
-    group, last = entry.get("group"), entry.get("last")
+    group, last, closed = entry.get("group"), entry.get("last"), entry.get("closed")
     return ListView(
         show if show in (SHOW_ALL, SHOW_LAST, SHOW_GROUP) else SHOW_ALL,
         group if isinstance(group, str) else "",
         (str(last[0]), str(last[1])) if isinstance(last, list) and len(last) == 2 else ("all", ""),
+        tuple(c for c in closed if isinstance(c, str)) if isinstance(closed, list) else (),
     )
 
 
 def set_list_view(prefs: dict[str, Any], path: Path, view: ListView) -> None:
     saved = prefs.get(VIEWS_KEY)
     views = dict(saved) if isinstance(saved, dict) else {}
-    views[_view_key(path)] = {"show": view.show, "group": view.group, "last": list(view.last)}
+    views[_view_key(path)] = {
+        "show": view.show,
+        "group": view.group,
+        "last": list(view.last),
+        "closed": list(view.closed),
+    }
     prefs[VIEWS_KEY] = views
 
 

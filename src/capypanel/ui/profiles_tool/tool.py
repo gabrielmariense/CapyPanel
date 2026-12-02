@@ -59,6 +59,7 @@ from capypanel.ui.themes import engine as themes
 PANES_KEY = "pane_widths"  # the side panels' widths (the narrower 0.24 ones aren't kept)
 WIDEST_LEFT = 360
 VIEWS_KEY = "views"
+CLOSED_KEY = "closed_groups"
 SHOWN_KEY = "shown"
 
 
@@ -257,6 +258,7 @@ class ProfilesTool(Tool):
         self.inner.resized.connect(self._give_side)
         self.hosts_page.table.fitted.connect(self._give_side)
         self.nav.filter_changed.connect(self._group_picked)
+        self.nav.groups.closed_changed.connect(self._remember_closed)
         for tree in (self.nav.everything, self.nav.groups):
             tree.itemClicked.connect(lambda *_a: self._group_clicked())
         self.hosts_page.search.textChanged.connect(self._fill_hosts)
@@ -544,7 +546,9 @@ class ProfilesTool(Tool):
         name = next((n for _p, n, current in choices if current), doc.path.stem)
         self.list_picker.setText(name)
         self.list_picker.setToolTip(str(doc.path))
-        self.nav.show_list(doc.hosts)
+        kept = self.prefs.get(CLOSED_KEY)
+        closed = kept.get(str(doc.path)) if isinstance(kept, dict) else None
+        self.nav.show_list(doc.hosts, closed if isinstance(closed, list) else [])
         kind, value = self._view_of(str(doc.path))
         self.nav.blockSignals(True)
         self.nav.show_view(kind, value)
@@ -558,6 +562,16 @@ class ProfilesTool(Tool):
         if isinstance(view, list) and len(view) == 2 and all(isinstance(v, str) for v in view):
             return view[0], view[1]
         return "all", ""
+
+    def _remember_closed(self) -> None:
+        doc = self._hosts.document if self._hosts is not None else None
+        if doc is None:
+            return
+        kept = self.prefs.get(CLOSED_KEY)
+        kept = dict(kept) if isinstance(kept, dict) else {}
+        kept[str(doc.path)] = self.nav.groups.closed_ids()
+        self.prefs[CLOSED_KEY] = kept
+        self._shell.save_prefs()
 
     def _group_picked(self) -> None:
         doc = self._hosts.document if self._hosts is not None else None

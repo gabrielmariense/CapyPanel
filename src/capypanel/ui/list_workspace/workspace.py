@@ -166,6 +166,7 @@ class ListWorkspace(Tool):
         QShortcut(QKeySequence(Qt.Key.Key_Escape), self, self._end_search)
         self.nav.groups.customContextMenuRequested.connect(self._group_menu)
         self.nav.groups.rearranged.connect(self._groups_dragged)
+        self.nav.groups.closed_changed.connect(self._remember_closed)
         self.nav.groups.hosts_dropped.connect(self.move_items)
         self.nav.everything.hosts_dropped.connect(self.move_items)
         self.nav.groups_heading.group_dropped.connect(lambda g: self.move_group(g, None))
@@ -675,6 +676,15 @@ class ListWorkspace(Tool):
         last = (shown.kind, shown.value or "")
         locations.set_list_view(self.prefs, self._doc.path, replace(view, last=last))
 
+    def _remember_closed(self) -> None:
+        if self._doc is None:
+            return
+        view = locations.list_view(self.prefs, self._doc.path)
+        closed = tuple(self.nav.groups.closed_ids())
+        if closed != view.closed:
+            locations.set_list_view(self.prefs, self._doc.path, replace(view, closed=closed))
+            self._save_prefs()
+
     def start_view(self) -> tuple[str, str] | None:
         if self._doc is None:
             return None
@@ -992,7 +1002,9 @@ class ListWorkspace(Tool):
         self.refresh()
 
     def refresh(self) -> None:
-        self.nav.show_list(self._doc.hosts if self._doc else None)
+        doc = self._doc
+        closed = locations.list_view(self.prefs, doc.path).closed if doc else None
+        self.nav.show_list(doc.hosts if doc else None, closed)
         editable = self._writable() is not None
         self.nav.groups.set_editable(editable)
         self.table.set_editable(editable)

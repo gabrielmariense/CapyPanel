@@ -255,7 +255,7 @@ class NavigationPane(QWidget):
         wanted = Filter("nogroup") if group_id == NO_GROUP else Filter("group", group_id)
         self._filter = self._select(wanted)
 
-    def show_list(self, host_list: HostList | None) -> None:
+    def show_list(self, host_list: HostList | None, closed: Iterable[str] | None = None) -> None:
         wanted = self._filter
         for tree in (self.everything, self.groups, self.tags):
             tree.blockSignals(True)
@@ -267,7 +267,7 @@ class NavigationPane(QWidget):
             self._everything_item.setText(0, f"{self._everything_text()} ({len(host_list.hosts)})")
             loose = sum(1 for h in host_list.hosts if h.group == NO_GROUP)
             self._no_group_item.setText(0, f"{_('No group')} ({loose})")
-            self.groups.fill(host_list)
+            self.groups.fill(host_list, closed=closed)
             for tag, count in sorted(host_list.all_tags().items(), key=lambda t: t[0].casefold()):
                 item = QTreeWidgetItem([f"{tag} ({count})"])
                 item.setData(0, ROLE_KIND, "tag")
