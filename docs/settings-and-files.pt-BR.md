@@ -211,7 +211,7 @@ O SSH usa as listas do Hosts, então elas são configuradas em **Hosts > Geral**
 
 | Cartão | O que tem |
 |---|---|
-| **CapyPanel** | A versão (clique nela para copiá-la com o commit), os direitos autorais e a licença, links para a documentação e o código-fonte, uma linha **Build**, e **Relatar um problema** ao lado de **Abrir pasta de logs** |
+| **CapyPanel** | A versão (clique nela para copiá-la com o commit), os direitos autorais e a licença, links para a documentação, o código-fonte e a [página de segurança](security.pt-BR.md), uma linha **Build**, e **Relatar um problema** ao lado de **Abrir pasta de logs** |
 | **Créditos** | Quem fez o CapyPanel, o mascote dele e os ícones que ele usa |
 | **Licenças** | Cada biblioteca que vem com o CapyPanel, com a licença dela; **Ler licença** abre o texto que vem com o app |
 | **Pastas** | Onde o CapyPanel guarda tudo, com um botão **Abrir pasta** |
