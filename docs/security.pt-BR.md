@@ -19,8 +19,9 @@ Windows) e as definições de visualizador que a sua empresa acrescentar são pr
   aqueles PCs.
 - Ele não envia dados de uso. Ele fala com o GitHub para as atualizações e, só se você acrescentar
   uma conta para isso, com o Doc360 MPS. Todo o resto com que ele fala está nas suas listas.
-- As senhas ficam no Gerenciador de Credenciais do Windows, e só quando **Lembrar neste
-  computador** está marcado. Nenhum arquivo do CapyPanel guarda senha.
+- As senhas ficam no Gerenciador de Credenciais do Windows: a de um login só quando **Lembrar
+  neste computador** está marcado, as contas de impressora digitadas nas Configurações sempre.
+  Nenhum arquivo do CapyPanel guarda senha.
 
 ## Rede <a id="security-network"></a>
 
@@ -42,9 +43,9 @@ um para uma segunda abertura achar a primeira, e um que entrega a senha ao RealV
 | Despertar | UDP 9, um pacote mágico para 255.255.255.255, e para o broadcast direcionado da sub-rede quando a sub-rede é conhecida | **Despertar**, sem pergunta antes |
 | SNMP | UDP 161, v2c (comunidade em texto aberto, `public` de início) ou v3 (assinado quando a conta tem um protocolo de autenticação, criptografado com AES-128 quando tem um protocolo de privacidade) | O Atualizar das Impressoras |
 | Doc360 MPS | HTTPS para `mps.doc360.com.br` | O Atualizar das Impressoras, uma vez, quando uma impressora sendo atualizada tira as contagens de páginas do Doc360. Ele baixa a exportação de contagens da conta |
-| Verificação de atualização | HTTPS GET para `api.github.com` | Na abertura, ou uma vez por dia ou por semana, como diz **Configurações > CapyPanel > Geral > Novas versões** |
+| Verificação de atualização | HTTPS GET para `api.github.com` | A cada início, uma vez por dia, uma vez por semana ou nunca, como diz **Configurações > CapyPanel > Geral > Novas versões** |
 | Download de atualização | HTTPS só dos servidores do GitHub | Só depois de **Instalar e reiniciar** |
-| Tipos de login do VNC | TCP na porta VNC: lê a saudação do servidor e fecha, sem fazer login | Conectar com o perfil RealVNC embutido |
+| Tipos de login do VNC | TCP na porta VNC: lê a saudação do servidor e fecha, sem fazer login | Conectar com um perfil UltraVNC que salva usuário e senha, uma vez por servidor enquanto o CapyPanel está aberto |
 | Status do SSH | Conexão TCP na porta SSH | O Atualizar da ferramenta SSH |
 
 - O Windows decide quais portas as chamadas RPC e o WMI usam além da 135 e da 445, e se um logon
@@ -55,6 +56,11 @@ um para uma segunda abertura achar a primeira, e um que entrega a senha ao RealV
   não entra.
 - A página web de uma impressora e o **Relatar um problema** abrem no seu navegador. O CapyPanel
   não envia nada por conta própria.
+- Quando o WMI não pode ser usado direto do PC do administrador, o CapyPanel abre o
+  powershell.exe nesse mesmo PC para ler pelo WMI, ainda por DCOM. O **Configurações > Hosts >
+  Conexão > Ler outros PCs com** escolhe entre **Automático (recomendado)**, **WMI direto** e
+  **WMI pelo PowerShell** (`test_auto_falls_back_to_powershell_only_when_wmi_cant_be_used_here`,
+  em `tests/core/remote/test_wmi.py`).
 - Não usados em lugar nenhum: o serviço Registro Remoto, o WinRM ou a comunicação remota do
   PowerShell, o PsExec, o Win32_Process, tarefas agendadas.
 
@@ -115,17 +121,30 @@ muda outro PC, mas o **Limpar fila** ainda não é registrado.
       `tests/core/tools/test_connect.py`).
     - UltraVNC Viewer: na linha de comando dele, o único jeito que o UltraVNC aceita. Programas de
       segurança costumam registrar linhas de comando, e outros administradores do PC podem vê-las.
-      O perfil UltraVNC embutido não salva senha, e a janela do perfil avisa antes de você salvar
-      uma (veja [Conectando](hosts/connecting.pt-BR.md)).
+      O perfil UltraVNC com que uma instalação nova começa deixa a senha para a janela do próprio
+      visualizador; um perfil num PC de antes da 0.31.1 mantém o que tinha, então ainda pode
+      salvá-la. A janela do perfil avisa antes de você salvar uma (veja
+      [Conectando](hosts/connecting.pt-BR.md)).
     - Área de Trabalho Remota: o CapyPanel não passa senha nenhuma.
+- **Um visualizador abre com uma lista de argumentos**, nunca uma linha de texto de shell: um
+  endereço como `pc1 & calc.exe` continua um argumento só, inofensivo
+  (`test_an_address_is_one_argument_never_split_into_more`, em
+  `tests/core/tools/test_definitions.py`).
+- **O SSH** usa o ssh.exe do próprio Windows, que pede as senhas ele mesmo. Um endereço ou login
+  que o ssh.exe poderia tomar como opção, como `-oProxyCommand=…` (CVE-2023-51385), ou com um
+  caractere que o ssh.exe 9.5 recusa, é recusado antes de qualquer coisa abrir
+  (`test_an_address_ssh_exe_would_misread_is_refused`,
+  `test_an_address_with_a_character_ssh_exe_9_5_refuses_is_refused`, em
+  `tests/core/test_ssh_launch.py`).
 - O arquivo de configurações do visualizador de um perfil é copiado para
   `%TEMP%\capypanel-*.vnc` com a senha apagada, e excluído depois de 60 segundos.
 - Uma senha para outros PCs vai só para eles, pelo logon do próprio Windows. Os segredos do SNMP
   vão só para o endereço da impressora, e o login do Doc360 só para o Doc360 MPS.
 
-O Gerenciador de Credenciais do Windows guarda o que o **Lembrar neste computador** mantém, como
-credenciais genéricas do usuário do Windows, só neste PC (elas não acompanham o usuário em outros
-PCs):
+O Gerenciador de Credenciais do Windows guarda os logins que o **Lembrar neste computador**
+mantém, e as contas de impressora digitadas em **Configurações > Impressoras > Conexão**, que
+sempre vão para lá. São credenciais genéricas do usuário do Windows, só neste PC (elas não
+acompanham o usuário em outros PCs):
 
 | Nome | Guarda |
 |---|---|
@@ -159,6 +178,10 @@ O CapyPanel não grava nada no registro do PC do administrador, e nada abre junt
   mais nada. Uma configuração vale para o PC inteiro; um arquivo dessa configuração criado por
   outro usuário que não é administrador é ignorado. Uma cópia rodando do código-fonte nunca
   verifica por conta própria.
+- **O Windows confere o certificado do GitHub**, com o nome do servidor, como o Edge faz, então as
+  autoridades certificadoras da empresa também valem
+  (`test_github_s_certificate_is_checked_by_windows_with_the_host_name`, em
+  `tests/core/test_updates.py`).
 - **O download** só começa quando você clica em **Instalar e reiniciar**. Ele vem por HTTPS só dos
   servidores do GitHub, e o SHA-256 dele precisa bater com o arquivo `.sha256` da mesma versão. A
   nova versão se testa antes de substituir a antiga, que volta se o teste falhar.
@@ -189,6 +212,9 @@ O CapyPanel não grava nada no registro do PC do administrador, e nada abre junt
 | Lê o Win32_Product | O código: `src/capypanel/core/remote/inventory.py` |
 | Põe o seu nome de usuário ou o nome do computador num relato de problema | `test_a_problem_report_carries_no_user_or_computer_name` (`tests/ui/test_about.py`) |
 | Para um serviço desativado | `test_a_disabled_service_is_never_stopped` (`tests/core/remote/test_services.py`) |
+| Passa um endereço ou login SSH que o ssh.exe leria como opção | `test_an_address_ssh_exe_would_misread_is_refused`, `test_a_login_or_port_ssh_exe_would_misread_is_refused` (`tests/core/test_ssh_launch.py`) |
+| Grava no log o que você digita num terminal SSH | `test_typed_pasted_and_shown_text_never_reaches_the_log` (`tests/ui/test_ssh_terminal.py`) |
+| Divide um endereço em mais de um argumento do visualizador | `test_an_address_is_one_argument_never_split_into_more` (`tests/core/tools/test_definitions.py`) |
 
 ## Não medido <a id="security-not-measured"></a>
 
@@ -197,6 +223,7 @@ O CapyPanel não grava nada no registro do PC do administrador, e nada abre junt
   Windows decide.
 - Quais funções do Windows precisam de uma conta de administrador: o Windows decide, e o CapyPanel
   não tem um teste para cada uma.
+- O SNMP v3 ainda não foi testado numa impressora de verdade.
 
 ## Novo na 0.32 <a id="security-new-in-0-32"></a>
 

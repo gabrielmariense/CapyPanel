@@ -17,8 +17,9 @@ definitions your company adds are programs of their own.
 - It uses the admin's Windows account, or another account the admin types for those PCs.
 - It sends no usage data. It contacts GitHub for updates and, only if you add an account for it,
   Doc360 MPS. Everything else it contacts is in your lists.
-- Passwords are kept in Windows Credential Manager, and only when **Remember it on this computer**
-  is ticked. No CapyPanel file holds one.
+- Passwords are kept in Windows Credential Manager: logins only when **Remember it on this
+  computer** is ticked, and the printer accounts typed in Settings always. No CapyPanel file holds
+  one.
 
 ## Network <a id="security-network"></a>
 
@@ -40,9 +41,9 @@ pipes, one so a second start finds the first, and one that hands RealVNC Viewer 
 | Wake | UDP 9, a magic packet to 255.255.255.255, and to the subnet's directed broadcast when the subnet is known | **Wake**, with no question first |
 | SNMP | UDP 161, v2c (community in clear, `public` to begin with) or v3 (signed when the account has an authentication protocol, encrypted with AES-128 when it has a privacy protocol) | Printers' Refresh |
 | Doc360 MPS | HTTPS to `mps.doc360.com.br` | Printers' Refresh, once, when a printer being refreshed takes its page counts from Doc360. It downloads the account's page-count export |
-| Update check | HTTPS GET to `api.github.com` | At start or once a day or week, as **Settings > CapyPanel > General > Updates** says |
+| Update check | HTTPS GET to `api.github.com` | At every start, once a day, once a week or never, as **Settings > CapyPanel > General > Updates** says |
 | Update download | HTTPS from GitHub's hosts only | Only after **Install and restart** |
-| VNC login types | TCP to the VNC port: reads the server's greeting and closes, without logging in | Connect with the built-in RealVNC profile |
+| VNC login types | TCP to the VNC port: reads the server's greeting and closes, without logging in | Connect with an UltraVNC profile that saves a user and password, once per server while CapyPanel runs |
 | SSH status | TCP connect to the SSH port | The SSH tool's Refresh |
 
 - Windows decides which ports its RPC calls and WMI use beyond 135 and 445, and whether a logon
@@ -52,6 +53,11 @@ pipes, one so a second start finds the first, and one that hands RealVNC Viewer 
   from that account each time. **Refresh status by itself** doesn't sign in.
 - A printer's web page and **Report a problem** open in your browser. CapyPanel sends nothing
   itself.
+- When WMI can't be used directly from the admin's PC, CapyPanel starts powershell.exe on that
+  same PC to read over WMI, still DCOM. **Settings > Hosts > Connecting > Read other PCs with**
+  picks **Automatic (recommended)**, **WMI directly** or **WMI through PowerShell**
+  (`test_auto_falls_back_to_powershell_only_when_wmi_cant_be_used_here`, in
+  `tests/core/remote/test_wmi.py`).
 - Not used anywhere: the Remote Registry service, WinRM or PowerShell remoting, PsExec,
   Win32_Process, scheduled tasks.
 
@@ -110,17 +116,28 @@ another PC, but **Clear queue** isn't recorded yet.
       (`test_a_password_file_comes_through_a_pipe_never_the_command_line`, in
       `tests/core/tools/test_connect.py`).
     - UltraVNC Viewer: on its command line, the only way UltraVNC takes one. Security software
-      often logs command lines, and other admins of the PC can see them. The built-in UltraVNC
-      profile saves no password, and the profile window says so before you save one (see
-      [Connecting](hosts/connecting.md)).
+      often logs command lines, and other admins of the PC can see them. The UltraVNC profile a
+      new install starts with leaves the password to the viewer's own window; a profile on a PC
+      from before 0.31.1 keeps what it had, so it may still save one. The profile window says so
+      before you save one (see [Connecting](hosts/connecting.md)).
     - Remote Desktop: CapyPanel passes no password.
+- **A viewer starts with a list of arguments**, never a line of shell text: an address like `pc1 &
+  calc.exe` stays one harmless argument (`test_an_address_is_one_argument_never_split_into_more`, in
+  `tests/core/tools/test_definitions.py`).
+- **SSH** runs Windows' own ssh.exe, which asks for its passwords itself. An address or login
+  ssh.exe could take as an option, such as `-oProxyCommand=…` (CVE-2023-51385), or with a character
+  ssh.exe 9.5 refuses, is refused before anything starts
+  (`test_an_address_ssh_exe_would_misread_is_refused`,
+  `test_an_address_with_a_character_ssh_exe_9_5_refuses_is_refused`, in
+  `tests/core/test_ssh_launch.py`).
 - A profile's viewer settings file is copied to `%TEMP%\capypanel-*.vnc` with any password
   emptied, and deleted after 60 seconds.
 - A password for other PCs goes only to them, through Windows' own logon. SNMP secrets go only to
   the printer's address, and the Doc360 login only to Doc360 MPS.
 
-Windows Credential Manager holds what **Remember it on this computer** keeps, as generic credentials
-of the Windows user, on this PC only (they don't roam):
+Windows Credential Manager holds the logins **Remember it on this computer** keeps, and the
+printer accounts typed in **Settings > Printers > Connecting**, which always go there. They're
+generic credentials of the Windows user, on this PC only (they don't roam):
 
 | Name | Holds |
 |---|---|
@@ -153,6 +170,9 @@ CapyPanel writes nothing to the registry of the admin's PC, and nothing starts w
 - **The check** is one HTTPS request to `api.github.com` for the newest release, sending nothing
   else. One setting covers the whole PC; a setting file made by another user who isn't an
   administrator is ignored. A copy run from source code never checks on its own.
+- **Windows checks GitHub's certificate**, with the host name, as Edge does, so company certificate
+  authorities count too (`test_github_s_certificate_is_checked_by_windows_with_the_host_name`, in
+  `tests/core/test_updates.py`).
 - **The download** starts only when you click **Install and restart**. It comes over HTTPS from
   GitHub's hosts only, and its SHA-256 must match the `.sha256` file of the same release. The new
   version tests itself before it replaces the old one, which is put back if it fails.
@@ -183,6 +203,9 @@ CapyPanel writes nothing to the registry of the admin's PC, and nothing starts w
 | Reads Win32_Product | The code: `src/capypanel/core/remote/inventory.py` |
 | Puts your user or computer name in a problem report | `test_a_problem_report_carries_no_user_or_computer_name` (`tests/ui/test_about.py`) |
 | Stops a disabled service | `test_a_disabled_service_is_never_stopped` (`tests/core/remote/test_services.py`) |
+| Passes an SSH address or login that ssh.exe would read as an option | `test_an_address_ssh_exe_would_misread_is_refused`, `test_a_login_or_port_ssh_exe_would_misread_is_refused` (`tests/core/test_ssh_launch.py`) |
+| Writes what you type in an SSH terminal to the log | `test_typed_pasted_and_shown_text_never_reaches_the_log` (`tests/ui/test_ssh_terminal.py`) |
+| Splits an address into more than one viewer argument | `test_an_address_is_one_argument_never_split_into_more` (`tests/core/tools/test_definitions.py`) |
 
 ## Not measured <a id="security-not-measured"></a>
 
@@ -191,6 +214,7 @@ CapyPanel writes nothing to the registry of the admin's PC, and nothing starts w
   decides.
 - Which Windows functions need an administrator account: Windows decides, and CapyPanel has no
   test for each one.
+- SNMP v3 hasn't been tried on a real printer yet.
 
 ## New in 0.32 <a id="security-new-in-0-32"></a>
 
