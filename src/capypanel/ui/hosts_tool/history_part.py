@@ -1,22 +1,12 @@
 from collections.abc import Callable
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor
-from PySide6.QtWidgets import QGridLayout, QLabel, QWidget
-
 from capypanel.core.hosts.history import Line, Result
 from capypanel.core.i18n import _, npgettext, pgettext
 from capypanel.core.remote.access import Reason, RemoteError
 from capypanel.core.remote.inventory import PowerShellBlocked
-from capypanel.ui import checks as check_texts
 from capypanel.ui.hosts_tool.runner import reason_text
-from capypanel.ui.icons import tabler_icon
-from capypanel.ui.notes import Elided, hint
-from capypanel.ui.themes import engine as themes
 
 MARK = 14
-LAST = 5
-REASON_ROWS = 2
 
 
 def error_fields(error: BaseException) -> tuple[str, str]:
@@ -91,41 +81,3 @@ def who_text(line: Line) -> str:
     if line.as_account:
         return _("{who} as {account}").format(who=line.by, account=line.as_account)
     return line.by
-
-
-class HistoryLine(QWidget):
-    def __init__(self, line: Line) -> None:
-        super().__init__()
-        failed = line.result is Result.FAILED
-        grid = QGridLayout(self)
-        grid.setContentsMargins(0, 0, 0, 0)
-        grid.setHorizontalSpacing(6)
-        grid.setVerticalSpacing(1)
-        self.mark = QLabel()
-        name, color = ("circle-x", "stopped") if failed else ("circle-check", "online")
-        if line.result is Result.SKIPPED:
-            name, color = "alert-triangle", "attention"
-        icon = tabler_icon(name, QColor(themes.status_color(color)), MARK)
-        self.mark.setPixmap(icon.pixmap(MARK, MARK))
-        self.mark.setFixedWidth(MARK)
-        grid.addWidget(self.mark, 0, 0, Qt.AlignmentFlag.AlignVCenter)
-        self.what = Elided(what_text(line))
-        grid.addWidget(self.what, 0, 1)
-        self.when = hint(check_texts.clock_text(line.at))
-        self.when.setWordWrap(False)
-        self.when.setToolTip(check_texts.when_text(line.at))
-        grid.addWidget(self.when, 0, 2, Qt.AlignmentFlag.AlignRight)
-        self.who = Elided(who_text(line))
-        self.who.setObjectName("hint")
-        grid.addWidget(self.who, 1, 1, 1, 2)
-        self.reason: QLabel | None = None
-        if failed:
-            words = reason_words(line)
-            if not words.startswith(line.host):
-                words = words[:1].upper() + words[1:]
-            self.reason = hint(words)
-            self.reason.setToolTip(words)
-            rows = self.reason.fontMetrics().lineSpacing() * REASON_ROWS
-            self.reason.setMaximumHeight(rows)
-            grid.addWidget(self.reason, 2, 1, 1, 2)
-        grid.setColumnStretch(1, 1)

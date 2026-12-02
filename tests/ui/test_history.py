@@ -18,7 +18,8 @@ from capypanel.core.remote.sessions import Session
 from capypanel.ui.hosts_tool import command_windows, runner
 from capypanel.ui.hosts_tool import tool as tool_ui
 from capypanel.ui.hosts_tool.command_windows import MessageDialog, PowerDialog
-from capypanel.ui.hosts_tool.history_part import HistoryLine
+from capypanel.ui.hosts_tool.history_part import what_text, who_text
+from capypanel.ui.hosts_tool.history_window import HistoryWindow, result_text
 from capypanel.ui.hosts_tool.runner import HostTarget
 from capypanel.ui.hosts_tool.settings import HostsSettings
 
@@ -82,9 +83,18 @@ def _answer(monkeypatch: pytest.MonkeyPatch, answer: Callable[[QDialog], int]) -
 
 
 def _shown(win: CapyWindow) -> list[tuple[str, str, str]]:
-    lines = win.hosts.details.findChildren(HistoryLine)
-    return [(line.what.full, line.who.full, line.reason.text() if line.reason else "")
-            for line in lines]  # fmt: skip
+    target = win.hosts.selected_target()
+    assert target is not None
+    win.hosts.open_history(target.key)
+    shown = win.hosts._history_window  # noqa: SLF001
+    assert isinstance(shown, HistoryWindow)
+    lines = shown.lines_shown()
+    shown.close()
+    failed = Result.FAILED
+    return [
+        (what_text(line), who_text(line), result_text(line) if line.result is failed else "")
+        for line in lines
+    ]
 
 
 def _files(win: CapyWindow) -> bytes:
@@ -92,7 +102,7 @@ def _files(win: CapyWindow) -> bytes:
     return b"".join(path.read_bytes() for path in folder.glob("*.history"))
 
 
-def test_commands_that_change_a_pc_leave_a_line_and_details_shows_the_last_ones(
+def test_commands_that_change_a_pc_leave_a_line_the_history_window_shows(
     window: CapyWindow, pc: list[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def answer(dialog: QDialog) -> int:
@@ -104,9 +114,7 @@ def test_commands_that_change_a_pc_leave_a_line_and_details_shows_the_last_ones(
 
     _answer(monkeypatch, answer)
     target = _select(window, "PC-1")
-    headings = [w.text() for w in window.hosts.details.findChildren(QLabel)]
-    assert headings.index("History") < headings.index("PC facts")
-    assert "—" in headings[headings.index("History") :]
+    assert "History" not in [w.text() for w in window.hosts.details.findChildren(QLabel)]
     window.hosts.host_actions["restart"].trigger()
     _settle(window)
     window.hosts.host_actions["message"].trigger()
@@ -157,8 +165,6 @@ def test_a_failed_command_says_why_and_a_typed_password_is_never_kept(
     assert shown[0][1].endswith(" as EXAMPLE\\admin")
     assert shown[1][2] == "Access denied. It needs an admin account on that PC."
     assert SECRET.encode() not in _files(window)
-    lines = window.hosts.details.findChildren(HistoryLine)
-    assert lines[1].reason is not None and lines[0].reason is None
 
 
 def test_a_list_folder_that_cant_be_written_keeps_the_history_here_and_says_so(
@@ -202,12 +208,12 @@ def test_wake_on_several_hosts_shares_one_run_and_skips_a_pc_with_no_mac(
     assert kept[0].run
 
 
-def test_the_history_part_can_be_hidden(window: CapyWindow) -> None:
-    _select(window, "PC-1")
-    window.hosts.set_hidden_parts(["history"])
-    headings = [w.text() for w in window.hosts.details.findChildren(QLabel)]
-    assert "History" not in headings
-    assert "history" in [part.key for part in window.hosts.details_parts()]
+def test_details_has_no_history_part_and_a_kept_hidden_one_counts_for_nothing(
+    window: CapyWindow,
+) -> None:
+    assert "history" not in [part.key for part in window.hosts.details_parts()]
+    window.hosts.prefs["details_hidden"] = ["history"]
+    assert window.hosts.hidden_parts() == frozenset()
 
 
 def test_the_setting_sets_how_long_each_persons_history_keeps_its_lines(
@@ -230,7 +236,7 @@ def test_a_reason_on_its_own_row_starts_with_a_capital_unless_it_starts_with_the
     when = datetime(2026, 11, 28, 12, 0, tzinfo=UTC)
     fields = {"at": when, "by": "EXAMPLE\ana", "host_id": "h1", "host": "PC-1",
               "address": "192.0.2.1", "command": "restart", "result": Result.FAILED}  # fmt: skip
-    timed_out = HistoryLine(history.Line(**fields, reason="timeout"))  # type: ignore[arg-type]
-    named = HistoryLine(history.Line(**fields, reason="error", text="PC-1 said no"))  # type: ignore[arg-type]
-    assert timed_out.reason is not None and timed_out.reason.text() == "It took too long to answer."
-    assert named.reason is not None and named.reason.text() == "PC-1 said no."
+    timed_out = history.Line(**fields, reason="timeout")  # type: ignore[arg-type]
+    named = history.Line(**fields, reason="error", text="PC-1 said no")  # type: ignore[arg-type]
+    assert result_text(timed_out) == "It took too long to answer."
+    assert result_text(named) == "PC-1 said no."

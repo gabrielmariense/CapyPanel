@@ -199,15 +199,11 @@ def test_an_empty_history_says_so_and_the_kept_here_line_shows_only_when_it_appl
     shown.close()
 
 
-def test_details_show_all_opens_it_on_that_pc_and_view_history_has_ctrl_h(
+def test_it_opens_on_one_pc_when_asked_and_view_history_has_ctrl_h(
     window: CapyWindow, tmp_path: Path
 ) -> None:
-    window.hosts.table.select_ids([_id(window, "PC-1")])
-    assert window.hosts.details.history_link is None
     _three(window)
-    link = window.hosts.details.history_link
-    assert link is not None and link.text().endswith(">Show all</a>")
-    link.linkActivated.emit("all")
+    window.hosts.open_history(_id(window, "PC-1"))
     shown = window.hosts._history_window
     assert isinstance(shown, HistoryWindow) and shown.pc.currentText() == "PC-1"
     a = window.hosts.commands

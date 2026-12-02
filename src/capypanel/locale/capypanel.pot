@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 21:53-0300\n"
+"POT-Creation-Date: 2026-12-02 10:35-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4051,9 +4051,6 @@ msgstr ""
 msgid "Recent"
 msgstr ""
 
-msgid "Recent commands, by whom and when"
-msgstr ""
-
 msgid "Refresh"
 msgstr ""
 
@@ -4696,10 +4693,6 @@ msgstr ""
 msgid "Show &first"
 msgstr ""
 
-msgid "Show all"
-msgstr ""
-
-msgctxt "history"
 msgid "Show all"
 msgstr ""
 

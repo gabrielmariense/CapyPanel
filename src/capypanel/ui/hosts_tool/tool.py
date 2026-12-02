@@ -50,7 +50,7 @@ from capypanel.ui.export_hosts import ExportDialog
 from capypanel.ui.groups import ROLE_ID
 from capypanel.ui.guides import Guide, Step
 from capypanel.ui.hosts import HostDialog, ProfilePicker, confirm, group_path, host_list_texts
-from capypanel.ui.hosts_tool import history_part, quick
+from capypanel.ui.hosts_tool import quick
 from capypanel.ui.hosts_tool.accounts import Accounts, used_for, windows_account
 from capypanel.ui.hosts_tool.actions import create_actions, retranslate_actions
 from capypanel.ui.hosts_tool.details import NOBODY_FOR, HostDetails, HostDetailsPanel
@@ -258,7 +258,6 @@ class HostsTool(ListWorkspace):
         details.power_menu.aboutToShow.connect(self._fill_power_menu)
         details.commands_requested.connect(lambda: self.open_commands(self.selected_target()))
         details.several_clicked.connect(self.run_on_several)
-        details.history_requested.connect(lambda key: self.open_history(key))
         details.commands_menu.aboutToShow.connect(self._fill_several_commands_menu)
 
     def restore_layout(self) -> None:
@@ -1068,7 +1067,6 @@ class HostsTool(ListWorkspace):
                 pending=self._pending.get(host.id),
                 woken=self._woken.get(host.id),
                 mac=(self.wake_card(host.id) or ("", ""))[0],
-                history=self.history_of(host.id),
                 profile_user=self._profile_user(
                     host_list.profile_of(host, self._profile_exists)[0]
                 ),
@@ -1343,7 +1341,6 @@ class HostsTool(ListWorkspace):
         return [
             Part("connection", _("Connection"), _("Address, profile, account")),
             Part("users", _("Logged-on users"), _("Who is signed in now")),
-            Part("history", _("History"), _("Recent commands, by whom and when")),
             Part("facts", _("PC facts"), _("Model, Windows, memory, disk")),
             Part("tags", _("Tags"), _("The host's tags")),
             Part("notes", _("Notes"), _("The host's notes")),
@@ -2287,13 +2284,6 @@ class HostsTool(ListWorkspace):
         window = self._history_window
         if isinstance(window, HistoryWindow) and shiboken6.isValid(window):
             window.reload()
-
-    def history_of(self, key: str) -> list[history.Line]:
-        doc = self._doc
-        host = doc.hosts.host(key) if doc is not None else None
-        if host is None:
-            return []
-        return history.for_host(self._history, key, host.connect_address, history_part.LAST)
 
     def wake_card(self, key: str) -> tuple[str, str] | None:
         facts, card, doc = self.facts_of(key), self._cards.get(key), self._doc

@@ -3835,9 +3835,6 @@ msgstr "Motivo"
 msgid "Recent"
 msgstr "Recentes"
 
-msgid "Recent commands, by whom and when"
-msgstr "Comandos recentes, de quem e quando"
-
 msgid "Refresh"
 msgstr "Atualizar"
 
@@ -4468,10 +4465,6 @@ msgstr "Mostrar"
 msgid "Show &first"
 msgstr "Mostrar &primeiro"
 
-msgid "Show all"
-msgstr "Mostrar todas"
-
-msgctxt "history"
 msgid "Show all"
 msgstr "Mostrar todas"
 
