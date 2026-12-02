@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 21:11-0300\n"
+"POT-Creation-Date: 2026-12-01 21:15-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1011,11 +1011,6 @@ msgid "Broken placeholder in “{arg}”."
 msgstr ""
 
 msgid "Build:"
-msgstr ""
-
-msgid ""
-"Built from a version's branch for testing, not a release. Check for "
-"updates offers it the release of its own number."
 msgstr ""
 
 msgid ""
@@ -2728,6 +2723,11 @@ msgid "Looks through every host of the list, whatever the group"
 msgstr ""
 
 msgid "MAC address"
+msgstr ""
+
+msgid ""
+"Made for testing, not a release. Check for updates offers the release of "
+"the same number once it's out."
 msgstr ""
 
 msgid "Magenta"

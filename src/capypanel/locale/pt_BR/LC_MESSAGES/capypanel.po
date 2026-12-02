@@ -982,9 +982,6 @@ msgstr "Espaço reservado malformado em “{arg}”."
 msgid "Build:"
 msgstr "Build:"
 
-msgid "Built from a version's branch for testing, not a release. Check for updates offers it the release of its own number."
-msgstr "Gerada a partir do branch de uma versão para testes, não é uma versão publicada. Procurar nova versão oferece a ela a versão publicada do mesmo número."
-
 msgid "By the last sign-in or sign-out Windows wrote down; a row that has none goes by its folder's date"
 msgstr "Pela última entrada ou saída que o Windows anotou; uma linha que não tem nenhuma vale pela data da pasta"
 
@@ -2587,6 +2584,9 @@ msgstr "Procura em todos os hosts da lista, em qualquer grupo"
 
 msgid "MAC address"
 msgstr "Endereço MAC"
+
+msgid "Made for testing, not a release. Check for updates offers the release of the same number once it's out."
+msgstr "Feita para testes, não é uma versão publicada. Procurar nova versão oferece a publicada do mesmo número quando ela sair."
 
 msgid "Magenta"
 msgstr "Magenta"

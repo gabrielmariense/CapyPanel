@@ -117,8 +117,8 @@ class AboutPage(Page):
         self.test_build = QLabel(_("test build"))
         self.test_build.setObjectName("stateBadge")
         self.test_build.setToolTip(
-            _("Built from a version's branch for testing, not a release. Check for updates offers "
-              "it the release of its own number.")
+            _("Made for testing, not a release. Check for updates offers the release of the same "
+              "number once it's out.")
         )  # fmt: skip
         self.test_build.setVisible(TEST_BUILD)
         top.addWidget(self.test_build, 0, Qt.AlignmentFlag.AlignVCenter)
