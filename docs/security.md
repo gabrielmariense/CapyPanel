@@ -38,8 +38,8 @@ pipes, one so a second start finds the first, and one that hands RealVNC Viewer 
 | Same-PC check | TCP 445: an SMB2 negotiate holding an NTLM negotiate message, never an authenticate, so there is no logon. Else UDP 137, a NetBIOS name query | The several-hosts window, before it reads who is signed in |
 | ARP | Windows' ARP table, else one ARP request from Windows | Status of a PC on one of the admin PC's own subnets |
 | Wake | UDP 9, a magic packet to 255.255.255.255, and to the subnet's directed broadcast when the subnet is known | **Wake**, with no question first |
-| SNMP | UDP 161, v2c (community in clear, `public` to begin with) or v3 (AES-128) | Printers' Refresh |
-| Doc360 MPS | HTTPS to `mps.doc360.com.br` | Printers' Refresh, only for printers whose page counts come from Doc360 |
+| SNMP | UDP 161, v2c (community in clear, `public` to begin with) or v3 (signed when the account has an authentication protocol, encrypted with AES-128 when it has a privacy protocol) | Printers' Refresh |
+| Doc360 MPS | HTTPS to `mps.doc360.com.br` | Printers' Refresh, once, when a printer being refreshed takes its page counts from Doc360. It downloads the account's page-count export |
 | Update check | HTTPS GET to `api.github.com` | At start or once a day or week, as **Settings > CapyPanel > General > Updates** says |
 | Update download | HTTPS from GitHub's hosts only | Only after **Install and restart** |
 | VNC login types | TCP to the VNC port: reads the server's greeting and closes, without logging in | Connect with the built-in RealVNC profile |
@@ -140,7 +140,7 @@ Everything is in `C:\ProgramData\CapyPanel`, or in `userdata` beside the app in
 |---|---|---|
 | `users\<you@DOMAIN>\` | Your settings, which account goes with which hosts (no password), your own lists | You, administrators and Windows. CapyPanel refuses a folder someone else created in your name (`test_a_user_folder_made_by_someone_else_is_refused`, in `tests/core/test_settings.py`) |
 | `lists\`, `profiles\`, `tools\` | Shared lists, connection profiles, viewer definitions, the update setting | Everyone on the PC. Only the creator and administrators can change a file, and a file made by another user who isn't an administrator is ignored |
-| A list, anywhere you keep it | Hosts: name, address, group, tags, notes, SSH port and login, MAC address. Printers: also brand, model, serial number, asset tag; Refresh fills an empty brand, model or serial number with the printer's own | Whoever can read the list's folder |
+| A list, anywhere you keep it | Hosts: name, address, group, tags, notes, SSH port and login, MAC address. Printers: also brand, model, serial number, asset tag and where the page counts come from. Refresh fills an empty brand, model or serial number with what the printer reports, marks it, and keeps the fields it marked up to date; typed values stay | Whoever can read the list's folder |
 | `<List>.facts` beside the list | Each host's PC facts, MAC address and subnet, the name the PC gave, and when profiles were last deleted there. No one's name | Whoever can read the list's folder |
 | `<List>.history\` beside the list | One file per admin: each command's time, PC, address, result, the admin's Windows account, the account used on the PC, and the people a command reached. Never a password or a message's words. Lines older than 90 days are dropped (1 to 3650) | Whoever can read the list's folder |
 | `logs\` | Each admin's log, and their Profile cleanup log: whose profile was deleted, its SID and path, and the registry values deleted with it. No passwords | Every user of that PC: the folder takes its parent folder's permissions |
