@@ -514,7 +514,7 @@ def test_the_default_profile_chosen_in_settings_is_saved_for_everyone(window: Ca
     assert window.hosts.connector.default_profile() == "pis"
 
 
-def test_profile_rows_never_overlap(window: CapyWindow) -> None:
+def test_profile_rows_never_overlap(window: CapyWindow, default_theme_after: None) -> None:
     window.show()
     for theme in ("paper", "capypanel-dark"):
         window.set_theme(theme)
