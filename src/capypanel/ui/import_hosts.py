@@ -32,6 +32,7 @@ from capypanel.core.hosts import bulk, card
 from capypanel.core.hosts.bulk import ImportRow, Parsed, Plan, Verdict, parse, plan, to_csv
 from capypanel.core.hosts.model import NO_GROUP, HostList
 from capypanel.core.i18n import N_, _, ngettext
+from capypanel.core.remote.wake import parse_mac
 from capypanel.core.ssh import bulk as ssh_bulk
 from capypanel.ui import help_links, spacing
 from capypanel.ui.dialogs import ok_cancel
@@ -678,8 +679,9 @@ class HostsFormats(FormatsDialog):
             "reads the PC's own. Colons or dashes both work."
         )
         mac_typed = "\n".join(",".join(row) for row in [mac_header, *mac_rows])
+        mac_kept = [[*row[:2], parse_mac(row[2])] for row in mac_rows]
         return [
             *super()._formats(),
-            (_("MAC addresses"), self._page(mac_about, mac_typed, mac_header, mac_rows)),
+            (_("MAC addresses"), self._page(mac_about, mac_typed, mac_header, mac_kept)),
             (_("SSH servers"), self._page(about, typed, header, rows)),
         ]

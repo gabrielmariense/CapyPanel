@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMessageBox,
     QPlainTextEdit,
+    QTreeWidget,
 )
 
 from capypanel.core import settings
@@ -194,8 +195,16 @@ def test_formats_shows_hosts_the_mac_and_ssh_columns(qapp: QApplication) -> None
         "Hostnames", "Name and address", "CSV with headers", "MAC addresses", "SSH servers",
     ]  # fmt: skip
     assert len(base.buttons.buttons()) == 3
-    page = hosts.findChildren(QPlainTextEdit)[3].toPlainText().splitlines()
+    listed = hosts.findChildren(QPlainTextEdit)[3]
+    page = listed.toPlainText().splitlines()
     assert page[0] == "name,address,mac" and len(page) == 3
+    assert page[2].endswith("00-1A-2B-3C-4D-5F")
+    page_widget = listed.parentWidget()
+    assert page_widget is not None
+    table = page_widget.findChild(QTreeWidget)
+    assert table is not None
+    kept = [table.topLevelItem(i) for i in range(2)]
+    assert [r.text(2) for r in kept if r is not None] == ["00:1A:2B:3C:4D:5E", "00:1A:2B:3C:4D:5F"]
     dialog = HostsImportDialog(None, HostList(), NO_GROUP)
     dialog.set_text("\n".join(page))
     shown = [dialog.table.topLevelItem(i) for i in range(2)]

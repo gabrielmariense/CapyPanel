@@ -659,7 +659,7 @@ def test_one_message_reaches_everyone_at_their_screen_with_each_pcs_result(
     dialog = _open(window, monkeypatch, "message")
     assert dialog.windowTitle() == "Send a message"
     assert dialog.where.text().endswith("<br>2 people on 1 host: 1 active, 1 disconnected.")
-    assert dialog.note.text().startswith("Only the people at their screen right now get it.")
+    assert dialog.note.text().startswith("Everyone logged on and connected gets it, even with")
     assert dialog.action.text() == "&Send to 2 hosts" and not dialog.action.isEnabled()
     dialog.box.setPlainText("  This PC restarts at 22:00.  ")
     assert dialog.action.isEnabled()

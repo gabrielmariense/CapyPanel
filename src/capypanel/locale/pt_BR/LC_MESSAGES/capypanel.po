@@ -2076,6 +2076,9 @@ msgstr "Todas as impressoras de {host} param por alguns segundos. Os documentos 
 msgid "Every profile you tick is listed here with the space it takes, so you can check them before anything is deleted."
 msgstr "Cada perfil que você marca aparece aqui, com o espaço que ocupa, para você conferir antes de qualquer exclusão."
 
+msgid "Everyone logged on and connected gets it, even with the screen locked: it stays there until they close it. Anyone disconnected doesn't get it, not even when they come back."
+msgstr "Quem está logado e conectado recebe, mesmo com a tela bloqueada: a mensagem fica lá até a pessoa fechar. Quem está desconectado não recebe, nem quando voltar."
+
 msgid "Everyone on this PC"
 msgstr "Todos neste PC"
 
@@ -3213,9 +3216,6 @@ msgstr "Só as {n} primeiras abrem de uma vez."
 msgctxt "hosts"
 msgid "Only the first {n} open at once."
 msgstr "Só os {n} primeiros abrem de uma vez."
-
-msgid "Only the people at their screen right now get it. It isn't kept for anyone who comes back later."
-msgstr "Só quem está na frente da tela agora recebe. A mensagem não fica guardada para quem voltar depois."
 
 msgid "Only this PC"
 msgstr "Só este PC"

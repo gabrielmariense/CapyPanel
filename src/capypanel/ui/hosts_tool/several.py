@@ -748,8 +748,9 @@ class SeveralDialog(QDialog):
         if self.command_id == "log-off":
             return _("No delay and no message: work they haven't saved is lost.")
         if self.command_id == "message":
-            return _("Only the people at their screen right now get it. It isn't kept for anyone "
-                     "who comes back later.")  # fmt: skip
+            return _("Everyone logged on and connected gets it, even with the screen locked: "
+                     "it stays there until they close it. Anyone disconnected doesn't get it, "
+                     "not even when they come back.")  # fmt: skip
         if self._pin is not None:
             lines = [_("It stops for a few seconds on each PC, then starts again. The services "
                        "that depend on it restart with it.")]  # fmt: skip

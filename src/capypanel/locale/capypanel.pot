@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 16:42-0300\n"
+"POT-Creation-Date: 2026-12-02 16:49-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2173,6 +2173,12 @@ msgid ""
 " check them before anything is deleted."
 msgstr ""
 
+msgid ""
+"Everyone logged on and connected gets it, even with the screen locked: it"
+" stays there until they close it. Anyone disconnected doesn't get it, not"
+" even when they come back."
+msgstr ""
+
 msgid "Everyone on this PC"
 msgstr ""
 
@@ -3396,11 +3402,6 @@ msgstr ""
 #, python-brace-format
 msgctxt "hosts"
 msgid "Only the first {n} open at once."
-msgstr ""
-
-msgid ""
-"Only the people at their screen right now get it. It isn't kept for "
-"anyone who comes back later."
 msgstr ""
 
 msgid "Only this PC"
