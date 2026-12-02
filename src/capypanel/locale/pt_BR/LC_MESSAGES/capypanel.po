@@ -815,16 +815,11 @@ msgstr "Depois de atualizar, o ponto mostra como está cada impressora: verde fu
 msgid "All"
 msgstr "Todas"
 
-msgctxt "what"
-msgid "All"
-msgstr "Tudo"
-
-msgctxt "when"
-msgid "All"
-msgstr "Tudo"
-
 msgid "All PCs"
 msgstr "Todos os PCs"
+
+msgid "All commands"
+msgstr "Todos os comandos"
 
 msgid "All details"
 msgstr "Todos os detalhes"
@@ -1622,7 +1617,7 @@ msgid "Couldn't send the message"
 msgstr "Não foi possível enviar a mensagem"
 
 msgid "Couldn't send the wake signal"
-msgstr "Não foi possível enviar o sinal"
+msgstr "Não foi possível enviar o sinal para despertar"
 
 msgid "Couldn't shut down"
 msgstr "Não foi possível desligar"
@@ -1740,6 +1735,10 @@ msgstr "Excluir"
 msgid "Delete connection profile"
 msgstr "Excluir perfil de conexão"
 
+msgctxt "history kind"
+msgid "Delete profiles"
+msgstr "Excluir perfis"
+
 #, python-brace-format
 msgid "Delete profiles from {host}"
 msgstr "Excluir perfis de {host}"
@@ -1835,7 +1834,7 @@ msgstr "Desconectado"
 #, python-brace-format
 msgctxt "history"
 msgid "Disconnected {person}"
-msgstr "{person} desconectado"
+msgstr "Desconexão de {person}"
 
 #, python-brace-format
 msgid "Disconnected {user} on {host}."
@@ -3639,10 +3638,6 @@ msgstr "Perfil {user} em {host}"
 
 msgid "Profiles"
 msgstr "Perfis"
-
-msgctxt "history kind"
-msgid "Profiles deleted"
-msgstr "Perfis excluídos"
 
 msgid "Profiles found by the last scan"
 msgstr "Perfis encontrados no último escaneamento"
@@ -5598,7 +5593,7 @@ msgstr "Despertar depois"
 
 msgctxt "history"
 msgid "Wake sent"
-msgstr "Sinal enviado"
+msgstr "Sinal para despertar enviado"
 
 #, python-brace-format
 msgid "Wake sent to {host} at {when}. CapyPanel says when it answers."

@@ -66,7 +66,7 @@ def kind_text(command: str) -> str:
         "spooler": lambda: pgettext("history kind", "Restart Print Spooler"),
         "service-restart": lambda: _("Restart a service"),
         "service-start": lambda: _("Start a service"),
-        "delete-profile": lambda: pgettext("history kind", "Profiles deleted"),
+        "delete-profile": lambda: pgettext("history kind", "Delete profiles"),
     }
     return texts.get(command, lambda: command)()
 
@@ -131,7 +131,7 @@ class HistoryWindow(QDialog):
         self.what.setMaxVisibleItems(20)
         self.when = QComboBox()
         for text, key in ((pgettext("when", "Today"), TODAY), (_("Last 7 days"), WEEK),
-                          (_("Last 30 days"), MONTH), (pgettext("when", "All"), ALL)):  # fmt: skip
+                          (_("Last 30 days"), MONTH), (_("Any time"), ALL)):  # fmt: skip
             self.when.addItem(text, key)
         self.when.setCurrentIndex(self.when.findData(ALL))
         for combo, name in ((self.pc, _("PC")), (self.what, _("What")), (self.when, _("When"))):
@@ -238,7 +238,7 @@ class HistoryWindow(QDialog):
         _whole(self.pc)
 
     def _fill_what(self) -> None:
-        self.what.addItem(pgettext("what", "All"), None)
+        self.what.addItem(_("All commands"), None)
         for heading, kinds in ((_("Hosts"), HOSTS_KINDS), (_("Profile cleanup"), PROFILES_KINDS)):
             self._heading_item(heading)
             for kind in kinds:

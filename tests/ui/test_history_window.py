@@ -132,15 +132,15 @@ def test_the_what_list_groups_kinds_by_tool_under_headings_that_cant_be_picked(
 ) -> None:
     shown = _open(window)
     texts = [shown.what.itemText(i) for i in range(shown.what.count())]
-    assert texts[:3] == ["All", "HOSTS", "Restart"]
-    assert texts[-2:] == ["PROFILE CLEANUP", "Profiles deleted"]
+    assert texts[:3] == ["All commands", "HOSTS", "Restart"]
+    assert texts[-2:] == ["PROFILE CLEANUP", "Delete profiles"]
     model = shown.what.model()
     heading = model.index(1, 0)
     assert not model.flags(heading) & Qt.ItemFlag.ItemIsEnabled
     assert [shown.when.itemText(i) for i in range(shown.when.count())] == [
-        "Today", "Last 7 days", "Last 30 days", "All"
+        "Today", "Last 7 days", "Last 30 days", "Any time"
     ]  # fmt: skip
-    assert shown.when.currentText() == "All" and shown.pc.currentText() == "All PCs"
+    assert shown.when.currentText() == "Any time" and shown.pc.currentText() == "All PCs"
     shown.close()
 
 

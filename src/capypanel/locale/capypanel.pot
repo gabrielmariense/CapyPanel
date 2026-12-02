@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 21:29-0300\n"
+"POT-Creation-Date: 2026-12-01 21:39-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -827,15 +827,10 @@ msgstr ""
 msgid "All"
 msgstr ""
 
-msgctxt "what"
-msgid "All"
-msgstr ""
-
-msgctxt "when"
-msgid "All"
-msgstr ""
-
 msgid "All PCs"
+msgstr ""
+
+msgid "All commands"
 msgstr ""
 
 msgid "All details"
@@ -1796,6 +1791,10 @@ msgid "Delete"
 msgstr ""
 
 msgid "Delete connection profile"
+msgstr ""
+
+msgctxt "history kind"
+msgid "Delete profiles"
 msgstr ""
 
 #, python-brace-format
@@ -3840,10 +3839,6 @@ msgid "Profile {user} on {host}"
 msgstr ""
 
 msgid "Profiles"
-msgstr ""
-
-msgctxt "history kind"
-msgid "Profiles deleted"
 msgstr ""
 
 msgid "Profiles found by the last scan"
