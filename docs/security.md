@@ -32,16 +32,16 @@ pipes, one so a second start finds the first, and one that hands RealVNC Viewer 
 | Name lookup | Windows' resolver | Each check of a host given by name |
 | Ping | ICMP echo, IPv4 | Status |
 | Status knock | TCP connect, then close with no data, to 445, 22 and each connection tool's port (3389 with the built-in tools). Never a VNC port: UltraVNC may count a knock as a failed login | Status |
-| Reachability check | TCP connect to 445, then close | Before each read or command on a PC; every 15 seconds after Wake or a restart, until the PC answers |
+| Reachability check | TCP connect to 445, then close | Before each read or command on a PC; every 15 seconds after Wake (for up to 5 minutes) or a restart (up to 20 minutes), until the PC answers |
 | Sessions, power, services, printers, Last restart | Windows RPC, over the SMB named pipes on 445 | Logged-on users, commands, PC facts |
-| WMI | DCOM: 135, then a port Windows picks; encrypted (packet privacy) | PC facts, installed programs, services, mapped drives, Profile cleanup |
+| WMI | DCOM: 135, then a port Windows picks. WMI used directly asks for packet privacy (encrypted); through PowerShell, Windows picks the level | PC facts, installed programs, services, mapped drives, Profile cleanup |
 | The C$ admin share | SMB, 445 | Free on C:, Profile cleanup's folder sizes and deletes |
-| Same-PC check | TCP 445: an SMB2 negotiate holding an NTLM negotiate message, never an authenticate, so there is no logon. Else UDP 137, a NetBIOS name query | The several-hosts window, before it reads who is signed in |
+| Same-PC check | TCP 445: an SMB2 negotiate, then a session setup holding an NTLM negotiate message, and CapyPanel reads the name in the challenge. Never an authenticate, so there is no logon. Else UDP 137, a NetBIOS node status query | The several-hosts window, before it reads who is signed in |
 | ARP | Windows' ARP table, else one ARP request from Windows | Status of a PC on one of the admin PC's own subnets |
 | Wake | UDP 9, a magic packet to 255.255.255.255, and to the subnet's directed broadcast when the subnet is known | **Wake**, with no question first |
 | SNMP | UDP 161, v2c (community in clear, `public` to begin with) or v3 (signed when the account has an authentication protocol, encrypted with AES-128 when it has a privacy protocol) | Printers' Refresh |
 | Doc360 MPS | HTTPS to `mps.doc360.com.br` | Printers' Refresh, once, when a printer being refreshed takes its page counts from Doc360. It downloads the account's page-count export |
-| Update check | HTTPS GET to `api.github.com` | At every start, once a day, once a week or never, as **Settings > CapyPanel > General > Updates** says |
+| Update check | HTTPS GET to `api.github.com` | At every start (and once a day while CapyPanel stays open), once a day, once a week, or **Off**, as **Settings > CapyPanel > General > Updates > Check for updates** says |
 | Update download | HTTPS from GitHub's hosts only | Only after **Install and restart** |
 | VNC login types | TCP to the VNC port: reads the server's greeting, answers with its own version, reads the list of login types and closes, without logging in | Connect with an UltraVNC profile that saves a user and password, once per server while CapyPanel runs |
 | SSH status | TCP connect to the SSH port | The SSH tool's Refresh |
@@ -87,7 +87,8 @@ What CapyPanel changes, only when someone runs the command. The risky ones ask f
 |---|---|
 | Log off, Disconnect, a message | `WTSLogoffSession`, `WTSDisconnectSession`, `WTSSendMessage` |
 | Restart, Shut down, cancel the pending restart | `InitiateSystemShutdownEx`, `AbortSystemShutdown` |
-| Restart a service, start a stopped one, Restart Print Spooler | The Service Control Manager: stop and start, with the services that depend on it. A disabled service is never stopped (`test_a_disabled_service_is_never_stopped`, in `tests/core/remote/test_services.py`) |
+| Restart a service, start a stopped one | The Service Control Manager: stop and start. Restart a service also stops and starts the services that depend on it. A disabled service is never stopped (`test_a_disabled_service_is_never_stopped`, in `tests/core/remote/test_services.py`) |
+| Restart Print Spooler | The Service Control Manager: stop and start the Print Spooler alone |
 | Clear queue | `SetPrinter` with purge: deletes the documents waiting on that printer |
 | Delete a user profile | WMI's `Win32_UserProfile.Delete`, StdRegProv's `DeleteKey` on the profile's ProfileList and ProfileGuid entries, and the leftover folder under `C$\Users`. It never follows a link (`test_a_folder_that_is_a_link_itself_is_never_removed`, in `tests/core/remote/test_user_profiles.py`) |
 
@@ -155,11 +156,11 @@ Everything is in `C:\ProgramData\CapyPanel`, or in `userdata` beside the app in
 
 | Where | Holds | Who can read it |
 |---|---|---|
-| `users\<you@DOMAIN>\` | Your settings, which account goes with which hosts (no password), your own lists; the PC facts and history of a list whose folder you can't write, and the history of commands run with no list open | You, administrators and Windows. CapyPanel refuses a folder someone else created in your name (`test_a_user_folder_made_by_someone_else_is_refused`, in `tests/core/test_settings.py`) |
+| `users\<you@DOMAIN>\` | Your settings, which account goes with which hosts (no password), your own lists; in `facts\` and `history\`, the PC facts and history of a list whose folder you can't write, and `history\no list.history` for commands run with no list open | You, administrators and Windows. CapyPanel refuses a folder someone else created in your name (`test_a_user_folder_made_by_someone_else_is_refused`, in `tests/core/test_settings.py`) |
 | `lists\`, `profiles\`, `tools\` | Shared lists, connection profiles, viewer definitions, the update setting | Everyone on the PC. Only the creator and administrators can change a file, and a file made by another user who isn't an administrator is ignored |
 | A list, anywhere you keep it | Hosts: name, address, group, tags, notes, SSH port and login, MAC address. Printers: also brand, model, serial number, asset tag and where the page counts come from. Refresh fills an empty brand, model or serial number with what the printer reports, marks it, and keeps the fields it marked up to date; typed values stay | Whoever can read the list's folder |
 | `<List>.facts` beside the list | Each host's PC facts, MAC address and subnet, the name the PC gave, and when profiles were last deleted there. No one's name | Whoever can read the list's folder |
-| `<List>.history\` beside the list | One file per admin: each command's time, PC, address, result, the admin's Windows account, the account used on the PC, and the people a command reached. Never a password or a message's words. Lines older than 90 days are dropped (1 to 3650) | Whoever can read the list's folder |
+| `<List>.history\` beside the list | One file per admin: each command's time, PC, address, result, the admin's Windows account, the account used on the PC, the people a command reached, a restart's or shutdown's delay, the service's name, the reason and Windows' error text, and a run id. Never a password or a message's words. Lines older than 90 days are dropped (1 to 3650) | Whoever can read the list's folder |
 | `logs\` | Each admin's log, and their Profile cleanup log: whose profile was deleted, its SID and path, and the registry values deleted with it. No passwords | Every user of that PC: the folder takes its parent folder's permissions |
 | `%LOCALAPPDATA%\CapyPanel\update\` | An update's download and the old copy, deleted once the new version runs | You |
 
@@ -211,6 +212,8 @@ CapyPanel writes nothing to the registry of the admin's PC, and nothing starts w
 ## Not measured <a id="security-not-measured"></a>
 
 - How many network logons one Refresh makes on each PC.
+- Whether UltraVNC counts the login-types read as a wrong password. Up to 1.6.1 it counts any
+  connection that doesn't log in, and this read is one, once per server while CapyPanel runs.
 - Which ports Windows' RPC calls use, and whether a logon goes over Kerberos or NTLM: Windows
   decides.
 - Which Windows functions need an administrator account: Windows decides, and CapyPanel has no

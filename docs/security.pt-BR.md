@@ -34,16 +34,16 @@ um para uma segunda abertura achar a primeira, e um que entrega a senha ao RealV
 | Resolução de nome | O resolvedor do Windows | Cada verificação de um host dado pelo nome |
 | Ping | Eco ICMP, IPv4 | Status |
 | Batida de status | Conexão TCP, depois fechada sem dados, nas portas 445, 22 e na de cada ferramenta de conexão (3389 com as ferramentas embutidas). Nunca numa porta VNC: o UltraVNC pode contar uma batida como login com falha | Status |
-| Verificação de alcance | Conexão TCP na 445, depois fechada | Antes de cada leitura ou comando num PC; a cada 15 segundos depois de um Despertar ou de uma reinicialização, até o PC responder |
+| Verificação de alcance | Conexão TCP na 445, depois fechada | Antes de cada leitura ou comando num PC; a cada 15 segundos depois de um Despertar (por até 5 minutos) ou de uma reinicialização (até 20 minutos), até o PC responder |
 | Sessões, energia, serviços, impressoras, Última reinicialização | RPC do Windows, pelos pipes nomeados do SMB na 445 | Usuários logados, comandos, dados do PC |
-| WMI | DCOM: 135, depois uma porta que o Windows escolhe; criptografado (packet privacy) | Dados do PC, programas instalados, serviços, unidades mapeadas, Limpeza de perfis |
+| WMI | DCOM: 135, depois uma porta que o Windows escolhe. O WMI usado direto pede packet privacy (criptografado); pelo PowerShell, o Windows escolhe o nível | Dados do PC, programas instalados, serviços, unidades mapeadas, Limpeza de perfis |
 | O compartilhamento administrativo C$ | SMB, 445 | Livre em C:, tamanhos e exclusões de pastas da Limpeza de perfis |
-| Verificação de mesmo PC | TCP 445: uma negociação SMB2 com uma mensagem de negociação NTLM, nunca uma autenticação, então não há logon. Senão, UDP 137, uma consulta de nome NetBIOS | A janela de vários hosts, antes de ler quem está conectado |
+| Verificação de mesmo PC | TCP 445: uma negociação SMB2, depois um session setup com uma mensagem de negociação NTLM, e o CapyPanel lê o nome no desafio. Nunca uma autenticação, então não há logon. Senão, UDP 137, uma consulta de status de nó NetBIOS | A janela de vários hosts, antes de ler quem está conectado |
 | ARP | A tabela ARP do Windows, senão uma requisição ARP do Windows | Status de um PC numa das sub-redes do próprio PC do administrador |
 | Despertar | UDP 9, um pacote mágico para 255.255.255.255, e para o broadcast direcionado da sub-rede quando a sub-rede é conhecida | **Despertar**, sem pergunta antes |
 | SNMP | UDP 161, v2c (comunidade em texto aberto, `public` de início) ou v3 (assinado quando a conta tem um protocolo de autenticação, criptografado com AES-128 quando tem um protocolo de privacidade) | O Atualizar das Impressoras |
 | Doc360 MPS | HTTPS para `mps.doc360.com.br` | O Atualizar das Impressoras, uma vez, quando uma impressora sendo atualizada tira as contagens de páginas do Doc360. Ele baixa a exportação de contagens da conta |
-| Verificação de atualização | HTTPS GET para `api.github.com` | A cada início, uma vez por dia, uma vez por semana ou nunca, como diz **Configurações > CapyPanel > Geral > Novas versões** |
+| Verificação de atualização | HTTPS GET para `api.github.com` | A cada início (e uma vez por dia enquanto o CapyPanel fica aberto), uma vez por dia, uma vez por semana, ou **Desligado**, como diz **Configurações > CapyPanel > Geral > Novas versões > Procurar nova versão** |
 | Download de atualização | HTTPS só dos servidores do GitHub | Só depois de **Instalar e reiniciar** |
 | Tipos de login do VNC | TCP na porta VNC: lê a saudação do servidor, responde com a própria versão, lê a lista de tipos de login e fecha, sem fazer login | Conectar com um perfil UltraVNC que salva usuário e senha, uma vez por servidor enquanto o CapyPanel está aberto |
 | Status do SSH | Conexão TCP na porta SSH | O Atualizar da ferramenta SSH |
@@ -90,7 +90,8 @@ O que o CapyPanel muda, só quando alguém roda o comando. Os arriscados pergunt
 |---|---|
 | Fazer logoff, Desconectar, uma mensagem | `WTSLogoffSession`, `WTSDisconnectSession`, `WTSSendMessage` |
 | Reiniciar, Desligar, cancelar a reinicialização pendente | `InitiateSystemShutdownEx`, `AbortSystemShutdown` |
-| Reiniciar um serviço, iniciar um parado, Reiniciar o Spooler de Impressão | O Gerenciador de Controle de Serviços: parar e iniciar, com os serviços que dependem dele. Um serviço desativado nunca é parado (`test_a_disabled_service_is_never_stopped`, em `tests/core/remote/test_services.py`) |
+| Reiniciar um serviço, iniciar um parado | O Gerenciador de Controle de Serviços: parar e iniciar. O Reiniciar um serviço também para e inicia os serviços que dependem dele. Um serviço desativado nunca é parado (`test_a_disabled_service_is_never_stopped`, em `tests/core/remote/test_services.py`) |
+| Reiniciar o Spooler de Impressão | O Gerenciador de Controle de Serviços: parar e iniciar só o Spooler de Impressão |
 | Limpar fila | `SetPrinter` com purge: exclui os documentos esperando naquela impressora |
 | Excluir um perfil de usuário | O `Win32_UserProfile.Delete` do WMI, o `DeleteKey` do StdRegProv nas entradas ProfileList e ProfileGuid do perfil, e a pasta que sobrou em `C$\Users`. Ele nunca segue um link (`test_a_folder_that_is_a_link_itself_is_never_removed`, em `tests/core/remote/test_user_profiles.py`) |
 
@@ -162,11 +163,11 @@ Tudo fica em `C:\ProgramData\CapyPanel`, ou em `userdata` ao lado do aplicativo 
 
 | Onde | Guarda | Quem pode ler |
 |---|---|---|
-| `users\<você@DOMÍNIO>\` | As suas configurações, que conta vai com que hosts (sem senha), as suas próprias listas; os dados do PC e o histórico de uma lista cuja pasta você não pode gravar, e o histórico dos comandos rodados sem lista aberta | Você, os administradores e o Windows. O CapyPanel recusa uma pasta que outra pessoa criou no seu nome (`test_a_user_folder_made_by_someone_else_is_refused`, em `tests/core/test_settings.py`) |
+| `users\<você@DOMÍNIO>\` | As suas configurações, que conta vai com que hosts (sem senha), as suas próprias listas; em `facts\` e `history\`, os dados do PC e o histórico de uma lista cuja pasta você não pode gravar, e `history\no list.history` para comandos rodados sem lista aberta | Você, os administradores e o Windows. O CapyPanel recusa uma pasta que outra pessoa criou no seu nome (`test_a_user_folder_made_by_someone_else_is_refused`, em `tests/core/test_settings.py`) |
 | `lists\`, `profiles\`, `tools\` | Listas compartilhadas, perfis de conexão, definições de visualizador, a configuração de atualizações | Todos no PC. Só quem criou e os administradores podem mudar um arquivo, e um arquivo criado por outro usuário que não é administrador é ignorado |
 | Uma lista, onde quer que você a guarde | Hosts: nome, endereço, grupo, tags, notas, porta e login SSH, endereço MAC. Impressoras: também marca, modelo, nº de série, patrimônio e de onde vêm as contagens de páginas. O Atualizar preenche marca, modelo ou nº de série vazios com o que a impressora informa, marca esses campos e os mantém em dia; valores digitados ficam | Quem pode ler a pasta da lista |
 | `<Lista>.facts` ao lado da lista | Os dados do PC de cada host, o endereço MAC e a sub-rede, o nome que o PC deu, e quando perfis foram excluídos ali pela última vez. Nenhum nome de pessoa | Quem pode ler a pasta da lista |
-| `<Lista>.history\` ao lado da lista | Um arquivo por administrador: a hora de cada comando, o PC, o endereço, o resultado, a conta do Windows do administrador, a conta usada no PC e as pessoas que um comando alcançou. Nunca uma senha nem as palavras de uma mensagem. Linhas com mais de 90 dias são descartadas (1 a 3650) | Quem pode ler a pasta da lista |
+| `<Lista>.history\` ao lado da lista | Um arquivo por administrador: a hora de cada comando, o PC, o endereço, o resultado, a conta do Windows do administrador, a conta usada no PC, as pessoas que um comando alcançou, o prazo de uma reinicialização ou desligamento, o nome do serviço, o motivo e o texto de erro do Windows, e um id da execução. Nunca uma senha nem as palavras de uma mensagem. Linhas com mais de 90 dias são descartadas (1 a 3650) | Quem pode ler a pasta da lista |
 | `logs\` | O log de cada administrador e o log da Limpeza de perfis dele: de quem foi o perfil excluído, o SID e o caminho dele, e os valores de registro excluídos junto. Nenhuma senha | Todos os usuários daquele PC: a pasta herda as permissões da pasta acima dela |
 | `%LOCALAPPDATA%\CapyPanel\update\` | O download de uma atualização e a cópia antiga, excluídos quando a nova versão roda | Você |
 
@@ -220,6 +221,9 @@ O CapyPanel não grava nada no registro do PC do administrador, e nada abre junt
 ## Não medido <a id="security-not-measured"></a>
 
 - Quantos logons de rede um Atualizar faz em cada PC.
+- Se o UltraVNC conta a leitura dos tipos de login como senha errada. Até a 1.6.1 ele conta toda
+  conexão que não faz login, e essa leitura é uma, uma vez por servidor enquanto o CapyPanel está
+  aberto.
 - Quais portas as chamadas RPC do Windows usam, e se um logon passa por Kerberos ou NTLM: o
   Windows decide.
 - Quais funções do Windows precisam de uma conta de administrador: o Windows decide, e o CapyPanel
