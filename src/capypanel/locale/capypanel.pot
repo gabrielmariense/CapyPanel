@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 21:39-0300\n"
+"POT-Creation-Date: 2026-12-01 21:47-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -417,6 +417,12 @@ msgstr[1] ""
 #, python-brace-format
 msgid "&Restart {n} host now"
 msgid_plural "&Restart {n} hosts now"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "&Restart {service} on {n} host"
+msgid_plural "&Restart {service} on {n} hosts"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -916,6 +922,11 @@ msgid ""
 msgstr ""
 
 msgid "Any time"
+msgstr ""
+
+msgid ""
+"Anyone connected to these PCs through it loses the connection and has to "
+"connect again."
 msgstr ""
 
 #, python-brace-format
@@ -2582,6 +2593,11 @@ msgstr ""
 
 #, python-brace-format
 msgid "It restarted at {at} and answered again at {now}. Click to show it."
+msgstr ""
+
+msgid ""
+"It stops for a few seconds on each PC, then starts again. The services "
+"that depend on it restart with it."
 msgstr ""
 
 msgid "It stops for a few seconds, then starts again."
@@ -4279,7 +4295,15 @@ msgid "Restart {n} hosts…"
 msgstr ""
 
 #, python-brace-format
+msgid "Restart {service}"
+msgstr ""
+
+#, python-brace-format
 msgid "Restart {service} on {host}?"
+msgstr ""
+
+#, python-brace-format
+msgid "Restart {service} on {n} hosts…"
 msgstr ""
 
 #, python-brace-format
@@ -4289,6 +4313,12 @@ msgstr ""
 msgctxt "history"
 msgid "Restarted"
 msgstr ""
+
+#, python-brace-format
+msgid "Restarted, but {names} didn't start again: {reason}"
+msgid_plural "Restarted, but {names} didn't start again: {reason}"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-brace-format
 msgid "Restarting {service}…"
@@ -7354,6 +7384,12 @@ msgid ""
 msgstr ""
 
 #, python-brace-format
+msgid ""
+"{service} is still stopping after {seconds} seconds, so it wasn't started"
+" again. Try again in a minute."
+msgstr ""
+
+#, python-brace-format
 msgid "{service} on {host} is disabled, so it wasn't started."
 msgstr ""
 
@@ -7376,6 +7412,10 @@ msgstr[1] ""
 
 #, python-brace-format
 msgid "{service} restarted on {host}."
+msgstr ""
+
+#, python-brace-format
+msgid "{service} restarted on {n} of {total}."
 msgstr ""
 
 #, python-brace-format

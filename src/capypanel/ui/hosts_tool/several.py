@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from capypanel.core.hosts import commands as host_commands
 from capypanel.core.hosts import history, several
 from capypanel.core.hosts.facts_store import KeptFacts
 from capypanel.core.hosts.several import ThisPc
@@ -233,6 +234,7 @@ class SeveralDialog(QDialog):
     ) -> None:
         super().__init__(parent)
         self.tool, self.command_id, self.doing = tool, command_id, command_id
+        self._pin = host_commands.pin_of(command_id)
         self.targets = {t.key: t for t in targets}
         self._order = [t.key for t in targets]
         self._accounts = dict(accounts)
@@ -361,6 +363,8 @@ class SeveralDialog(QDialog):
         return button
 
     def _title(self) -> str:
+        if self._pin is not None:
+            return _("Restart {service}").format(service=self._pin.display)
         return {
             "restart": _("Restart hosts"),
             "shut-down": _("Shut down hosts"),
@@ -717,6 +721,13 @@ class SeveralDialog(QDialog):
         if self.command_id == "message":
             return _("Only the people at their screen right now get it. It isn't kept for anyone "
                      "who comes back later.")  # fmt: skip
+        if self._pin is not None:
+            lines = [_("It stops for a few seconds on each PC, then starts again. The services "
+                       "that depend on it restart with it.")]  # fmt: skip
+            if services.is_vnc(self._pin.name, self._pin.display):
+                lines.append(_("Anyone connected to these PCs through it loses the connection and "
+                               "has to connect again."))  # fmt: skip
+            return " ".join(lines)
         if self.command_id == "spooler":
             return _("Every printer on these PCs stops for a few seconds, and on a print server "
                      "everyone printing through it waits too. Documents waiting in the queues "
@@ -738,6 +749,9 @@ class SeveralDialog(QDialog):
             text = ngettext("&Log off {n} person", "&Log off {n} people", n)
         elif self.command_id == "message":
             text = ngettext("&Send to {n} host", "&Send to {n} hosts", n)
+        elif self._pin is not None:
+            text = ngettext("&Restart {service} on {n} host", "&Restart {service} on {n} hosts", n)
+            return text.format(service=self._pin.display.replace("&", "&&"), n=n)
         else:
             text = ngettext("&Restart Print Spooler on {n} host",
                             "&Restart Print Spooler on {n} hosts", n)  # fmt: skip
@@ -814,6 +828,8 @@ class SeveralDialog(QDialog):
             for session in to:
                 sessions.send_message(address, session.session_id, title, self._text, account)
             return tuple(person(s) for s in to)
+        elif self._pin is not None:
+            services.restart_service(address, self._pin.name, account, dependents=True)
         else:
             services.restart_service(address, services.SPOOLER, account)
         return None
@@ -834,6 +850,8 @@ class SeveralDialog(QDialog):
                 people = tuple(str(name) for name in value)
             minutes = -(-self._sent_delay // 60) if self.doing in POWER else 0
             record = Recorded(self.doing, people, minutes)
+            if self._pin is not None:
+                record = Recorded("service-restart", service=self._pin.display)
             account = self._accounts.get(row.target.key)
             line = self.tool.history_line(row.target, record, account, failed, run=self._run)
             self.tool.record([line])
@@ -860,11 +878,26 @@ class SeveralDialog(QDialog):
             if not names:
                 return _("No one at their screen")
             return _("Sent to {people}").format(people=names)
+        if self._pin is not None:
+            return _("{service} restarted on {host}.").format(service=self._pin.display, host=host)
         return _("Print Spooler restarted on {host}.").format(host=host)
 
     def _failed_text(self, row: Row, error: BaseException) -> str:
         if isinstance(error, RemoteError) and power.already_pending(error):
             return _("A restart or shutdown is already on its way. Cancel it first.")
+        if self._pin is not None and isinstance(error, services.NotStartedAgain):
+            names = ", ".join(dependent.display for dependent in error.dependents)
+            reason = reason_text(error.error, row.target.name)
+            if error.restarted:
+                text = ngettext("Restarted, but {names} didn't start again: {reason}",
+                                "Restarted, but {names} didn't start again: {reason}",
+                                len(error.dependents))  # fmt: skip
+                return text.format(names=names, reason=reason)
+            return _("Failed: {reason}").format(reason=reason)
+        if self._pin is not None and isinstance(error, services.NotStopped):
+            text = _("{service} is still stopping after {seconds} seconds, so it wasn't started "
+                     "again. Try again in a minute.")  # fmt: skip
+            return text.format(service=self._pin.display, seconds=f"{services.STOP_TIMEOUT:.0f}")
         if isinstance(error, services.NotStopped) and error.state == "stopping":
             return _("The Print Spooler is still stopping after {seconds} seconds, so it wasn't "
                      "started again. Try again in a minute.").format(
@@ -931,6 +964,8 @@ class SeveralDialog(QDialog):
                             "{n} of {total} people logged off.", total)  # fmt: skip
         elif self.doing == "spooler":
             head = _("Print Spooler restarted on {n} of {total}.")
+        elif self._pin is not None and self.doing == self.command_id:
+            head = _("{service} restarted on {n} of {total}.")
         elif self.doing == "message":
             n = sum(1 for r in results if r.done and r.value)
             head = _("Message sent to {n} of {total}.")
@@ -945,7 +980,8 @@ class SeveralDialog(QDialog):
                     else ngettext("{n} of {total} is shutting down.",
                                   "{n} of {total} are shutting down.", n))  # fmt: skip
         at = check_texts.clock_text(self._asked + timedelta(seconds=self._sent_delay))
-        text = head.format(n=n, total=total, when=at)
+        service = self._pin.display if self._pin is not None else ""
+        text = head.format(n=n, total=total, when=at, service=service)
         tails = [tail.format(n=count) for count, tail in self._tails(results) if count]
         return f"{text} {'; '.join(tails)}." if tails else text
 

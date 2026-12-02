@@ -421,6 +421,12 @@ msgid_plural "&Restart {n} hosts now"
 msgstr[0] "&Reiniciar {n} host agora"
 msgstr[1] "&Reiniciar {n} hosts agora"
 
+#, python-brace-format
+msgid "&Restart {service} on {n} host"
+msgid_plural "&Restart {service} on {n} hosts"
+msgstr[0] "&Reiniciar {service} em {n} host"
+msgstr[1] "&Reiniciar {service} em {n} hosts"
+
 msgid "&Restore"
 msgstr "&Restaurar"
 
@@ -893,6 +899,9 @@ msgstr "Um nome à sua escolha, depois o endereço IP da impressora ou o nome de
 
 msgid "Any time"
 msgstr "Qualquer data"
+
+msgid "Anyone connected to these PCs through it loses the connection and has to connect again."
+msgstr "Quem estiver conectado a esses PCs por ele perde a conexão e precisa conectar de novo."
 
 #, python-brace-format
 msgid "Anyone connected to {host} through it loses the connection and has to connect again."
@@ -2458,6 +2467,9 @@ msgstr "Ela aparece na tela deles em {host} até clicarem em OK."
 #, python-brace-format
 msgid "It restarted at {at} and answered again at {now}. Click to show it."
 msgstr "Ele reiniciou às {at} e respondeu de novo às {now}. Clique para mostrá-lo."
+
+msgid "It stops for a few seconds on each PC, then starts again. The services that depend on it restart with it."
+msgstr "Ele para por alguns segundos em cada PC e depois inicia de novo. Os serviços que dependem dele reiniciam junto."
 
 msgid "It stops for a few seconds, then starts again."
 msgstr "Ele para por alguns segundos e depois inicia de novo."
@@ -4061,8 +4073,16 @@ msgid "Restart {n} hosts…"
 msgstr "Reiniciar {n} hosts…"
 
 #, python-brace-format
+msgid "Restart {service}"
+msgstr "Reiniciar {service}"
+
+#, python-brace-format
 msgid "Restart {service} on {host}?"
 msgstr "Reiniciar {service} em {host}?"
+
+#, python-brace-format
+msgid "Restart {service} on {n} hosts…"
+msgstr "Reiniciar {service} em {n} hosts…"
 
 #, python-brace-format
 msgid "Restart {service}…"
@@ -4071,6 +4091,12 @@ msgstr "Reiniciar {service}…"
 msgctxt "history"
 msgid "Restarted"
 msgstr "Reiniciado"
+
+#, python-brace-format
+msgid "Restarted, but {names} didn't start again: {reason}"
+msgid_plural "Restarted, but {names} didn't start again: {reason}"
+msgstr[0] "Reiniciado, mas {names} não iniciou de novo: {reason}"
+msgstr[1] "Reiniciado, mas {names} não iniciaram de novo: {reason}"
 
 #, python-brace-format
 msgid "Restarting {service}…"
@@ -6951,6 +6977,10 @@ msgid "{reason}, so the update can't be installed from here. Open Notes on GitHu
 msgstr "{reason}, então a atualização não pode ser instalada daqui. Abra Notas no GitHub, baixe o zip e descompacte-o no lugar desta cópia."
 
 #, python-brace-format
+msgid "{service} is still stopping after {seconds} seconds, so it wasn't started again. Try again in a minute."
+msgstr "{service} ainda está parando após {seconds} segundos, então não foi iniciado de novo. Tente outra vez daqui a um minuto."
+
+#, python-brace-format
 msgid "{service} on {host} is disabled, so it wasn't started."
 msgstr "{service} em {host} está desativado, então não foi iniciado."
 
@@ -6972,6 +7002,10 @@ msgstr[1] "{service} reiniciado em {host}, mas {names} não iniciaram de novo: {
 #, python-brace-format
 msgid "{service} restarted on {host}."
 msgstr "{service} reiniciado em {host}."
+
+#, python-brace-format
+msgid "{service} restarted on {n} of {total}."
+msgstr "{service} reiniciado em {n} de {total}."
 
 #, python-brace-format
 msgctxt "history"

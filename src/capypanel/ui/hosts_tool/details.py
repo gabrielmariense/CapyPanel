@@ -21,7 +21,7 @@ from capypanel.core import i18n
 from capypanel.core.hosts import commands as host_commands
 from capypanel.core.hosts.history import Line
 from capypanel.core.hosts.model import Host
-from capypanel.core.hosts.several import ON_SEVERAL, OPEN_TOOLS
+from capypanel.core.hosts.several import OPEN_TOOLS, on_several
 from capypanel.core.i18n import _, ngettext, pgettext
 from capypanel.core.remote.access import Reason, RemoteError, code_text
 from capypanel.core.remote.inventory import PowerShellBlocked
@@ -230,7 +230,7 @@ class HostDetailsPanel(DetailsPanel):
             color = amber if command.risky else text
             button = self.word_button(command.icon, color, quick.short_label(command_id), name,
                                       risky=command.risky)  # fmt: skip
-            if command_id in ON_SEVERAL:
+            if on_several(command_id):
                 button.setEnabled(shown.reachable)
                 button.clicked.connect(lambda _c=False, c=command_id: self.several_clicked.emit(c))
                 if command_id in OPEN_TOOLS:

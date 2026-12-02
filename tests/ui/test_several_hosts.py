@@ -623,3 +623,55 @@ def test_message_sits_first_in_users_for_several_hosts(
     assert [a.text() for a in users.actions()] == [
         "Send a message to 4 hosts…", "Log off everyone on 4 hosts…",
     ]  # fmt: skip
+
+
+def test_a_pinned_service_restarts_with_its_dependents_on_every_ticked_pc(
+    window: CapyWindow, calls: list[tuple[Any, ...]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    restarted: list[tuple[str, str, bool]] = []
+
+    def restart(address: str, name: str, account: object = None, **more: Any) -> tuple[()]:
+        restarted.append((address, name, bool(more.get("dependents"))))
+        return ()
+
+    monkeypatch.setattr(services, "restart_service", restart)
+    window.hosts.pin_service("wuauserv", "Windows Update", "Update")
+    pin_id = "service:wuauserv"
+    assert window.hosts.document is not None
+    hosts = window.hosts.document.hosts.hosts
+    menu = QMenu()
+    window.hosts.fill_item_menu(menu, hosts)
+    admin = next(a.menu() for a in menu.actions() if a.text() == "Admin tools")
+    assert isinstance(admin, QMenu)
+    assert [a.text() for a in admin.actions()][-1] == "Restart Windows Update on 4 hosts…"
+    window.hosts.table.select_ids([h.id for h in hosts[:2]])
+    button = window.hosts.details.buttons[f"quick:{pin_id}"]
+    assert button.isEnabled()
+    dialog = _open(window, monkeypatch, pin_id)
+    assert dialog.windowTitle() == "Restart Windows Update"
+    assert dialog.note.text() == (
+        "It stops for a few seconds on each PC, then starts again. The services that depend on "
+        "it restart with it."
+    )
+    assert dialog.action.text() == "&Restart Windows Update on 2 hosts"
+    dialog.go()
+    _ran(dialog)
+    assert restarted and all(name == "wuauserv" and deps for _a, name, deps in restarted)
+    assert "Windows Update restarted on Desk 1." in _results(dialog).values()
+    assert dialog.where.text().startswith("Windows Update restarted on 2 of ")
+    lines = [line for line in window.hosts.history_lines() if line.run]
+    assert {(line.command, line.service) for line in lines} == {
+        ("service-restart", "Windows Update")
+    }
+    dialog.reject()
+
+
+def test_a_pinned_vnc_service_warns_that_connections_drop(
+    window: CapyWindow, calls: list[tuple[Any, ...]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    window.hosts.pin_service("uvnc_service", "UltraVNC Server", "VNC")
+    dialog = _open(window, monkeypatch, "service:uvnc_service")
+    assert dialog.note.text().endswith(
+        "Anyone connected to these PCs through it loses the connection and has to connect again."
+    )
+    dialog.reject()

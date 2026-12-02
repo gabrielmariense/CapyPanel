@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import IntEnum
 
+from capypanel.core.hosts.commands import PINNED
 from capypanel.core.remote import identity
 from capypanel.core.remote.identity import Verdict
 from capypanel.core.remote.sessions import Session
@@ -22,6 +23,10 @@ ON_SEVERAL = (
     "shut-down",
     "cancel-restart",
 )
+
+
+def on_several(command_id: str) -> bool:
+    return command_id in ON_SEVERAL or command_id.startswith(PINNED)
 
 
 class Place(IntEnum):

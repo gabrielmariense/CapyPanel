@@ -1254,6 +1254,11 @@ class HostsTool(ListWorkspace):
         self._add_several_groups(menu, len(self.table.selected_ids()))
 
     def _several_lines(self) -> dict[CommandGroup, tuple[tuple[str, str], ...]]:
+        on_each = _("Restart {service} on {n} hosts…")
+        pinned = tuple(
+            (pin.id, on_each.replace("{service}", _braces(pin.display)))
+            for pin in host_commands.pins()
+        )
         return dict((
             (CommandGroup.FOLDERS, (
                 ("c-share", _("Open C$ on {n} hosts")),
@@ -1264,6 +1269,7 @@ class HostsTool(ListWorkspace):
                 ("computer-management", _("Open Computer Management on {n} hosts")),
                 ("event-viewer", _("Open Event Viewer on {n} hosts")),
                 ("services", _("Open Services on {n} hosts")),
+                *pinned,
             )),
             (CommandGroup.USERS, (
                 ("message", _("Send a message to {n} hosts…")),
@@ -2435,6 +2441,10 @@ class HostsTool(ListWorkspace):
     def show_attention(self) -> None:
         if self._back_online is not None:
             self.table.select_ids([self._back_online])
+
+
+def _braces(text: str) -> str:
+    return text.replace("{", "{{").replace("}", "}}")
 
 
 def _pin_id(name: str) -> str:
