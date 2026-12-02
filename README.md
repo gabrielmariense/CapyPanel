@@ -57,6 +57,8 @@ Also online, with search: **[gabrielmariense.github.io/CapyPanel](https://gabrie
 - [What's new](docs/whats-new.md): the changes in each release
 - [Code signing policy](docs/code-signing.md): how releases are signed, who approves them, and
   what CapyPanel sends over the network
+- [Security](docs/security.md): for a security team, every port, every Windows function used on
+  another PC, every file written, and what CapyPanel never does
 - [Host lists](docs/hosts/host-lists.md): groups and tags, finding a host, and hosts in and out
   of a spreadsheet
 - [Connecting](docs/hosts/connecting.md): VNC viewers, Remote Desktop, connection profiles,

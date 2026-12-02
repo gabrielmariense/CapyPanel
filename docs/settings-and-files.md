@@ -264,6 +264,8 @@ deleted once the new version is running (see [Update CapyPanel](download.md#upda
     - **Logs never contain passwords.** They record which viewer started for which address, the
       result of each login check, and, at each start, which way CapyPanel reads other PCs. The user
       profiles log keeps, for each delete, when, on which PC, whose profile and how it ended.
+      The `logs` folder takes the permissions of the folder above it, so every user of the PC can
+      read everyone's logs (see [Security](security.md#security-files)).
     - **The .facts file holds no one's name and no errors.** For each host: the address they were
       read from, the free and total space on C:, the last restart, Windows, model, serial, BIOS
       and memory, each with when it was read; the network card's MAC address and subnet; the name

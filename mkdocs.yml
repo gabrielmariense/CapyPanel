@@ -16,6 +16,7 @@ nav:
       - Getting started: getting-started.md
       - What's new: whats-new.md
       - Code signing policy: code-signing.md
+      - Security: security.md
   - Hosts:
       - Host lists: hosts/host-lists.md
       - Connecting: hosts/connecting.md
@@ -74,6 +75,7 @@ plugins:
             Getting started: Primeiros passos
             What's new: Novidades
             Code signing policy: Política de assinatura de código
+            Security: Segurança
             Settings and files: Configurações e arquivos
             Hosts: Hosts
             Host lists: Listas de hosts

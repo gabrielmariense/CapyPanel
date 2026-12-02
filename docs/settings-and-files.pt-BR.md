@@ -272,7 +272,8 @@ Enquanto uma atualização roda, os arquivos de trabalho dela ficam em
     - **Os logs nunca contêm senhas.** Eles registram qual visualizador abriu para qual endereço, o
       resultado de cada verificação de login e, a cada início, o jeito como o CapyPanel lê outros
       PCs. O log de perfis de usuário guarda, para cada exclusão, quando, em qual PC, de quem era o
-      perfil e como terminou.
+      perfil e como terminou. A pasta `logs` herda as permissões da pasta acima dela, então todo
+      usuário do PC pode ler os logs de todos (veja [Segurança](security.pt-BR.md#security-files)).
     - **O arquivo .facts não tem nome de ninguém nem erros.** Para cada host: o endereço de onde
       os dados foram lidos, o espaço livre e o total em C:, a última reinicialização, Windows,
       modelo, número de série, BIOS e memória, cada um com a hora em que foi lido; o endereço MAC
