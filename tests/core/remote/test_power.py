@@ -1,4 +1,5 @@
 import ctypes
+import logging
 
 import pytest
 
@@ -41,6 +42,23 @@ def test_restart_and_shut_down_ask_windows_with_the_delay_and_message(advapi: Fa
         ("shutdown", "\\\\192.0.2.10", "IT: shutting down for maintenance", 300, True, False,
          planned),
     ]  # fmt: skip
+
+
+def test_each_power_command_leaves_a_log_line_with_the_host_but_never_the_message(
+    advapi: FakeAdvapi, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger=power.__name__)
+    power.shut_down("192.0.2.10", 300, "IT: shutting down for maintenance")
+    power.cancel("192.0.2.10")
+    advapi.error = 5
+    with pytest.raises(RemoteError):
+        power.restart("192.0.2.11")
+    assert caplog.messages[:2] == [
+        "Shutdown sent to 192.0.2.10, in 300 s, apps forced closed",
+        "Pending restart or shutdown on 192.0.2.10 cancelled",
+    ]
+    assert caplog.messages[2].startswith("Restart on 192.0.2.11 refused: ")
+    assert not any("maintenance" in m for m in caplog.messages)
 
 
 def test_a_delay_out_of_range_is_refused_before_anything_is_sent(advapi: FakeAdvapi) -> None:
