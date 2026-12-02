@@ -3045,7 +3045,7 @@ msgstr[1] "Não iniciaram de novo: {names}"
 
 msgctxt "row"
 msgid "Not started: still stopping"
-msgstr "Não iniciado: ainda parando"
+msgstr "Não iniciado: parando"
 
 msgid "Not used: made by another user"
 msgstr "Não usada: criada por outro usuário"
