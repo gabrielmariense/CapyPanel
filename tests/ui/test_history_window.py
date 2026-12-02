@@ -186,6 +186,10 @@ def test_an_empty_history_says_so_and_the_kept_here_line_shows_only_when_it_appl
     shown = _open(window)
     assert _seen(shown) == ["Nothing done on this list yet"] and shown.count.text() == "0 lines"
     assert shown.only_here.isHidden()
+    titles, advance = shown.table.headerItem(), shown.table.header().fontMetrics().horizontalAdvance
+    assert titles is not None
+    for column in range(shown.table.columnCount()):
+        assert shown.table.columnWidth(column) > advance(titles.text(column)), titles.text(column)
     shown.close()
     own = window.hosts._history_places().own
     own.parent.mkdir(parents=True, exist_ok=True)

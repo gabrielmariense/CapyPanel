@@ -34,6 +34,7 @@ from capypanel.ui.themes import engine as themes
 TIME, PC, WHAT, RESULT, BY = range(5)
 LINE = Qt.ItemDataRole.UserRole
 RESULT_MOST = 320
+TITLE_ROOM = 24  # a header's padding on both sides, so a column never cuts its own title
 PC_LETTERS, WHAT_LETTERS = 16, 20
 POPUP_ROOM = 32
 SIZE = (1100, 640)
@@ -279,8 +280,12 @@ class HistoryWindow(QDialog):
         for item in items:
             if item.data(TIME, LINE) in picked:
                 item.setSelected(True)
+        titles = self.table.headerItem()
+        advance = self.table.header().fontMetrics().horizontalAdvance
         for column in (TIME, PC, RESULT, BY):
             self.table.resizeColumnToContents(column)
+            title = advance(titles.text(column)) + TITLE_ROOM if titles is not None else 0
+            self.table.setColumnWidth(column, max(self.table.columnWidth(column), title))
         self.table.setColumnWidth(RESULT, min(self.table.columnWidth(RESULT), RESULT_MOST))
         self.table.setUpdatesEnabled(True)
         self._filter()
