@@ -130,7 +130,7 @@ def test_the_table_shows_name_address_status_toner_brand_model_and_tags(
     header = table.headerItem()
     shown = [header.text(i) for i in range(table.columnCount()) if not table.isColumnHidden(i)]
     assert shown == ["Name", "Address", "Status", "Toner", "Model", "Tags"]
-    assert not table.header().sectionsMovable()
+    assert table.header().sectionsMovable() and not table.header().isFirstSectionMovable()
     assert _names(printers) == ["2F-LABELS", "2F-OFFICE-01", "LOOSE"]
     first = table.topLevelItem(0)
     assert first is not None
