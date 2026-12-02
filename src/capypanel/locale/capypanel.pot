@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 21:47-0300\n"
+"POT-Creation-Date: 2026-12-01 21:53-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3190,6 +3190,17 @@ msgid ""
 "MPS."
 msgstr ""
 
+#, python-brace-format
+msgctxt "row"
+msgid "Not started again: {names}"
+msgid_plural "Not started again: {names}"
+msgstr[0] ""
+msgstr[1] ""
+
+msgctxt "row"
+msgid "Not started: still stopping"
+msgstr ""
+
 msgid "Not used: made by another user"
 msgstr ""
 
@@ -4314,11 +4325,9 @@ msgctxt "history"
 msgid "Restarted"
 msgstr ""
 
-#, python-brace-format
-msgid "Restarted, but {names} didn't start again: {reason}"
-msgid_plural "Restarted, but {names} didn't start again: {reason}"
-msgstr[0] ""
-msgstr[1] ""
+msgctxt "row"
+msgid "Restarted"
+msgstr ""
 
 #, python-brace-format
 msgid "Restarting {service}…"
@@ -7381,12 +7390,6 @@ msgstr ""
 msgid ""
 "{reason}, so the update can't be installed from here. Open Notes on "
 "GitHub, download the zip and unpack it in place of this copy."
-msgstr ""
-
-#, python-brace-format
-msgid ""
-"{service} is still stopping after {seconds} seconds, so it wasn't started"
-" again. Try again in a minute."
 msgstr ""
 
 #, python-brace-format

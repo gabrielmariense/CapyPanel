@@ -28,7 +28,7 @@ from capypanel.core.hosts import commands as host_commands
 from capypanel.core.hosts import history, several
 from capypanel.core.hosts.facts_store import KeptFacts
 from capypanel.core.hosts.several import ThisPc
-from capypanel.core.i18n import _, ngettext
+from capypanel.core.i18n import _, ngettext, npgettext, pgettext
 from capypanel.core.remote import identity, power, services, sessions, wake
 from capypanel.core.remote.access import Account, Reason, RemoteError
 from capypanel.core.remote.batch import Batch
@@ -88,6 +88,7 @@ class Result:
     error: BaseException | None = None
     skipped: str = ""
     value: object = None
+    tip: str = ""
 
     @property
     def done(self) -> bool:
@@ -521,6 +522,8 @@ class SeveralDialog(QDialog):
             item.setData(HOST, KEY, row.key)
             for column in range(PEOPLE, self.table.columnCount()):
                 item.setToolTip(column, item.text(column))
+            if result is not None and result.tip:
+                item.setToolTip(RESULT, result.tip)
             flags = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
             if self.tickable(row):
                 item.setFlags(flags | Qt.ItemFlag.ItemIsUserCheckable)
@@ -840,7 +843,8 @@ class SeveralDialog(QDialog):
         row = self._rows_by_key[key]
         failed = error if isinstance(error, BaseException) else None
         if failed is not None:
-            self.results[key] = Result(self._failed_text(row, failed), failed)
+            tip = self._failed_tip(row, failed)
+            self.results[key] = Result(self._failed_text(row, failed), failed, tip=tip)
         else:
             self.results[key] = Result(self._done_text(row, value), value=value)
             self._tell_tool(row, value)
@@ -879,30 +883,45 @@ class SeveralDialog(QDialog):
                 return _("No one at their screen")
             return _("Sent to {people}").format(people=names)
         if self._pin is not None:
-            return _("{service} restarted on {host}.").format(service=self._pin.display, host=host)
+            return pgettext("row", "Restarted")
         return _("Print Spooler restarted on {host}.").format(host=host)
 
     def _failed_text(self, row: Row, error: BaseException) -> str:
         if isinstance(error, RemoteError) and power.already_pending(error):
             return _("A restart or shutdown is already on its way. Cancel it first.")
         if self._pin is not None and isinstance(error, services.NotStartedAgain):
-            names = ", ".join(dependent.display for dependent in error.dependents)
-            reason = reason_text(error.error, row.target.name)
             if error.restarted:
-                text = ngettext("Restarted, but {names} didn't start again: {reason}",
-                                "Restarted, but {names} didn't start again: {reason}",
-                                len(error.dependents))  # fmt: skip
-                return text.format(names=names, reason=reason)
-            return _("Failed: {reason}").format(reason=reason)
+                names = ", ".join(dependent.display for dependent in error.dependents)
+                text = npgettext("row", "Not started again: {names}", "Not started again: {names}",
+                                 len(error.dependents))  # fmt: skip
+                return text.format(names=names)
+            return _("Failed: {reason}").format(reason=reason_text(error.error, row.target.name))
         if self._pin is not None and isinstance(error, services.NotStopped):
-            text = _("{service} is still stopping after {seconds} seconds, so it wasn't started "
-                     "again. Try again in a minute.")  # fmt: skip
-            return text.format(service=self._pin.display, seconds=f"{services.STOP_TIMEOUT:.0f}")
+            return pgettext("row", "Not started: still stopping")
         if isinstance(error, services.NotStopped) and error.state == "stopping":
             return _("The Print Spooler is still stopping after {seconds} seconds, so it wasn't "
                      "started again. Try again in a minute.").format(
                          seconds=f"{services.STOP_TIMEOUT:.0f}")  # fmt: skip
         return _("Failed: {reason}").format(reason=reason_text(error, row.target.name))
+
+    def _failed_tip(self, row: Row, error: BaseException) -> str:
+        if self._pin is None:
+            return ""
+        service, host = self._pin.display, row.target.name
+        if isinstance(error, services.NotStopped):
+            text = _("{service} on {host} is still stopping after {seconds} seconds, so it wasn't "
+                     "started again. Try again in a minute.")  # fmt: skip
+            return text.format(service=service, host=host, seconds=f"{services.STOP_TIMEOUT:.0f}")
+        if isinstance(error, services.NotStartedAgain) and error.restarted:
+            names = ", ".join(dependent.display for dependent in error.dependents)
+            text = ngettext(
+                "{service} restarted on {host}, but {names} didn't start again: {reason}",
+                "{service} restarted on {host}, but {names} didn't start again: {reason}",
+                len(error.dependents),
+            )
+            return text.format(service=service, host=host, names=names,
+                               reason=reason_text(error.error, host))  # fmt: skip
+        return ""
 
     def _tell_tool(self, row: Row, value: object) -> None:
         target = row.target

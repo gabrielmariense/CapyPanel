@@ -632,6 +632,9 @@ def test_a_pinned_service_restarts_with_its_dependents_on_every_ticked_pc(
 
     def restart(address: str, name: str, account: object = None, **more: Any) -> tuple[()]:
         restarted.append((address, name, bool(more.get("dependents"))))
+        if address != "192.0.2.1":
+            late = (services.Dependent("DoSvc", "Delivery Optimization"),)
+            raise services.NotStartedAgain(late, RemoteError(Reason.OTHER, 1053), restarted=True)
         return ()
 
     monkeypatch.setattr(services, "restart_service", restart)
@@ -657,8 +660,22 @@ def test_a_pinned_service_restarts_with_its_dependents_on_every_ticked_pc(
     dialog.go()
     _ran(dialog)
     assert restarted and all(name == "wuauserv" and deps for _a, name, deps in restarted)
-    assert "Windows Update restarted on Desk 1." in _results(dialog).values()
-    assert dialog.where.text().startswith("Windows Update restarted on 2 of ")
+    results = _results(dialog)
+    assert results["Desk 1"] == "Restarted"
+    assert "Not started again: Delivery Optimization" in results.values()
+    late = next(
+        item
+        for item in (dialog.table.topLevelItem(i) for i in range(dialog.table.topLevelItemCount()))
+        if item is not None and item.text(RESULT).startswith("Not started again")
+    )
+    assert late.toolTip(RESULT).startswith(f"Windows Update restarted on {late.text(HOST)}, but ")
+    assert dialog.where.text().startswith("Windows Update restarted on 1 of ")
+    row = dialog._rows_by_key[next(iter(dialog._rows_by_key))]  # noqa: SLF001
+    slow = services.NotStopped("stopping")
+    assert dialog._failed_text(row, slow) == "Not started: still stopping"  # noqa: SLF001
+    assert dialog._failed_tip(row, slow).endswith(  # noqa: SLF001
+        "is still stopping after 30 seconds, so it wasn't started again. Try again in a minute."
+    )
     lines = [line for line in window.hosts.history_lines() if line.run]
     assert {(line.command, line.service) for line in lines} == {
         ("service-restart", "Windows Update")

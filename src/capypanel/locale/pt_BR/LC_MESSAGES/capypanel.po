@@ -3036,6 +3036,17 @@ msgstr "Não executado: outro host recusou a conta, então ela não foi tentada 
 msgid "Not set. Needed only for printers whose page counters come from Doc360 MPS."
 msgstr "Não definida. Só é necessária para impressoras cujos contadores de páginas vêm do Doc360 MPS."
 
+#, python-brace-format
+msgctxt "row"
+msgid "Not started again: {names}"
+msgid_plural "Not started again: {names}"
+msgstr[0] "Não iniciou de novo: {names}"
+msgstr[1] "Não iniciaram de novo: {names}"
+
+msgctxt "row"
+msgid "Not started: still stopping"
+msgstr "Não iniciado: ainda parando"
+
 msgid "Not used: made by another user"
 msgstr "Não usada: criada por outro usuário"
 
@@ -4092,11 +4103,9 @@ msgctxt "history"
 msgid "Restarted"
 msgstr "Reiniciado"
 
-#, python-brace-format
-msgid "Restarted, but {names} didn't start again: {reason}"
-msgid_plural "Restarted, but {names} didn't start again: {reason}"
-msgstr[0] "Reiniciado, mas {names} não iniciou de novo: {reason}"
-msgstr[1] "Reiniciado, mas {names} não iniciaram de novo: {reason}"
+msgctxt "row"
+msgid "Restarted"
+msgstr "Reiniciado"
 
 #, python-brace-format
 msgid "Restarting {service}…"
@@ -6975,10 +6984,6 @@ msgstr "{profile} (não disponível neste PC)"
 #, python-brace-format
 msgid "{reason}, so the update can't be installed from here. Open Notes on GitHub, download the zip and unpack it in place of this copy."
 msgstr "{reason}, então a atualização não pode ser instalada daqui. Abra Notas no GitHub, baixe o zip e descompacte-o no lugar desta cópia."
-
-#, python-brace-format
-msgid "{service} is still stopping after {seconds} seconds, so it wasn't started again. Try again in a minute."
-msgstr "{service} ainda está parando após {seconds} segundos, então não foi iniciado de novo. Tente outra vez daqui a um minuto."
 
 #, python-brace-format
 msgid "{service} on {host} is disabled, so it wasn't started."
