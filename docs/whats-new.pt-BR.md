@@ -53,6 +53,8 @@ As mudanças de cada versão que você vai notar. As
   endereço mostra a nova. Um valor que você digitou ou importou nunca muda. Veja [Verificar as suas
   impressoras](printers/checking.pt-BR.md#printers-checking-check-your-printers).
 - Um botão esmaecido agora parece apagado, então é fácil diferenciá-lo dos que você pode clicar.
+- O **Reiniciar o Spooler de Impressão** avisa quando o spooler parou e o Windows não o iniciou de
+  novo, para você saber que o PC não imprime. Antes, só dizia que a reinicialização falhou.
 - O **Ler dados dos PCs com** de Configurações › Hosts › Conexão agora é **Ler outros PCs com**.
 - A **Última reinicialização** mostra só a hora para uma reinicialização de hoje, como todas as
   outras horas. Antes, dizia "Hoje 08:43".
