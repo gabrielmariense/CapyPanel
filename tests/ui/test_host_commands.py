@@ -252,6 +252,24 @@ def test_a_spooler_that_hasnt_stopped_says_it_wasnt_started_again(
     assert not strip.retry_button.isVisibleTo(window.hosts)
 
 
+def test_a_spooler_that_stopped_and_won_t_start_says_it_stayed_stopped(
+    window: CapyWindow, calls: list[Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def wont_start(_host: str, _name: str, _account: Any = None) -> None:
+        raise services.NotStartedAgain((), RemoteError(Reason.NOT_ADMIN, 5))
+
+    monkeypatch.setattr(services, "restart_service", wont_start)
+    target = _select(window, "PC-1")
+    window.hosts.runner.restart_spooler(target, window.hosts.show_outcome)
+    _settle(window)
+    strip = window.hosts.result_strip
+    assert strip.property("failed") is True
+    assert strip.text().startswith(
+        "The Print Spooler stopped on PC-1 and didn't start again: access denied."
+    )
+    assert not strip.retry_button.isVisibleTo(window.hosts)
+
+
 def test_log_off_asks_then_says_it_worked(
     window: CapyWindow, calls: list[Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:

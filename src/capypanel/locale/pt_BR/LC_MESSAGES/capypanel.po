@@ -4875,6 +4875,10 @@ msgstr "O Spooler de Impressão em {host} está desativado, então ficou como es
 msgid "The Print Spooler on {host} is still stopping after {seconds} seconds, so it wasn't started again. Try again in a minute."
 msgstr "O Spooler de Impressão em {host} ainda está parando após {seconds} segundos, então não foi iniciado de novo. Tente outra vez daqui a um minuto."
 
+#, python-brace-format
+msgid "The Print Spooler stopped on {host} and didn't start again: {reason}"
+msgstr "O Spooler de Impressão parou em {host} e não iniciou de novo: {reason}"
+
 msgid "The View menu, on the menu bar, shows and hides this screen's panels, like Tags and Details."
 msgstr "O menu Exibir, na barra de menus, mostra e oculta os painéis desta tela, como Tags e Detalhes."
 

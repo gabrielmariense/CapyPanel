@@ -292,6 +292,10 @@ def test_a_service_with_no_dependents_that_wont_start_again_says_it_stayed_stopp
         services.restart_service("192.0.2.10", "Spooler", sleep=lambda s: None, dependents=True)
     assert caught.value.dependents == () and not caught.value.restarted
     assert fake.calls == ["dependents Spooler", "stop Spooler", "start Spooler"]
+    monkeypatch.setattr(services, "_advapi32", FakeScm(refuse_start=("Spooler",)))
+    with pytest.raises(services.NotStartedAgain) as caught:
+        services.restart_service("192.0.2.10", "Spooler", sleep=lambda s: None)
+    assert caught.value.dependents == () and not caught.value.restarted
 
 
 def test_a_disabled_service_is_never_stopped(

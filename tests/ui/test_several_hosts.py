@@ -357,6 +357,27 @@ def test_the_same_pc_under_a_second_name_is_remembered_and_then_counts(
     dialog.reject()
 
 
+def test_a_netbios_name_never_replaces_the_longer_name_kept_and_a_stopped_spooler_says_so(
+    window: CapyWindow, calls: list[tuple[Any, ...]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    long = "RECEPTION-DESK-0001"
+    monkeypatch.setitem(NAMES, "192.0.2.1", long[:15])
+    assert window.hosts.document is not None
+    desk = next(h for h in window.hosts.document.hosts.hosts if h.name == "Desk 1")
+    window.hosts.keep_names({desk.id: ("192.0.2.1", long)})
+    dialog = _open(window, monkeypatch, "spooler")
+    where = facts_store.places(window.hosts.document.path, window.hosts._user_dir)  # noqa: SLF001
+    assert facts_store.load(where)[desk.id].name == long
+    row = dialog._rows_by_key[desk.id]  # noqa: SLF001
+    gone = services.NotStartedAgain((), RemoteError(Reason.NOT_ADMIN, 5))
+    assert dialog._failed_text(row, gone) == "Stopped: didn't start again"  # noqa: SLF001
+    assert dialog._failed_tip(row, gone) == (  # noqa: SLF001
+        "The Print Spooler stopped on Desk 1 and didn't start again: access denied. It needs an "
+        "admin account on that PC."
+    )
+    dialog.reject()
+
+
 def test_a_pc_still_reading_when_the_button_is_pressed_is_skipped(
     window: CapyWindow, calls: list[tuple[Any, ...]], monkeypatch: pytest.MonkeyPatch
 ) -> None:

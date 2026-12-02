@@ -161,6 +161,12 @@ def stayed_stopped(
     return text.format(service=named, host=wrap(host), names=names, reason=reason)
 
 
+def spooler_stayed_stopped(host: str, error: services.NotStartedAgain, *, rich: bool = True) -> str:
+    wrap = escape if rich else str
+    text = _("The Print Spooler stopped on {host} and didn't start again: {reason}")
+    return text.format(host=wrap(host), reason=wrap(reason_text(error.error, host)))
+
+
 def person(session: Session) -> str:
     return session.user
 
@@ -676,6 +682,9 @@ class Runner(QObject):
                 text = _("The Print Spooler on {host} is disabled, so it was left as it is: "
                          "Windows wouldn't start it again.")  # fmt: skip
                 report("spooler", Outcome(text.format(host=escape(target.name)), error))
+                return
+            if isinstance(error, services.NotStartedAgain):
+                report("spooler", Outcome(spooler_stayed_stopped(target.name, error), error.error))
                 return
             again = lambda: self.restart_spooler(target, report, then)  # noqa: E731
             action = _("restart the Print Spooler")

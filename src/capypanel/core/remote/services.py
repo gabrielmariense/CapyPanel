@@ -179,9 +179,7 @@ def restart_service(
             raise
         if not _advapi32.StartServiceW(service, 0, None):
             error = last_error()
-            if dependents:
-                raise NotStartedAgain(tuple(stopped), error) from error
-            raise error
+            raise NotStartedAgain(tuple(stopped), error) from error
         _start_again(manager, stopped, restarted=True)
         return found
 

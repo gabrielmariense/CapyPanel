@@ -53,6 +53,7 @@ from capypanel.ui.hosts_tool.runner import (
     reason_text,
     recipients,
     sender,
+    spooler_stayed_stopped,
     stayed_stopped,
 )
 from capypanel.ui.notes import escape, hint
@@ -845,9 +846,9 @@ class SeveralDialog(QDialog):
         row = self._rows_by_key[key]
         address = row.target.address
         if self.doing == "restart":
-            power.restart(address, self.delay(), self.message(), account)
+            power.restart(address, self._sent_delay, self._text, account)
         elif self.doing == "shut-down":
-            power.shut_down(address, self.delay(), self.message(), account)
+            power.shut_down(address, self._sent_delay, self._text, account)
         elif self.doing == "cancel-restart":
             return power.cancel(address, account)
         elif self.doing == "log-off":
@@ -917,13 +918,13 @@ class SeveralDialog(QDialog):
     def _failed_text(self, row: Row, error: BaseException) -> str:
         if isinstance(error, RemoteError) and power.already_pending(error):
             return _("A restart or shutdown is already on its way. Cancel it first.")
-        if self._pin is not None and isinstance(error, services.NotStartedAgain):
-            if error.restarted:
-                names = ", ".join(dependent.display for dependent in error.dependents)
-                text = npgettext("row", "Not started again: {names}", "Not started again: {names}",
-                                 len(error.dependents))  # fmt: skip
-                return text.format(names=names)
+        if isinstance(error, services.NotStartedAgain) and not error.restarted:
             return pgettext("row", "Stopped: didn't start again")
+        if self._pin is not None and isinstance(error, services.NotStartedAgain):
+            names = ", ".join(dependent.display for dependent in error.dependents)
+            text = npgettext("row", "Not started again: {names}", "Not started again: {names}",
+                             len(error.dependents))  # fmt: skip
+            return text.format(names=names)
         if isinstance(error, RemoteError) and error.code == services.DISABLED:
             return pgettext("row", "Not restarted: disabled")
         if self._pin is not None and isinstance(error, services.NotStopped):
@@ -936,6 +937,8 @@ class SeveralDialog(QDialog):
 
     def _failed_tip(self, row: Row, error: BaseException) -> str:
         if self._pin is None:
+            if isinstance(error, services.NotStartedAgain):
+                return spooler_stayed_stopped(row.target.name, error, rich=False)
             return ""
         service, host = self._pin.display, row.target.name
         if isinstance(error, services.NotStopped):
