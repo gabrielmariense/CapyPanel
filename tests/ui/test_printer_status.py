@@ -708,7 +708,7 @@ def test_the_warnings_table_ticks_what_warns(printers: PrintersTool) -> None:
     assert table.table.verticalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAlwaysOff
     assert table.meanings.text().splitlines() == [
         "• Offline: it didn't answer the Refresh.",
-        "• Printer error: it paused, and its own alert in Details is critical.",
+        "• Printer error: it paused, with an error of its own shown in Details.",
         "• Stopped: the printer stopped without saying why.",
         "• Supply low: at or below the Low supply level, under Supplies.",
     ]

@@ -38,8 +38,8 @@ def _meanings() -> dict[Reason, str]:
         Reason.OFFLINE: _("Offline: it didn't answer the Refresh."),
         Reason.LOW: _("Supply low: at or below the Low supply level, under Supplies."),
         Reason.PRINTER_ERROR: _(
-            "Printer error: it paused, and its own alert in Details is critical."
-        ),  # fmt: skip
+            "Printer error: it paused, with an error of its own shown in Details."
+        ),
     }
 
 
