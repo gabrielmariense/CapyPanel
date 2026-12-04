@@ -219,9 +219,9 @@ class EntryDelegate(QStyledItemDelegate):
 class Lines(QListView):
     picked = Signal(str)
 
-    def __init__(self, rows: int) -> None:
+    def __init__(self, rows: int, *, grows: bool = False) -> None:
         super().__init__()
-        self.rows = rows
+        self.rows, self.grows = rows, grows
         self.setObjectName("cardLines")
         self.setFrameShape(QFrame.Shape.NoFrame)
         self.line = max(self.fontMetrics().height(), MARK) + 2
@@ -243,9 +243,21 @@ class Lines(QListView):
         bar = self.verticalScrollBar()
         at = bar.value()
         self.entries.show_entries(entries)
-        self.setFixedHeight(self.height_for(len(entries)))
+        least = self.height_for(len(entries))
+        if self.grows:
+            self.setMinimumHeight(least)
+            self.setMaximumHeight(self.all_height())
+            self.updateGeometry()
+        else:
+            self.setFixedHeight(least)
         self.doItemsLayout()
         bar.setValue(at)
+
+    def sizeHint(self) -> QSize:
+        return QSize(super().sizeHint().width(), self.all_height() if self.grows else self.height())
+
+    def all_height(self) -> int:
+        return len(self.entries.entries) * (self.line + GAP)
 
     def height_for(self, count: int) -> int:
         shown = min(count, self.rows)
@@ -374,7 +386,7 @@ class HostCard(QFrame):
             grid.addWidget(value, index, 1)
         self._ticked_title = QLabel()
         self._ticked_title.setObjectName("detailsSection")
-        self.ticked = Lines(TAB_LINES)
+        self.ticked = Lines(TAB_LINES, grows=True)
         self.ticked.picked.connect(self.go_to)
         self._ticked_hint = DetailsPanel.muted("")
         self._section = QWidget()
@@ -457,7 +469,7 @@ class TickedCard(QFrame):
         _as_card(self)
         self.caption = caption()
         self.title = big()
-        self.lines = Lines(TICKED_LINES)
+        self.lines = Lines(TICKED_LINES, grows=True)
         self.lines.picked.connect(self.picked)
         self.hint = DetailsPanel.muted("")
         column = _column(self)
@@ -513,7 +525,7 @@ class RunCard(QFrame):
         self.title.setWordWrap(True)
         self.second = DetailsPanel.muted("")
         self.bar = _thin_bar()
-        self.lines = Lines(TICKED_LINES)
+        self.lines = Lines(TICKED_LINES, grows=True)
         self.lines.picked.connect(self.picked)
         self.note = DetailsPanel.muted("")
         self.log_button = QPushButton()

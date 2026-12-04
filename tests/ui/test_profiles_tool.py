@@ -449,6 +449,31 @@ def test_a_click_or_enter_on_any_line_picks_it(qapp: QApplication) -> None:
     lines.close()
 
 
+def test_a_ticked_list_takes_its_cards_free_height_and_scrolls_only_past_it(
+    qapp: QApplication,
+) -> None:
+    lines = side.Lines(6, grows=True)
+    row = lines.height_for(1)
+    lines.show_entries([side.Entry(str(n), f"PC-{n}") for n in range(9)])
+    assert (lines.minimumHeight(), lines.maximumHeight()) == (6 * row, 9 * row)
+    assert lines.sizeHint().height() == 9 * row
+    lines.show_entries([side.Entry("1", "PC-1")])
+    assert lines.minimumHeight() == lines.maximumHeight() == row
+    card = side.TickedCard()
+    card.resize(331, 520)
+    card.show()
+    many = [_row(f"user{n}", 2000 + n, None) for n in range(30)]
+    card.show_ticked(many[:9], {}, scanned=True)
+    QApplication.processEvents()
+    bar = card.lines.verticalScrollBar()
+    assert card.lines.height() == 9 * row and bar.maximum() == 0
+    card.show_ticked(many, {}, scanned=True)
+    QApplication.processEvents()
+    assert 9 * row < card.lines.height() < 30 * row and bar.maximum() > 0
+    assert card.hint.geometry().bottom() <= card.height()
+    card.close()
+
+
 def test_a_group_or_list_picked_while_a_hosts_tab_is_in_front_brings_the_hosts_tab_back(
     window: CapyWindow,
 ) -> None:
