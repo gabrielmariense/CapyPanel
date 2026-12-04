@@ -334,7 +334,6 @@ class ListsGeneralPage(Page):
         found: list[Path] | None = None,
         hidden: list[Path] | None = None,
         start_view: FirstOf | None = None,
-        host_list: HostList | None = None,
     ) -> None:
         super().__init__(_("General"))
         self.texts = texts
@@ -467,7 +466,7 @@ class ListsGeneralPage(Page):
         self._show_first_text()
         self.changed.emit()
 
-    def list_opened(self, start_view: FirstOf | None, host_list: HostList | None = None) -> None:
+    def list_opened(self, start_view: FirstOf | None) -> None:
         self._first_of = start_view
         self._load_first()
 

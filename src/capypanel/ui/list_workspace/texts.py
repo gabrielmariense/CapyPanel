@@ -12,10 +12,10 @@ class ListTexts:
     remove: str
     manage: str
     no_list: str
-    choose_first: str
     not_this_kind: str
     file_filter: str
     not_this_kind_place: str = ""
+    choose_first: str = ""
 
 
 @dataclass(frozen=True)

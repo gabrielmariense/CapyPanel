@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 09:17-0300\n"
+"POT-Creation-Date: 2026-12-04 09:24-0300\n"
 "PO-Revision-Date: 2026-09-30 16:10-0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: pt_BR\n"
@@ -3273,9 +3273,6 @@ msgstr "Abrir uma pasta em {n} hosts"
 
 msgid "Open a host list"
 msgstr "Abrir uma lista de hosts"
-
-msgid "Open a host list to choose what it shows first."
-msgstr "Abra uma lista de hosts para escolher o que ela mostra primeiro."
 
 #, python-brace-format
 msgid "Open a path on {n} hosts…"
