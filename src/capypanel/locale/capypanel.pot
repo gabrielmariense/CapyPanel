@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 13:17-0300\n"
+"POT-Creation-Date: 2026-12-04 13:23-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -599,8 +599,8 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid ""
-"A .bak entry: a profile that failed to load. CapyPanel never deletes "
-"these; the fix is by hand, in the registry."
+"A .bak entry: a profile that failed to load. It can be deleted like the "
+"others: its folder and this entry."
 msgstr ""
 
 msgid "A PC with nothing waiting is left as it is."
@@ -2215,6 +2215,9 @@ msgid "Facts read"
 msgstr ""
 
 msgid "Failed"
+msgstr ""
+
+msgid "Failed to load"
 msgstr ""
 
 msgid "Failed: Windows refused, or the PC stopped answering."
@@ -4368,9 +4371,6 @@ msgid "Restore default"
 msgstr ""
 
 msgid "Result"
-msgstr ""
-
-msgid "Review"
 msgstr ""
 
 msgid "Right-click a printer to clear its queue."

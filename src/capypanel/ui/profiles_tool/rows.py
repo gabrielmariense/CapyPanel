@@ -44,16 +44,16 @@ STATE_NAMES = {
     State.IN_USE: N_("In use"),
     State.PROTECTED: N_("Protected"),
     State.OUTSIDE: N_("Outside Users"),
-    State.REVIEW: N_("Review"),
+    State.FAILED: N_("Failed to load"),
 }
 _STATE_COLORS = {
     State.READY: "online",
     State.IN_USE: "working",
     State.PROTECTED: "offline",
     State.OUTSIDE: "offline",
-    State.REVIEW: "attention",
+    State.FAILED: "attention",
 }
-STATE_ORDER = (State.READY, State.REVIEW, State.IN_USE, State.OUTSIDE, State.PROTECTED)
+STATE_ORDER = (State.READY, State.FAILED, State.IN_USE, State.OUTSIDE, State.PROTECTED)
 MONTHS = (0, 1, 3, 6, 12)
 
 
@@ -81,9 +81,9 @@ def state_why(profile: Profile, root: str) -> str:
             "This person is signed in now. It can only be deleted after they sign out."
         ),
         State.PROTECTED: _("It's one of Windows' own. It's never deleted here."),
-        State.REVIEW: _(
-            "A .bak entry: a profile that failed to load. CapyPanel never deletes these; the "
-            "fix is by hand, in the registry."
+        State.FAILED: _(
+            "A .bak entry: a profile that failed to load. It can be deleted like the others: its "
+            "folder and this entry."
         ),
     }[profile.state]
 

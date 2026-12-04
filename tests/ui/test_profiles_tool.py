@@ -1301,6 +1301,28 @@ def test_only_a_row_that_can_be_deleted_has_a_tick_box(window: CapyWindow) -> No
     assert page.ticked() == [] and not tool.bar.delete_button.isEnabled()
 
 
+def test_a_bak_row_says_it_failed_to_load_and_is_ticked_like_the_others(
+    window: CapyWindow, pc: Pc
+) -> None:
+    caio = _row("caio", 1105, _day(2026, 9, 24), key=f"{SID}1105.bak", kind=Kind.BACKUP,
+                state=State.FAILED)  # fmt: skip
+    pc.answers["192.0.2.13"] = Scan("192.0.2.13", "C:\\Users", (*ROWS, caio))
+    tool = _tool(window)
+    page = _open(window)
+    tree = page.table.tree
+    items = (tree.topLevelItem(i) for i in range(tree.topLevelItemCount()))
+    item = next(i for i in items if i is not None and i.text(panels.USER) == "EXAMPLE\\caio")
+    assert item.text(panels.STATE) == "Failed to load"
+    assert item.toolTip(panels.STATE) == (
+        "A .bak entry: a profile that failed to load. It can be deleted like the others: its "
+        "folder and this entry."
+    )
+    assert item.data(panels.TICK, Qt.ItemDataRole.CheckStateRole) is not None
+    page.table.tick(caio.ident)
+    assert page.ticked() == [caio]
+    assert tool.status_label.text() == "DESK-03 · 8 profiles · 6 can be deleted · 1 ticked"
+
+
 def test_a_ticked_row_looks_like_something_to_be_careful_with(window: CapyWindow) -> None:
     tool = _tool(window)
     page = _open(window)

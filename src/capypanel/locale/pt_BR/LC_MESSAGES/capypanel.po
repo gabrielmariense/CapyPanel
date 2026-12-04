@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 13:17-0300\n"
+"POT-Creation-Date: 2026-12-04 13:23-0300\n"
 "PO-Revision-Date: 2026-09-30 16:10-0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: pt_BR\n"
@@ -599,8 +599,8 @@ msgid_plural "<b>{n} printers</b> need attention: {reasons}."
 msgstr[0] "<b>{n} impressora</b> requer atenção: {reasons}."
 msgstr[1] "<b>{n} impressoras</b> requerem atenção: {reasons}."
 
-msgid "A .bak entry: a profile that failed to load. CapyPanel never deletes these; the fix is by hand, in the registry."
-msgstr "Um registro .bak: um perfil que falhou ao carregar. O CapyPanel nunca exclui estes; o conserto é manual, no registro."
+msgid "A .bak entry: a profile that failed to load. It can be deleted like the others: its folder and this entry."
+msgstr "Um registro .bak: um perfil que falhou ao carregar. Pode ser excluído como os outros: a pasta e este registro."
 
 msgid "A PC with nothing waiting is left as it is."
 msgstr "Um PC sem nada esperando fica como está."
@@ -2108,6 +2108,9 @@ msgstr "Dados lidos em"
 
 msgid "Failed"
 msgstr "Falhou"
+
+msgid "Failed to load"
+msgstr "Falhou ao carregar"
 
 msgid "Failed: Windows refused, or the PC stopped answering."
 msgstr "Falhou: o Windows recusou, ou o PC parou de responder."
@@ -4140,9 +4143,6 @@ msgstr "Restaurar padrão"
 
 msgid "Result"
 msgstr "Resultado"
-
-msgid "Review"
-msgstr "Revisar"
 
 msgid "Right-click a printer to clear its queue."
 msgstr "Clique com o botão direito numa impressora para limpar a fila."
