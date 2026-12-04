@@ -12,7 +12,15 @@ from PySide6.QtCore import (
     Qt,
     Signal,
 )
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QHelpEvent, QPainter, QPalette
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QFontMetrics,
+    QHelpEvent,
+    QPainter,
+    QPalette,
+    QResizeEvent,
+)
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -24,6 +32,7 @@ from PySide6.QtWidgets import (
     QListView,
     QProgressBar,
     QPushButton,
+    QSizePolicy,
     QStyle,
     QStyledItemDelegate,
     QStyleOptionViewItem,
@@ -279,6 +288,67 @@ class Lines(QListView):
         option.state &= ~QStyle.StateFlag.State_HasFocus
 
 
+class WholeRows(QWidget):
+    def __init__(self, lines: Lines, below: QWidget, gap: int, alone: int = 0) -> None:
+        super().__init__()
+        self.lines, self.below, self.gap, self.alone = lines, below, gap, alone
+        lines.setParent(self)
+        below.setParent(self)
+        policy = QSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
+        policy.setHeightForWidth(True)
+        self.setSizePolicy(policy)
+
+    def refit(self) -> None:
+        self.updateGeometry()
+        self._place()
+
+    def hasHeightForWidth(self) -> bool:
+        return True
+
+    def heightForWidth(self, width: int) -> int:
+        return self._top(self.lines.minimumHeight()) + self._below_height(width)
+
+    def sizeHint(self) -> QSize:
+        shown = [w for w in (self.lines, self.below) if not w.isHidden()]
+        width = max((w.sizeHint().width() for w in shown), default=0)
+        return QSize(width, self._top(self.lines.all_height()) + self.below.sizeHint().height())
+
+    def minimumSizeHint(self) -> QSize:
+        shown = [w for w in (self.lines, self.below) if not w.isHidden()]
+        width = max((w.minimumSizeHint().width() for w in shown), default=0)
+        tall = self._top(self.lines.minimumHeight()) + self.below.minimumSizeHint().height()
+        return QSize(width, tall)
+
+    def event(self, event: QEvent) -> bool:
+        if event.type() == QEvent.Type.LayoutRequest:
+            self.refit()
+        return super().event(event)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._place()
+
+    def _top(self, rows: int) -> int:
+        return self.alone if self.lines.isHidden() else rows + self.gap
+
+    def _rows(self, room: int) -> int:
+        if self.lines.isHidden():
+            return 0
+        step = self.lines.line + GAP
+        return max(self.lines.minimumHeight(), min(self.lines.all_height(), room // step * step))
+
+    def _below_height(self, width: int) -> int:
+        tall = self.below.heightForWidth(width) if self.below.hasHeightForWidth() else -1
+        return tall if tall >= 0 else self.below.sizeHint().height()
+
+    def _place(self) -> None:
+        width = self.width()
+        below = self._below_height(width)
+        rows = self._rows(self.height() - self.gap - below)
+        self.lines.setGeometry(0, 0, width, rows)
+        self.below.setGeometry(0, self._top(rows), width, below)
+
+
 def _column(frame: QFrame) -> QVBoxLayout:
     column = QVBoxLayout(frame)
     column.setContentsMargins(14, 12, 14, 12)
@@ -396,17 +466,16 @@ class HostCard(QFrame):
         section.addWidget(_rule())
         section.addSpacing(6)
         section.addWidget(self._ticked_title)
-        section.addWidget(self.ticked)
-        section.addSpacing(4)
-        section.addWidget(self._ticked_hint)
+        self.fit = WholeRows(self.ticked, self._ticked_hint, 7)
+        section.addWidget(self.fit)
         column = _column(self)
         column.addWidget(self.heading)
         column.addLayout(top)
         column.addWidget(self.status)
         column.addSpacing(4)
         column.addLayout(grid)
-        column.addWidget(self._section)
-        column.addStretch(1)
+        column.addWidget(self._section, 1)
+        column.addStretch()
         self.show_ticked(())
 
     def show_group(self, facts: GroupFacts) -> None:
@@ -448,6 +517,7 @@ class HostCard(QFrame):
         self._ticked_hint.setText(_("A click goes to the host's tab."))
         self.ticked.show_entries(entries)
         self._section.setVisible(bool(entries))
+        self.fit.refit()
 
     def values(self) -> dict[str, str]:
         pairs = zip(self._labels, self._values, strict=True)
@@ -472,14 +542,12 @@ class TickedCard(QFrame):
         self.lines = Lines(TICKED_LINES, grows=True)
         self.lines.picked.connect(self.picked)
         self.hint = DetailsPanel.muted("")
+        self.fit = WholeRows(self.lines, self.hint, 7, alone=4)
         column = _column(self)
         column.addWidget(self.caption)
         column.addWidget(self.title)
         column.addSpacing(4)
-        column.addWidget(self.lines)
-        column.addSpacing(4)
-        column.addWidget(self.hint)
-        column.addStretch(1)
+        column.addWidget(self.fit, 1)
         self.show_ticked((), {}, scanned=False)
 
     def show_ticked(self, ticked: Sequence[Profile], sizes: dict[str, int], scanned: bool) -> None:
@@ -502,13 +570,14 @@ class TickedCard(QFrame):
                 if scanned
                 else _("The profiles show once the host is scanned.")
             )
-            return
-        n = len(ticked)
-        words = ngettext("{n} profile", "{n} profiles", n).format(n=n)
-        size = sum(sizes.get(p.ident, 0) for p in ticked)
-        self.title.setText(f"{words} · {rows.size_text(size)}" if size else words)
-        self.title.setStyleSheet(f"color: {amber()};")
-        self.hint.setText(_("A click on a line shows the profile in the table."))
+        else:
+            n = len(ticked)
+            words = ngettext("{n} profile", "{n} profiles", n).format(n=n)
+            size = sum(sizes.get(p.ident, 0) for p in ticked)
+            self.title.setText(f"{words} · {rows.size_text(size)}" if size else words)
+            self.title.setStyleSheet(f"color: {amber()};")
+            self.hint.setText(_("A click on a line shows the profile in the table."))
+        self.fit.refit()
 
 
 class RunCard(QFrame):
@@ -538,6 +607,13 @@ class RunCard(QFrame):
         buttons.addWidget(self.log_button)
         buttons.addStretch(1)
         buttons.addWidget(self.close_button)
+        below = QWidget()
+        under = QVBoxLayout(below)
+        under.setContentsMargins(0, 0, 0, 0)
+        under.setSpacing(3)
+        under.addWidget(self.note)
+        under.addLayout(buttons)
+        self.fit = WholeRows(self.lines, below, 11)
         column = _column(self)
         column.addWidget(self.caption)
         column.addWidget(self.title)
@@ -545,11 +621,7 @@ class RunCard(QFrame):
         column.addSpacing(4)
         column.addWidget(self.bar)
         column.addSpacing(8)
-        column.addWidget(self.lines)
-        column.addSpacing(8)
-        column.addWidget(self.note)
-        column.addLayout(buttons)
-        column.addStretch(1)
+        column.addWidget(self.fit, 1)
 
     def show_run(self, over: bool, title: str, second: str, ended: int, total: int,
                  entries: Sequence[Entry]) -> None:  # fmt: skip
@@ -569,6 +641,7 @@ class RunCard(QFrame):
         self.note.setVisible(not over)
         self.log_button.setVisible(over)
         self.close_button.setVisible(over)
+        self.fit.refit()
 
     def over(self) -> bool:
         return self._over

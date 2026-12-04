@@ -470,8 +470,28 @@ def test_a_ticked_list_takes_its_cards_free_height_and_scrolls_only_past_it(
     card.show_ticked(many, {}, scanned=True)
     QApplication.processEvents()
     assert 9 * row < card.lines.height() < 30 * row and bar.maximum() > 0
-    assert card.hint.geometry().bottom() <= card.height()
+    assert card.lines.height() % row == 0
     card.close()
+
+
+def test_a_ticked_list_shows_whole_rows_with_its_words_right_under_it(qapp: QApplication) -> None:
+    entries = [side.Entry(str(n), f"PC-{n}") for n in range(30)]
+    ticked, run, host = side.TickedCard(), side.RunCard(), side.HostCard()
+    ticked.show_ticked([_row(f"user{n}", 2000 + n, None) for n in range(30)], {}, scanned=True)
+    run.show_run(False, "Deleting", "", 1, 30, entries)
+    host.show_ticked(entries)
+    for card, gap in ((ticked, 7), (run, 11), (host, 7)):
+        card.show()
+        fit = card.fit
+        step = fit.lines.line + side.GAP
+        for tall in range(520, 520 + step):
+            card.resize(331, tall)
+            QApplication.processEvents()
+            shown = fit.lines.height()
+            assert shown % step == 0 and shown < fit.lines.all_height()
+            assert fit.below.y() == shown + gap
+            assert 0 <= fit.height() - fit.below.geometry().bottom() - 1 < step
+        card.close()
 
 
 def test_a_group_or_list_picked_while_a_hosts_tab_is_in_front_brings_the_hosts_tab_back(
