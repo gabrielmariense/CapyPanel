@@ -604,10 +604,16 @@ def test_a_list_opens_on_all_hosts_where_it_was_left_or_its_chosen_group(
     fourth.close()
 
 
-def test_settings_chooses_what_the_open_list_shows_first(window: CapyWindow) -> None:
-    dialog = window.settings_dialog()
-    page = dialog.group(HostsSettings).general
-    assert page.show_first.text() == "All hosts"
+def test_show_first_is_for_the_list_on_startup_even_when_another_list_is_open(
+    window: CapyWindow, tmp_path: Path, office: Path
+) -> None:
+    lab = _id(window, "Lab")
+    window.hosts.open_list(window.hosts.default_list)
+    page = window.settings_dialog().group(HostsSettings).general
+    assert not page.show_first.isEnabled() and page.show_first.text() == "Each list's choice"
+    assert page.show_first_choice() is None
+    page.start_list.setCurrentIndex(page.start_list.findData(str(office)))
+    assert page.show_first.isEnabled() and page.show_first.text() == "All hosts"
     menu = page.show_first.menu()
     assert menu is not None
     menu.aboutToShow.emit()
@@ -618,9 +624,17 @@ def test_settings_chooses_what_the_open_list_shows_first(window: CapyWindow) -> 
     assert [a.text().strip() for a in chosen.actions() if a.text()] == [
         "No group", "Zebra wing", "alpha wing", "Lab"
     ]  # fmt: skip
-    _choose(chosen, "alpha wing")
-    assert page.show_first.text() == "Group: alpha wing"
-    doc = window.hosts.document
-    assert doc is not None
-    view = locations.list_view(window.hosts.prefs, doc.path)
-    assert (view.show, view.group) == (locations.SHOW_GROUP, _id(window, "alpha wing"))
+    _choose(chosen, "Lab")
+    assert page.show_first.text() == "Group: alpha wing › Lab"
+    view = locations.list_view(window.hosts.prefs, office)
+    assert (view.show, view.group) == (locations.SHOW_GROUP, lab)
+    default_view = locations.list_view(window.hosts.prefs, window.hosts.default_list)
+    assert default_view.show == locations.SHOW_ALL
+    page.start_list.setCurrentIndex(page.start_list.findData(locations.START_LAST))
+    assert not page.show_first.isEnabled()
+    page.start_list.setCurrentIndex(page.start_list.findData(str(office)))
+    assert page.show_first.text() == "Group: alpha wing › Lab"
+    again = _reopened(window, tmp_path)
+    assert again.hosts.document is not None and again.hosts.document.path == office
+    assert again.hosts.nav.selected_group_id() == lab
+    again.close()

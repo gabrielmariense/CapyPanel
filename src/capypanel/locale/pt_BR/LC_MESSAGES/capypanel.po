@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-24 12:38-0300\n"
+"POT-Creation-Date: 2026-12-04 09:17-0300\n"
 "PO-Revision-Date: 2026-09-30 16:10-0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: pt_BR\n"
@@ -1963,6 +1963,12 @@ msgstr "Cada guia aparece de novo na próxima vez que a tela dele for aberta."
 msgid "Each line may run as a command."
 msgstr "Cada linha pode ser executada como um comando."
 
+msgid "Each list opens on its own choice. To open on a group, right-click it › Show this group first."
+msgstr "Cada lista abre na sua própria escolha. Para abrir num grupo, clique com o botão direito nele › Mostrar este grupo primeiro."
+
+msgid "Each list's choice"
+msgstr "A escolha de cada lista"
+
 msgid "Each person's history drops lines older than this. Everyone who can read the list's folder can read it, with the names of the people a command reached."
 msgstr "O histórico de cada pessoa descarta as linhas mais antigas que isso. Quem pode ler a pasta da lista pode lê-lo, com os nomes das pessoas que um comando alcançou."
 
@@ -2179,9 +2185,6 @@ msgstr ""
 "Por exemplo:\n"
 "nome,endereço,marca\n"
 "Recepção,192.0.2.10,HP"
-
-msgid "For the list open now; each list keeps its own."
-msgstr "Para a lista aberta agora; cada lista guarda a sua."
 
 msgid "For:"
 msgstr "Para:"
@@ -2746,9 +2749,6 @@ msgstr "Mover para &cima"
 
 msgid "Move to a &new window"
 msgstr "Mover para uma &nova janela"
-
-msgid "My personal list"
-msgstr "Minha lista pessoal"
 
 msgid "N&otes:"
 msgstr "N&otas:"
@@ -4937,9 +4937,6 @@ msgstr "A conexão com {host} terminou."
 msgid "The current profile finishes first; the queued ones don't start. Every delete goes in the history."
 msgstr "O perfil atual termina primeiro; os da fila não começam. Cada exclusão fica no histórico."
 
-msgid "The default list"
-msgstr "A lista padrão"
-
 #, python-brace-format
 msgid "The default list was made by another user, so CapyPanel won't open it. An administrator can replace or delete “{path}”."
 msgstr "A lista padrão foi criada por outro usuário, então o CapyPanel não vai abri-la. Um administrador pode substituir ou excluir “{path}”."
@@ -5703,6 +5700,9 @@ msgstr "O que o Conectar abre, e o login que ele usa. Os usuários logados do At
 
 msgid "What does this mean?"
 msgstr "O que isso significa?"
+
+msgid "What that list shows each time it opens."
+msgstr "O que essa lista mostra sempre que abre."
 
 msgid "What the window shows when CapyPanel starts."
 msgstr "O que a janela mostra quando o CapyPanel inicia."

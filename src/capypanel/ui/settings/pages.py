@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import ClassVar
 
@@ -33,6 +33,8 @@ from capypanel.ui.menus import MenuCombo
 from capypanel.ui.notes import notes
 from capypanel.ui.tables import add_action, fit_rows, grid_table, row_menu, with_buttons
 from capypanel.ui.themes import engine as themes
+
+FirstOf = Callable[[str], locations.FirstShown]
 
 
 class Page(QWidget):
@@ -331,11 +333,12 @@ class ListsGeneralPage(Page):
         document: OpenList | None = None,
         found: list[Path] | None = None,
         hidden: list[Path] | None = None,
-        start_view: tuple[str, str] | None = None,
+        start_view: FirstOf | None = None,
         host_list: HostList | None = None,
     ) -> None:
         super().__init__(_("General"))
         self.texts = texts
+        self._default_list, self._personal_list = default_list, personal_list
         self.view = ListsView(
             default_list=default_list,
             personal_list=personal_list,
@@ -345,7 +348,7 @@ class ListsGeneralPage(Page):
             hidden=hidden,
             texts=texts,
         )
-        self.view.changed.connect(self.changed.emit)
+        self.view.changed.connect(self._lists_changed)
         start = Section(texts.lists)
         start.content.addWidget(self.view)
         self.start_list = QComboBox()
@@ -353,38 +356,15 @@ class ListsGeneralPage(Page):
             QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
         )
         self.start_list.setMinimumContentsLength(24)
-        self.start_list.addItem(_("The last used list"), locations.START_LAST)
-        self.start_list.addItem(_("The default list"), locations.START_DEFAULT)
-        self.start_list.addItem(_("My personal list"), locations.START_PERSONAL)
-        others = [
-            p
-            for p in added
-            if locations.list_kind(p, default=default_list, personal=personal_list)
-            is ListKind.SHARED
-        ]
-        if (
-            isinstance(start_list, str)
-            and start_list
-            not in (locations.START_LAST, locations.START_DEFAULT, locations.START_PERSONAL)
-            and not any(locations.same_path(Path(start_list), p) for p in others)
-        ):
-            others.insert(0, Path(start_list))
-        for path in others:
-            self.start_list.addItem(str(path), str(path))
-            self.start_list.setItemData(
-                self.start_list.count() - 1, str(path), Qt.ItemDataRole.ToolTipRole
-            )
-        index = self.start_list.findData(start_list)
-        self.start_list.setCurrentIndex(max(index, 0))
-        self.start_list.currentIndexChanged.connect(lambda _i: self.changed.emit())
-        self._host_list = host_list
-        self._first = start_view or (locations.SHOW_ALL, "")
+        self._fill_start(start_list)
+        self.start_list.currentIndexChanged.connect(self._start_picked)
+        self._first_of = start_view
+        self._host_list: HostList | None = None
+        self._first = (locations.SHOW_ALL, "")
         self.show_first = MenuCombo()
-        self.show_first.setEnabled(start_view is not None)
         self.show_first.menu().aboutToShow.connect(self._fill_first_menu)
-        self._show_first_text()
         self._first_row = SettingRow(_("Show &first"), "", self.show_first)
-        self._show_first_note(start_view is not None)
+        self._load_first()
         add_rows(
             start.content,
             SettingRow(
@@ -403,6 +383,51 @@ class ListsGeneralPage(Page):
 
     def start_choice(self) -> str:
         return str(self.start_list.currentData())
+
+    def _fill_start(self, wanted: object) -> None:
+        default, personal = self._default_list, self._personal_list
+        wanted_path = locations.start_path(wanted, default=default, personal=personal)
+        values = {
+            ListKind.DEFAULT: locations.START_DEFAULT,
+            ListKind.PERSONAL: locations.START_PERSONAL,
+        }
+        combo = self.start_list
+        combo.blockSignals(True)
+        combo.clear()
+        combo.addItem(_("The last used list"), locations.START_LAST)
+        for path, name in self.view.lists():
+            kind = locations.list_kind(path, default=default, personal=personal)
+            combo.addItem(name, values.get(kind, str(path)))
+            combo.setItemData(combo.count() - 1, str(path), Qt.ItemDataRole.ToolTipRole)
+            if wanted_path is not None and locations.same_path(path, wanted_path):
+                combo.setCurrentIndex(combo.count() - 1)
+        combo.blockSignals(False)
+
+    def _lists_changed(self) -> None:
+        self._fill_start(self.start_choice())
+        self._load_first()
+        self.changed.emit()
+
+    def _start_picked(self) -> None:
+        self._load_first()
+        self.changed.emit()
+
+    def _load_first(self) -> None:
+        on = self.start_choice() != locations.START_LAST
+        shown = locations.FirstShown()
+        if on and self._first_of is not None:
+            shown = self._first_of(self.start_choice())
+        self._first, self._host_list = (shown.show, shown.group), shown.hosts
+        self._first_row.setEnabled(on)
+        self._first_row.description.setText(
+            _("What that list shows each time it opens.")
+            if on
+            else _(
+                "Each list opens on its own choice. To open on a group, right-click it › "
+                "Show this group first."
+            )
+        )
+        self._show_first_text()
 
     def chosen(self) -> Path | None:
         return self.view.selected()
@@ -427,6 +452,7 @@ class ListsGeneralPage(Page):
             item.triggered.connect(lambda _c=False, v=value: self.pick_first(v))
         chosen = TreeMenu(_("A chosen &group"), menu)
         menu.addMenu(chosen)
+        chosen.setEnabled(self._host_list is not None)
         if self._host_list is not None:
             current = group if show == locations.SHOW_GROUP else None
             fill_host_move_menu(
@@ -441,22 +467,15 @@ class ListsGeneralPage(Page):
         self._show_first_text()
         self.changed.emit()
 
-    def list_opened(self, start_view: tuple[str, str] | None, host_list: HostList | None) -> None:
-        self._host_list, self._first = host_list, start_view or (locations.SHOW_ALL, "")
-        self.show_first.setEnabled(start_view is not None)
-        self._show_first_text()
-        self._show_first_note(start_view is not None)
-
-    def _show_first_note(self, open_list: bool) -> None:
-        self._first_row.description.setText(
-            _("For the list open now; each list keeps its own.")
-            if open_list
-            else self.texts.choose_first
-        )
+    def list_opened(self, start_view: FirstOf | None, host_list: HostList | None = None) -> None:
+        self._first_of = start_view
+        self._load_first()
 
     def _show_first_text(self) -> None:
         show, group = self._first
-        if show == locations.SHOW_GROUP:
+        if self.start_choice() == locations.START_LAST:
+            self.show_first.setText(_("Each list's choice"))
+        elif show == locations.SHOW_GROUP:
             name = group_path(self._host_list, group) if self._host_list is not None else group
             self.show_first.setText(_("Group: {name}").format(name=name))
         else:
@@ -464,7 +483,7 @@ class ListsGeneralPage(Page):
             self.show_first.setText(labels.get(show, self.texts.everything))
 
     def show_first_choice(self) -> tuple[str, str] | None:
-        return self._first if self.show_first.isEnabled() else None
+        return None if self.start_choice() == locations.START_LAST else self._first
 
 
 class AutoStatusSection(Section):
@@ -550,8 +569,7 @@ class AutoStatusPage(ListsGeneralPage):
         found: list[Path] | None = None,
         hidden: list[Path] | None = None,
         auto_status: tuple[bool, int] = (False, 5),
-        start_view: tuple[str, str] | None = None,
-        host_list: HostList | None = None,
+        start_view: FirstOf | None = None,
     ) -> None:
         super().__init__(
             texts=texts,
@@ -563,7 +581,6 @@ class AutoStatusPage(ListsGeneralPage):
             found=found,
             hidden=hidden,
             start_view=start_view,
-            host_list=host_list,
         )
         self.refresh_section = AutoStatusSection(auto_line, auto_status)
         self.refresh_section.changed.connect(self.changed)
@@ -593,8 +610,7 @@ class HostsPage(AutoStatusPage):
         found: list[Path] | None = None,
         hidden: list[Path] | None = None,
         auto_status: tuple[bool, int] = (False, 5),
-        start_view: tuple[str, str] | None = None,
-        host_list: HostList | None = None,
+        start_view: FirstOf | None = None,
         history_days: int = 90,
     ) -> None:
         line = _("Only ping and ports, so no account is needed. "
@@ -611,7 +627,6 @@ class HostsPage(AutoStatusPage):
             hidden=hidden,
             auto_status=auto_status,
             start_view=start_view,
-            host_list=host_list,
         )
         panel = Section(_("Details panel"))
         self.quick_button = QPushButton(_("C&hoose…"))

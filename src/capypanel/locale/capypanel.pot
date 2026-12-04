@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 17:51-0300\n"
+"POT-Creation-Date: 2026-12-04 09:17-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2041,6 +2041,14 @@ msgid "Each line may run as a command."
 msgstr ""
 
 msgid ""
+"Each list opens on its own choice. To open on a group, right-click it › "
+"Show this group first."
+msgstr ""
+
+msgid "Each list's choice"
+msgstr ""
+
+msgid ""
 "Each person's history drops lines older than this. Everyone who can read "
 "the list's folder can read it, with the names of the people a command "
 "reached."
@@ -2285,9 +2293,6 @@ msgid ""
 "For example:\n"
 "name,address,brand\n"
 "Reception,192.0.2.10,HP"
-msgstr ""
-
-msgid "For the list open now; each list keeps its own."
 msgstr ""
 
 msgid "For:"
@@ -2898,9 +2903,6 @@ msgid "Move &up"
 msgstr ""
 
 msgid "Move to a &new window"
-msgstr ""
-
-msgid "My personal list"
 msgstr ""
 
 msgid "N&otes:"
@@ -5205,9 +5207,6 @@ msgid ""
 "delete goes in the history."
 msgstr ""
 
-msgid "The default list"
-msgstr ""
-
 #, python-brace-format
 msgid ""
 "The default list was made by another user, so CapyPanel won't open it. An"
@@ -6046,6 +6045,9 @@ msgid ""
 msgstr ""
 
 msgid "What does this mean?"
+msgstr ""
+
+msgid "What that list shows each time it opens."
 msgstr ""
 
 msgid "What the window shows when CapyPanel starts."
