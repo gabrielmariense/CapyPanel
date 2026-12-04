@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 09:25-0300\n"
+"POT-Creation-Date: 2026-12-04 13:17-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6280,16 +6280,6 @@ msgid "and {n} more"
 msgid_plural "and {n} more"
 msgstr[0] ""
 msgstr[1] ""
-
-#, python-brace-format
-msgid "and {n} more profile"
-msgid_plural "and {n} more profiles"
-msgstr[0] ""
-msgstr[1] ""
-
-#, python-brace-format
-msgid "and {n} more…"
-msgstr ""
 
 #, python-brace-format
 msgid "as {account}"

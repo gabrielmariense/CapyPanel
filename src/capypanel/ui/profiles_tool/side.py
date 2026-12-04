@@ -1,48 +1,56 @@
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
-from html import escape
 
-from PySide6.QtCore import QEvent, QPoint, QSize, Qt, Signal
-from PySide6.QtGui import (
-    QColor,
-    QFont,
-    QIcon,
-    QMouseEvent,
-    QPainter,
-    QPaintEvent,
-    QPalette,
-    QResizeEvent,
+from PySide6.QtCore import (
+    QAbstractListModel,
+    QEvent,
+    QModelIndex,
+    QObject,
+    QPersistentModelIndex,
+    QRect,
+    QSize,
+    Qt,
+    Signal,
 )
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QHelpEvent, QPainter, QPalette
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QCheckBox,
     QDialog,
     QFrame,
     QGridLayout,
     QHBoxLayout,
     QLabel,
-    QMenu,
+    QListView,
     QProgressBar,
     QPushButton,
-    QSizePolicy,
+    QStyle,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
+    QToolTip,
     QVBoxLayout,
     QWidget,
 )
 
 from capypanel.core.i18n import _, ngettext, pgettext
 from capypanel.core.remote.user_profiles import Profile
-from capypanel.ui import help_links
+from capypanel.ui import help_links, keyboard
 from capypanel.ui.dialogs import quiet_default
 from capypanel.ui.hosts_tool.command_windows import risky_button
 from capypanel.ui.icons import dot_icon, tabler_icon
 from capypanel.ui.list_workspace.details import CopyValue, DetailsPanel
-from capypanel.ui.menus import popup
 from capypanel.ui.profiles_tool import rows
 from capypanel.ui.profiles_tool.panels import ProfileDetails, Shown, amber, card
+from capypanel.ui.themes import engine as themes
 
 FOOT = 36
 MARK = 14
 TAB_LINES = 4
 TICKED_LINES = 6
+GAP = 2
+SPACING = 6
+ENTRY = Qt.ItemDataRole.UserRole
+Index = QModelIndex | QPersistentModelIndex
 
 
 @dataclass(frozen=True)
@@ -106,162 +114,157 @@ def _thin_bar() -> QProgressBar:
     return bar
 
 
-class Name(QWidget):
-    def __init__(self) -> None:
-        super().__init__()
-        self._text = ""
-        self._muted = False
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+class EntriesModel(QAbstractListModel):
+    def __init__(self, parent: QObject | None = None) -> None:
+        super().__init__(parent)
+        self.entries: list[Entry] = []
 
-    def show_text(self, text: str, muted: bool = False) -> None:
-        self._text, self._muted = text, muted
-        self.updateGeometry()
-        self._tip()
-        self.update()
+    def rowCount(self, parent: Index = QModelIndex()) -> int:  # noqa: B008
+        return 0 if parent.isValid() else len(self.entries)
 
-    def text(self) -> str:
-        return self._text
+    def data(self, index: Index, role: int = Qt.ItemDataRole.DisplayRole) -> object:
+        if not index.isValid():
+            return None
+        entry = self.entries[index.row()]
+        if role == ENTRY:
+            return entry
+        if role == Qt.ItemDataRole.DisplayRole:
+            return entry.name
+        return None
 
-    def sizeHint(self) -> QSize:
-        metrics = self.fontMetrics()
-        return QSize(metrics.horizontalAdvance(self._text) + 2, metrics.height())
-
-    def minimumSizeHint(self) -> QSize:
-        metrics = self.fontMetrics()
-        return QSize(metrics.horizontalAdvance("…") * 3, metrics.height())
-
-    def shown_text(self) -> str:
-        return self.fontMetrics().elidedText(self._text, Qt.TextElideMode.ElideRight, self.width())
-
-    def resizeEvent(self, event: QResizeEvent) -> None:
-        super().resizeEvent(event)
-        self._tip()
-
-    def _tip(self) -> None:
-        self.setToolTip(self._text if self.shown_text() != self._text else "")
-
-    def paintEvent(self, event: QPaintEvent) -> None:
-        painter = QPainter(self)
-        role = QPalette.ColorRole.PlaceholderText if self._muted else QPalette.ColorRole.Text
-        painter.setPen(self.palette().color(role))
-        align = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
-        painter.drawText(self.rect(), align, self.shown_text())
-        painter.end()
-
-
-class Line(QWidget):
-    clicked = Signal(str)
-
-    def __init__(self) -> None:
-        super().__init__()
-        self._key = ""
-        self._color = ""
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.icon = QLabel()
-        self.icon.setFixedWidth(MARK)
-        self.name = Name()
-        self.words = QLabel()
-        self.words.setObjectName("hint")
-        row = QHBoxLayout(self)
-        row.setContentsMargins(0, 1, 0, 1)
-        row.setSpacing(6)
-        row.addWidget(self.icon)
-        row.addWidget(self.name, 1)
-        row.addWidget(self.words)
-
-    def show_entry(self, entry: Entry) -> None:
-        self._key = entry.key
-        if entry.icon:
-            icon = tabler_icon(entry.icon, QColor(entry.color), MARK)
-            self.icon.setPixmap(icon.pixmap(MARK, MARK))
-        else:
-            self.icon.clear()
-        self.name.show_text(entry.name, entry.muted)
-        self.words.setText(entry.words)
-        if entry.words_color != self._color:  # a stylesheet is slow to set: only when it differs
-            self._color = entry.words_color
-            self.words.setStyleSheet(f"color: {self._color};" if self._color else "")
-        self.setToolTip(entry.tip)
-
-    def key(self) -> str:
-        return self._key
-
-    def mousePressEvent(self, event: QMouseEvent) -> None:
-        if event.button() == Qt.MouseButton.LeftButton and self._key:
-            self.clicked.emit(self._key)
-        super().mousePressEvent(event)
-
-
-class Lines(QWidget):
-    clicked = Signal(str)
-
-    def __init__(self, slots: int, own_more: bool) -> None:
-        super().__init__()
-        self._own_more = own_more
-        self._rest: list[Entry] = []
-        self._more_words = ""
-        self.slots = [Line() for _slot in range(slots)]
-        self.more = QLabel()
-        self.more.setTextFormat(Qt.TextFormat.RichText)
-        self.more.setTextInteractionFlags(help_links.LINK_KEYS)
-        self.more.linkActivated.connect(lambda _href: self.show_rest())
-        column = QVBoxLayout(self)
-        column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(2)
-        self._line = max(self.fontMetrics().height(), MARK) + 2
-        for line in self.slots:
-            line.setFixedHeight(self._line)
-            line.clicked.connect(self.clicked)
-            column.addWidget(line)
-        self.more.setFixedHeight(self._line)
-        column.addWidget(self.more)
-        self.show_entries((), lambda _n: "")
-
-    def show_entries(self, entries: Sequence[Entry], more: Callable[[int], str]) -> None:
-        room = len(self.slots)
-        if len(entries) > room and not self._own_more:
-            room -= 1
-        shown = entries[:room]
-        for index, line in enumerate(self.slots):
-            line.setVisible(index < len(shown))
-            if index < len(shown):
-                line.show_entry(shown[index])
-        self._rest = list(entries[len(shown) :])
-        self._more_words = more(len(self._rest)) if self._rest else ""
-        self._show_more()
-        self.more.setVisible(bool(self._rest))
-
-    def rest_menu(self) -> QMenu:
-        menu = QMenu(self)
-        for entry in self._rest:
-            text = f"{entry.name} · {entry.words}" if entry.words else entry.name
-            mark = tabler_icon(entry.icon, QColor(entry.color), MARK) if entry.icon else QIcon()
-            action = menu.addAction(mark, text.replace("&", "&&"))
-            action.triggered.connect(lambda _c=False, key=entry.key: self.clicked.emit(key))
-        return menu
-
-    def show_rest(self) -> None:
-        popup(self.rest_menu(), self.more.mapToGlobal(QPoint(0, self.more.height())))
-
-    def _show_more(self) -> None:
-        if not self._more_words:
-            self.more.setText("")
+    def show_entries(self, entries: Sequence[Entry]) -> None:
+        new = list(entries)
+        if [e.key for e in new] == [e.key for e in self.entries]:
+            self.entries = new
+            if new:
+                self.dataChanged.emit(self.index(0), self.index(len(new) - 1))
             return
-        color = help_links.link_color(self.palette(), help_links.CARD).name()
-        style = f"color: {color}; text-decoration: underline;"
-        self.more.setText(f'<a href="#rest" style="{style}">{escape(self._more_words)}</a>')
+        self.beginResetModel()
+        self.entries = new
+        self.endResetModel()
 
-    def changeEvent(self, event: QEvent) -> None:
-        super().changeEvent(event)
-        if event.type() == QEvent.Type.PaletteChange:
-            self._show_more()
 
-    def shown(self) -> list[tuple[str, str]]:
-        found = [(s.name.text(), s.words.text()) for s in self.slots if not s.isHidden()]
-        return found + ([(self._more_words, "")] if not self.more.isHidden() else [])
+def hint_ink() -> QColor:
+    theme = themes.current()
+    native = themes.NATIVE_TOKENS[themes.native_scheme()]
+    colors = theme.colors if theme.engine == "custom" else native
+    return QColor(colors["text2"])
+
+
+class EntryDelegate(QStyledItemDelegate):
+    def __init__(self, line: int, parent: QObject | None = None) -> None:
+        super().__init__(parent)
+        self.line = line
+
+    def sizeHint(self, option: QStyleOptionViewItem, index: Index) -> QSize:
+        return QSize(0, self.line + GAP)
+
+    def boxes(self, rect: QRect, metrics: QFontMetrics, entry: Entry) -> tuple[QRect, QRect, QRect]:
+        top, height = rect.top(), self.line
+        icon = QRect(rect.left(), top + (height - MARK) // 2, MARK, MARK)
+        wide = metrics.horizontalAdvance(entry.words) + 2 if entry.words else 0
+        words = QRect(rect.right() - wide + 1, top, wide, height)
+        left = icon.right() + 1 + SPACING
+        right = words.left() - SPACING if entry.words else rect.right() + 1
+        return icon, QRect(left, top, max(right - left, 0), height), words
+
+    def tip(self, rect: QRect, metrics: QFontMetrics, entry: Entry) -> str:
+        if entry.tip:
+            return entry.tip
+        name = self.boxes(rect, metrics, entry)[1]
+        return entry.name if metrics.horizontalAdvance(entry.name) > name.width() else ""
+
+    def paint(self, painter: QPainter, option: QStyleOptionViewItem, index: Index) -> None:
+        entry = index.data(ENTRY)
+        if not isinstance(entry, Entry):
+            return
+        # The painter's font, not the option's: under Windows' style the option says 9 pt while
+        # the words are drawn at the app's 10 pt.
+        metrics = painter.fontMetrics()
+        icon, name, words = self.boxes(option.rect, metrics, entry)
+        palette = option.palette
+        middle = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+        painter.save()
+        if entry.icon:
+            tabler_icon(entry.icon, QColor(entry.color), MARK).paint(painter, icon)
+        role = QPalette.ColorRole.PlaceholderText if entry.muted else QPalette.ColorRole.Text
+        painter.setPen(palette.color(role))
+        shown = metrics.elidedText(entry.name, Qt.TextElideMode.ElideRight, name.width())
+        painter.drawText(name, middle, shown)
+        if entry.words:
+            painter.setPen(QColor(entry.words_color) if entry.words_color else hint_ink())
+            painter.drawText(words, middle, entry.words)
+        painter.restore()
+
+    def helpEvent(
+        self,
+        event: QHelpEvent,
+        view: QAbstractItemView,
+        option: QStyleOptionViewItem,
+        index: Index,
+    ) -> bool:
+        entry = index.data(ENTRY)
+        if event.type() != QEvent.Type.ToolTip or not isinstance(entry, Entry):
+            return super().helpEvent(event, view, option, index)
+        rect = option.rect
+        tip = self.tip(rect, view.viewport().fontMetrics(), entry)
+        if tip:
+            QToolTip.showText(event.globalPos(), tip, view)
+        else:
+            QToolTip.hideText()
+            event.ignore()
+        return True
+
+
+class Lines(QListView):
+    picked = Signal(str)
+
+    def __init__(self, rows: int) -> None:
+        super().__init__()
+        self.rows = rows
+        self.setObjectName("cardLines")
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.line = max(self.fontMetrics().height(), MARK) + 2
+        self.entries = EntriesModel(self)
+        self.setModel(self.entries)
+        self.setItemDelegate(EntryDelegate(self.line, self))
+        self.setUniformItemSizes(True)
+        self.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self.viewport().setCursor(Qt.CursorShape.PointingHandCursor)
+        keyboard.tab_stop_while_it_scrolls(self)
+        self.clicked.connect(self._pick)
+        self.activated.connect(self._pick)
+        self.show_entries(())
+
+    def show_entries(self, entries: Sequence[Entry]) -> None:
+        bar = self.verticalScrollBar()
+        at = bar.value()
+        self.entries.show_entries(entries)
+        self.setFixedHeight(self.height_for(len(entries)))
+        self.doItemsLayout()
+        bar.setValue(at)
+
+    def height_for(self, count: int) -> int:
+        shown = min(count, self.rows)
+        return shown * (self.line + GAP)
 
     def full_height(self) -> int:
-        return len(self.slots) * self._line + (len(self.slots) - 1) * 2
+        return self.height_for(self.rows)
+
+    def texts(self) -> list[tuple[str, str]]:
+        return [(e.name, e.words) for e in self.entries.entries]
+
+    def _pick(self, index: QModelIndex) -> None:
+        entry = index.data(ENTRY)
+        if isinstance(entry, Entry) and entry.key:
+            self.picked.emit(entry.key)
+
+    def initViewItemOption(self, option: QStyleOptionViewItem) -> None:
+        super().initViewItemOption(option)
+        option.state &= ~QStyle.StateFlag.State_HasFocus
 
 
 def _column(frame: QFrame) -> QVBoxLayout:
@@ -281,8 +284,8 @@ class ProgressCard(QFrame):
         self.title = big()
         self.summary = DetailsPanel.muted("")
         self.bar = _thin_bar()
-        self.lines = Lines(TAB_LINES, own_more=False)
-        self.lines.clicked.connect(self.go_to)
+        self.lines = Lines(TAB_LINES)
+        self.lines.picked.connect(self.go_to)
         column = _column(self)
         column.addWidget(self.caption)
         column.addWidget(self.title)
@@ -314,7 +317,7 @@ class ProgressCard(QFrame):
         self.bar.setVisible(bool(total))
         self.bar.setRange(0, max(total, 1))
         self.bar.setValue(done)
-        self.lines.show_entries(entries, lambda n: _("and {n} more…").format(n=n))
+        self.lines.show_entries(entries)
         self.setFixedHeight(self._height())
 
     def _height(self) -> int:
@@ -371,8 +374,8 @@ class HostCard(QFrame):
             grid.addWidget(value, index, 1)
         self._ticked_title = QLabel()
         self._ticked_title.setObjectName("detailsSection")
-        self.ticked = Lines(TAB_LINES, own_more=False)
-        self.ticked.clicked.connect(self.go_to)
+        self.ticked = Lines(TAB_LINES)
+        self.ticked.picked.connect(self.go_to)
         self._ticked_hint = DetailsPanel.muted("")
         self._section = QWidget()
         section = QVBoxLayout(self._section)
@@ -431,7 +434,7 @@ class HostCard(QFrame):
     def show_ticked(self, entries: Sequence[Entry]) -> None:
         self._ticked_title.setText(_("Ticked in tabs"))
         self._ticked_hint.setText(_("A click goes to the host's tab."))
-        self.ticked.show_entries(entries, lambda n: _("and {n} more…").format(n=n))
+        self.ticked.show_entries(entries)
         self._section.setVisible(bool(entries))
 
     def values(self) -> dict[str, str]:
@@ -454,8 +457,8 @@ class TickedCard(QFrame):
         _as_card(self)
         self.caption = caption()
         self.title = big()
-        self.lines = Lines(TICKED_LINES, own_more=True)
-        self.lines.clicked.connect(self.picked)
+        self.lines = Lines(TICKED_LINES)
+        self.lines.picked.connect(self.picked)
         self.hint = DetailsPanel.muted("")
         column = _column(self)
         column.addWidget(self.caption)
@@ -474,10 +477,7 @@ class TickedCard(QFrame):
                   rows.size_text(sizes[p.ident]) if p.ident in sizes else "", "trash", amber())
             for p in ticked
         ]  # fmt: skip
-        self.lines.show_entries(
-            entries,
-            lambda n: ngettext("and {n} more profile", "and {n} more profiles", n).format(n=n),
-        )
+        self.lines.show_entries(entries)
         self.lines.setVisible(bool(entries))
         if not ticked:
             self.title.setText(_("No profile ticked"))
@@ -513,8 +513,8 @@ class RunCard(QFrame):
         self.title.setWordWrap(True)
         self.second = DetailsPanel.muted("")
         self.bar = _thin_bar()
-        self.lines = Lines(TICKED_LINES, own_more=True)
-        self.lines.clicked.connect(self.picked)
+        self.lines = Lines(TICKED_LINES)
+        self.lines.picked.connect(self.picked)
         self.note = DetailsPanel.muted("")
         self.log_button = QPushButton()
         self.close_button = QPushButton()
@@ -547,10 +547,7 @@ class RunCard(QFrame):
         self.second.setText(second)
         self.bar.setRange(0, max(total, 1))
         self.bar.setValue(max(total, 1) if over else ended)
-        self.lines.show_entries(
-            entries,
-            lambda n: ngettext("and {n} more profile", "and {n} more profiles", n).format(n=n),
-        )
+        self.lines.show_entries(entries)
         self.note.setText(
             _("The current profile finishes first; the queued ones don't start. Every delete "
               "goes in the history.")
