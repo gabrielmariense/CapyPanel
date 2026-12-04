@@ -3284,9 +3284,6 @@ msgstr "Abrir um caminho…"
 msgid "Open a printer list"
 msgstr "Abrir uma lista de impressoras"
 
-msgid "Open a printer list to choose what it shows first."
-msgstr "Abra uma lista de impressoras para escolher o que ela mostra primeiro."
-
 msgid "Open f&older"
 msgstr "Abrir &pasta"
 

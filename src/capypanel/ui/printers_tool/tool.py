@@ -192,7 +192,6 @@ class PrintersTool(ListWorkspace):
             remove=_("Remove printer list"),
             manage=_("&Manage printer lists…"),
             no_list=_("No printer list is open."),
-            choose_first=_("Open a printer list to choose what it shows first."),
             not_this_kind=_("“{path}” isn't a printer list."),
             not_this_kind_place="printers-not-a-list",
             file_filter=_("Printer lists (*.json);;All files (*)"),
