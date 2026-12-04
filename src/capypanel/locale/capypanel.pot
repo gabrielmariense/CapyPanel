@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 14:22-0300\n"
+"POT-Creation-Date: 2026-12-04 14:26-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -949,6 +949,9 @@ msgid "Appearance"
 msgstr ""
 
 msgid "As"
+msgstr ""
+
+msgid "Ask &again"
 msgstr ""
 
 msgid "Ask each time"
@@ -1935,6 +1938,9 @@ msgid "Disconnected {user} on {host}."
 msgstr ""
 
 msgid "Disconnect…"
+msgstr ""
+
+msgid "Do&n't ask"
 msgstr ""
 
 msgid "Doc360 &MPS account"
@@ -5808,12 +5814,6 @@ msgstr ""
 msgid "Try another account…"
 msgstr ""
 
-msgid "Turn &off"
-msgstr ""
-
-msgid "Turn &on"
-msgstr ""
-
 msgid "Turns the PC off; someone has to turn it back on."
 msgstr ""
 
@@ -6096,7 +6096,7 @@ msgstr ""
 
 msgid ""
 "When this PC refuses your account, Refresh doesn't ask for another one; "
-"the User column still says why. Kept only on this computer."
+"the User column still says why. Kept on this computer only."
 msgstr ""
 
 msgid "Where"

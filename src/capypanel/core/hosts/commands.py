@@ -79,7 +79,7 @@ COMMANDS: tuple[HostCommand, ...] = (
     HostCommand(
         NO_ACCOUNT_ASK, Group.CHECK, N_("Don't ask for another account"),
         N_("When this PC refuses your account, Refresh doesn't ask for another one; the User "
-           "column still says why. Kept only on this computer."), "user-x", Need.SETTING,
+           "column still says why. Kept on this computer only."), "user-x", Need.SETTING,
         apart=True,
     ),
     HostCommand(

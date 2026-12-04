@@ -767,14 +767,14 @@ def test_don_t_ask_for_another_account_turns_on_and_off_in_the_commands_window(
     commands = window.hosts._commands_window  # pyright: ignore[reportPrivateUsage]
     assert isinstance(commands, CommandsWindow)
     row = next(r for r in commands.rows if r.command.id == "no-account-ask")
-    assert row.run.text() == "Turn &on" and row.run.isEnabled()
+    assert row.run.text() == "Do&n't ask" and row.run.isEnabled()
     commands.pick(row)
     row.run.click()
-    assert not window.hosts.asks_account(target.key) and row.run.text() == "Turn &off"
+    assert not window.hosts.asks_account(target.key) and row.run.text() == "Ask &again"
     said = commands._outcomes[(target.key, "no-account-ask")].text  # pyright: ignore[reportPrivateUsage]
     assert said == "CapyPanel doesn't ask for another account for PC-1."
     row.run.click()
-    assert window.hosts.asks_account(target.key) and row.run.text() == "Turn &on"
+    assert window.hosts.asks_account(target.key) and row.run.text() == "Do&n't ask"
     window.hosts.table.clearSelection()
     window.hosts.toolbar.commands_button.click()
     assert commands.target() is None and not row.run.isEnabled()

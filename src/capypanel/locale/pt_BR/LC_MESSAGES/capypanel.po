@@ -921,6 +921,9 @@ msgstr "Aparência"
 msgid "As"
 msgstr "Como"
 
+msgid "Ask &again"
+msgstr "&Voltar a pedir"
+
 msgid "Ask each time"
 msgstr "Perguntar sempre"
 
@@ -1868,6 +1871,9 @@ msgstr "{user} desconectado em {host}."
 
 msgid "Disconnect…"
 msgstr "Desconectar…"
+
+msgid "Do&n't ask"
+msgstr "&Não pedir"
 
 msgid "Doc360 &MPS account"
 msgstr "Conta do Doc360 &MPS"
@@ -5473,12 +5479,6 @@ msgstr "Tentar de novo"
 msgid "Try another account…"
 msgstr "Tentar outra conta…"
 
-msgid "Turn &off"
-msgstr "&Desligar"
-
-msgid "Turn &on"
-msgstr "&Ligar"
-
 msgid "Turns the PC off; someone has to turn it back on."
 msgstr "Desliga o PC; alguém precisa ligá-lo de novo."
 
@@ -5746,8 +5746,8 @@ msgstr "Quando o CapyPanel excluiu perfis neste host pela última vez"
 msgid "When the host was scanned, or where its scan is"
 msgstr "Quando o host foi escaneado, ou em que ponto está o escaneamento"
 
-msgid "When this PC refuses your account, Refresh doesn't ask for another one; the User column still says why. Kept only on this computer."
-msgstr "Quando este PC recusa a sua conta, o Atualizar não pede outra; a coluna Usuário continua dizendo o porquê. Guardado só neste computador."
+msgid "When this PC refuses your account, Refresh doesn't ask for another one; the User column still says why. Kept on this computer only."
+msgstr "Quando este PC recusa a sua conta, o Atualizar não pede outra; a coluna Usuário continua dizendo o porquê. Fica só neste computador."
 
 msgid "Where"
 msgstr "Onde"

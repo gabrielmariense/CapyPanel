@@ -624,7 +624,7 @@ class CommandsWindow(QDialog):
                              else _(row.command.name))  # fmt: skip
             elif row.command.id == host_commands.NO_ACCOUNT_ASK:
                 on = target is not None and not self._tool.asks_account(target.key)
-                row.run.setText(_("Turn &off") if on else _("Turn &on"))
+                row.run.setText(_("Ask &again") if on else _("Do&n't ask"))
 
     def _changed(self, key: str) -> None:
         target = self.target()
