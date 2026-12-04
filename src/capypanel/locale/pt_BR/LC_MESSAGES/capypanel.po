@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 13:23-0300\n"
+"POT-Creation-Date: 2026-12-04 14:22-0300\n"
 "PO-Revision-Date: 2026-09-30 16:10-0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: pt_BR\n"
@@ -3640,6 +3640,12 @@ msgstr "Spooler de Impressão: {state}. Clique com o botão direito numa impress
 
 msgid "Printer"
 msgstr "Impressora"
+
+msgid "Printer error"
+msgstr "Erro da impressora"
+
+msgid "Printer error: it paused, and its own alert in Details is critical."
+msgstr "Erro da impressora: ela pausou, e o alerta dela nos detalhes é crítico."
 
 msgid "Printer lists"
 msgstr "Listas de impressoras"

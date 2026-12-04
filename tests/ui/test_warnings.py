@@ -49,7 +49,8 @@ def test_attention_is_the_first_reason_that_is_ticked() -> None:
     low_too = Checked(NOW, Reading(problems=frozenset({Problem.NO_PAPER}),
                                    supplies=(Supply("Black", SupplyKind.TONER, 4),)))  # fmt: skip
     assert status.attention(low_too, 10) is Reason.LOW
-    assert {Reason.OFFLINE, Reason.JAMMED, Reason.NO_TONER, Reason.LOW} == DEFAULT_REASONS
+    defaults = {Reason.OFFLINE, Reason.JAMMED, Reason.NO_TONER, Reason.LOW, Reason.PRINTER_ERROR}
+    assert defaults == DEFAULT_REASONS
 
 
 @pytest.fixture

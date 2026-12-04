@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 14:18-0300\n"
+"POT-Creation-Date: 2026-12-04 14:22-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3852,6 +3852,12 @@ msgid "Print Spooler: {state}. Right-click a printer to clear its queue."
 msgstr ""
 
 msgid "Printer"
+msgstr ""
+
+msgid "Printer error"
+msgstr ""
+
+msgid "Printer error: it paused, and its own alert in Details is critical."
 msgstr ""
 
 msgid "Printer lists"

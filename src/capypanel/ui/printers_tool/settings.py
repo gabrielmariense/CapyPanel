@@ -58,6 +58,9 @@ TONER_VIEW, TEXT, BARS = "toner_view", "text", "bars"
 AUTO_REFRESH = "auto_refresh"  # minutes between Refreshes on its own; 0 is off
 AUTO_EVERY = (5, 15, 30, 60)
 WARN_HERE, WARN_NOTIFY = "warn_here", "warn_notify"
+WARN_KNOWN = "warn_known"
+# The reasons there were until 0.32.1: a list saved then leaves out the ones added since.
+FIRST_REASONS = ("jammed", "no_paper", "no_toner", "stopped", "offline", "low")
 # Until 0.27 the notification was one choice; it's carried over once (PrintersTool.notify_reasons).
 NOTIFY, NOTIFY_OFF, NOTIFY_LOW = "notify", "off", "low"
 
