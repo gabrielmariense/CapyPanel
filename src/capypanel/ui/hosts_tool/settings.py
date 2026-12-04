@@ -58,7 +58,6 @@ class HostsSettings(SettingsGroup):
             hidden=locations.hidden_lists(prefs),
             auto_status=tool.auto_status(),
             start_view=tool.start_view(),
-            host_list=doc.hosts if doc else None,
             history_days=tool.history_days(),
         )
         self.general.customize_requested.connect(
@@ -118,5 +117,5 @@ class HostsSettings(SettingsGroup):
     def list_opened(self) -> None:
         doc = self._tool.document
         self.general.view.list_opened(doc)
-        self.general.list_opened(self._tool.start_view(), doc.hosts if doc else None)
+        self.general.list_opened(self._tool.start_view())
         self.connections.profiles.document = doc

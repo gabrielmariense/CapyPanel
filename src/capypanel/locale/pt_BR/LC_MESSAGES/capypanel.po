@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-24 12:38-0300\n"
+"POT-Creation-Date: 2026-12-04 14:28-0300\n"
 "PO-Revision-Date: 2026-09-30 16:10-0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: pt_BR\n"
@@ -599,8 +599,8 @@ msgid_plural "<b>{n} printers</b> need attention: {reasons}."
 msgstr[0] "<b>{n} impressora</b> requer atenção: {reasons}."
 msgstr[1] "<b>{n} impressoras</b> requerem atenção: {reasons}."
 
-msgid "A .bak entry: a profile that failed to load. CapyPanel never deletes these; the fix is by hand, in the registry."
-msgstr "Um registro .bak: um perfil que falhou ao carregar. O CapyPanel nunca exclui estes; o conserto é manual, no registro."
+msgid "A .bak entry: a profile that failed to load. It can be deleted like the others: its folder and this entry."
+msgstr "Um registro .bak: um perfil que falhou ao carregar. Pode ser excluído como os outros: a pasta e este registro."
 
 msgid "A PC with nothing waiting is left as it is."
 msgstr "Um PC sem nada esperando fica como está."
@@ -921,6 +921,9 @@ msgstr "Aparência"
 msgid "As"
 msgstr "Como"
 
+msgid "Ask &again"
+msgstr "&Voltar a pedir"
+
 msgid "Ask each time"
 msgstr "Perguntar sempre"
 
@@ -1095,6 +1098,10 @@ msgstr "Cancelado."
 msgid "CapyPanel asked for it at {when}."
 msgstr "O CapyPanel pediu às {when}."
 
+#, python-brace-format
+msgid "CapyPanel asks for another account for {names} again."
+msgstr "O CapyPanel volta a pedir outra conta para {names}."
+
 msgid "CapyPanel asks for them again when it needs them."
 msgstr "O CapyPanel pede de novo quando precisar deles."
 
@@ -1113,6 +1120,13 @@ msgstr "O CapyPanel não conseguiu ver quem está conectado. O que não foi salv
 
 msgid "CapyPanel didn't close"
 msgstr "O CapyPanel não fechou"
+
+msgid "CapyPanel doesn't ask for another account for this PC."
+msgstr "O CapyPanel não pede outra conta para este PC."
+
+#, python-brace-format
+msgid "CapyPanel doesn't ask for another account for {names}."
+msgstr "O CapyPanel não pede outra conta para {names}."
 
 #, python-brace-format
 msgid ""
@@ -1858,6 +1872,9 @@ msgstr "{user} desconectado em {host}."
 msgid "Disconnect…"
 msgstr "Desconectar…"
 
+msgid "Do&n't ask"
+msgstr "&Não pedir"
+
 msgid "Doc360 &MPS account"
 msgstr "Conta do Doc360 &MPS"
 
@@ -1897,6 +1914,13 @@ msgstr "Documentação:"
 
 msgid "Don't ask again (change it in Settings › CapyPanel › General)"
 msgstr "Não perguntar de novo (altere em Configurações › CapyPanel › Geral)"
+
+msgid "Don't ask for another account"
+msgstr "Não pedir outra conta"
+
+#, python-brace-format
+msgid "Don't ask for another account for {n} hosts"
+msgstr "Não pedir outra conta para {n} hosts"
 
 msgid "Done"
 msgstr "Concluir"
@@ -1962,6 +1986,12 @@ msgstr "Cada guia aparece de novo na próxima vez que a tela dele for aberta."
 
 msgid "Each line may run as a command."
 msgstr "Cada linha pode ser executada como um comando."
+
+msgid "Each list opens on its own choice. To open on a group, right-click it › Show this group first."
+msgstr "Cada lista abre na sua própria escolha. Para abrir num grupo, clique com o botão direito nele › Mostrar este grupo primeiro."
+
+msgid "Each list's choice"
+msgstr "A escolha de cada lista"
 
 msgid "Each person's history drops lines older than this. Everyone who can read the list's folder can read it, with the names of the people a command reached."
 msgstr "O histórico de cada pessoa descarta as linhas mais antigas que isso. Quem pode ler a pasta da lista pode lê-lo, com os nomes das pessoas que um comando alcançou."
@@ -2103,6 +2133,9 @@ msgstr "Dados lidos em"
 msgid "Failed"
 msgstr "Falhou"
 
+msgid "Failed to load"
+msgstr "Falhou ao carregar"
+
 msgid "Failed: Windows refused, or the PC stopped answering."
 msgstr "Falhou: o Windows recusou, ou o PC parou de responder."
 
@@ -2179,9 +2212,6 @@ msgstr ""
 "Por exemplo:\n"
 "nome,endereço,marca\n"
 "Recepção,192.0.2.10,HP"
-
-msgid "For the list open now; each list keeps its own."
-msgstr "Para a lista aberta agora; cada lista guarda a sua."
 
 msgid "For:"
 msgstr "Para:"
@@ -2747,9 +2777,6 @@ msgstr "Mover para &cima"
 msgid "Move to a &new window"
 msgstr "Mover para uma &nova janela"
 
-msgid "My personal list"
-msgstr "Minha lista pessoal"
-
 msgid "N&otes:"
 msgstr "N&otas:"
 
@@ -3274,9 +3301,6 @@ msgstr "Abrir uma pasta em {n} hosts"
 msgid "Open a host list"
 msgstr "Abrir uma lista de hosts"
 
-msgid "Open a host list to choose what it shows first."
-msgstr "Abra uma lista de hosts para escolher o que ela mostra primeiro."
-
 #, python-brace-format
 msgid "Open a path on {n} hosts…"
 msgstr "Abrir um caminho em {n} hosts…"
@@ -3286,9 +3310,6 @@ msgstr "Abrir um caminho…"
 
 msgid "Open a printer list"
 msgstr "Abrir uma lista de impressoras"
-
-msgid "Open a printer list to choose what it shows first."
-msgstr "Abra uma lista de impressoras para escolher o que ela mostra primeiro."
 
 msgid "Open f&older"
 msgstr "Abrir &pasta"
@@ -3625,6 +3646,12 @@ msgstr "Spooler de Impressão: {state}. Clique com o botão direito numa impress
 
 msgid "Printer"
 msgstr "Impressora"
+
+msgid "Printer error"
+msgstr "Erro da impressora"
+
+msgid "Printer error: it paused, with an error of its own shown in Details."
+msgstr "Erro da impressora: ela pausou, com um erro dela que aparece em Detalhes."
 
 msgid "Printer lists"
 msgstr "Listas de impressoras"
@@ -4146,9 +4173,6 @@ msgstr "Restaurar padrão"
 
 msgid "Result"
 msgstr "Resultado"
-
-msgid "Review"
-msgstr "Revisar"
 
 msgid "Right-click a printer to clear its queue."
 msgstr "Clique com o botão direito numa impressora para limpar a fila."
@@ -4937,9 +4961,6 @@ msgstr "A conexão com {host} terminou."
 msgid "The current profile finishes first; the queued ones don't start. Every delete goes in the history."
 msgstr "O perfil atual termina primeiro; os da fila não começam. Cada exclusão fica no histórico."
 
-msgid "The default list"
-msgstr "A lista padrão"
-
 #, python-brace-format
 msgid "The default list was made by another user, so CapyPanel won't open it. An administrator can replace or delete “{path}”."
 msgstr "A lista padrão foi criada por outro usuário, então o CapyPanel não vai abri-la. Um administrador pode substituir ou excluir “{path}”."
@@ -5704,6 +5725,9 @@ msgstr "O que o Conectar abre, e o login que ele usa. Os usuários logados do At
 msgid "What does this mean?"
 msgstr "O que isso significa?"
 
+msgid "What that list shows each time it opens."
+msgstr "O que essa lista mostra sempre que abre."
+
 msgid "What the window shows when CapyPanel starts."
 msgstr "O que a janela mostra quando o CapyPanel inicia."
 
@@ -5721,6 +5745,9 @@ msgstr "Quando o CapyPanel excluiu perfis neste host pela última vez"
 
 msgid "When the host was scanned, or where its scan is"
 msgstr "Quando o host foi escaneado, ou em que ponto está o escaneamento"
+
+msgid "When this PC refuses your account, Refresh doesn't ask for another one; the User column still says why. Kept on this computer only."
+msgstr "Quando este PC recusa a sua conta, o Atualizar não pede outra; a coluna Usuário continua dizendo o porquê. Fica só neste computador."
 
 msgid "Where"
 msgstr "Onde"
@@ -5911,16 +5938,6 @@ msgid "and {n} more"
 msgid_plural "and {n} more"
 msgstr[0] "e mais {n}"
 msgstr[1] "e mais {n}"
-
-#, python-brace-format
-msgid "and {n} more profile"
-msgid_plural "and {n} more profiles"
-msgstr[0] "e mais {n} perfil"
-msgstr[1] "e mais {n} perfis"
-
-#, python-brace-format
-msgid "and {n} more…"
-msgstr "e mais {n}…"
 
 #, python-brace-format
 msgid "as {account}"

@@ -68,6 +68,15 @@ def _cells(win: CapyWindow, name: str) -> tuple[str, str]:
     raise AssertionError(name)
 
 
+def _user_tip(win: CapyWindow, name: str) -> str:
+    table = win.hosts.table
+    for index in range(table.topLevelItemCount()):
+        item = table.topLevelItem(index)
+        if item is not None and item.text(0) == name:
+            return item.toolTip(table.USER)
+    raise AssertionError(name)
+
+
 @pytest.fixture
 def answers(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     plan: dict[str, Any] = {"seen": []}
@@ -263,6 +272,45 @@ def test_a_host_refusing_a_proven_account_never_stops_the_others(
     assert text.endswith("PC-2")
 
 
+def test_a_pc_marked_don_t_ask_is_still_read_but_never_named_in_the_account_question(
+    window: CapyWindow, answers: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hosts = window.hosts
+    no_admin = Found(Status.ONLINE, users_error=RemoteError(Reason.NOT_ADMIN, 5))
+    answers["10.0.0.2"] = answers["10.0.0.3"] = no_admin
+    asked = _question(monkeypatch)
+    pc2, pc3 = _ids(window, "PC-2"), _ids(window, "PC-3")
+    hosts.table.select_ids(pc3)
+    hosts._update_host_actions()
+    toggle = hosts.host_actions["no-account-ask"]
+    assert toggle.isCheckable() and not toggle.isChecked()
+    toggle.trigger()
+    hosts._update_host_actions()
+    assert toggle.isChecked() and hosts.prefs[hosts_module.NO_ASK_KEY] == pc3
+    hosts.table.select_ids(pc2 + pc3)
+    hosts.check_hosts(hosts.selected_items(), status=False, users=True)
+    _wait(window)
+    assert sorted(a for a, *_ in answers["seen"]) == ["10.0.0.2", "10.0.0.3"]
+    [text] = asked
+    assert text.startswith("1 computer didn't let") and text.endswith("PC-2")
+    assert _cells(window, "PC-3")[1] == "No admin rights"
+    never = "\nCapyPanel doesn't ask for another account for this PC."
+    assert _user_tip(window, "PC-3").endswith(never)
+
+    hosts.run_on_several("no-account-ask")
+    assert hosts.prefs[hosts_module.NO_ASK_KEY] == pc3 + pc2
+    hosts.check_hosts(hosts.selected_items(), status=False, users=True)
+    _wait(window)
+    assert len(asked) == 1
+    answers["10.0.0.3"] = Found(Status.ONLINE, users_error=RemoteError(Reason.REJECTED, 1326))
+    hosts.check_hosts(hosts.selected_items(), status=False, users=True)
+    _wait(window)
+    assert len(asked) == 2 and asked[-1].endswith("PC-3")
+    hosts.run_on_several("no-account-ask")
+    assert hosts_module.NO_ASK_KEY not in hosts.prefs
+    assert not _user_tip(window, "PC-3").endswith(never)
+
+
 def test_a_host_that_refused_goes_last_next_time(
     window: CapyWindow, answers: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -321,7 +369,7 @@ def test_host_menu_items_read_on_their_own_with_no_headings(
     window.hosts._item_menu(QPoint(row.left() + 10, row.center().y()))
     assert seen == [
         "&Connect", "Re&fresh 2 hosts", "Re&ad PC facts of 2 hosts",
-        "Folders", "Admin tools", "Users", "Printers", "Power",
+        "Check", "Folders", "Admin tools", "Users", "Printers", "Power",
         "&Open 2 hosts in Profile cleanup", "Open 2 hosts in SS&H", "Commands run a&s",
         "Co&py", "&Move to", "&Tags", "&Remove",
     ]  # fmt: skip

@@ -391,46 +391,107 @@ def test_the_panels_open_wide_enough_for_long_names(window: CapyWindow) -> None:
     assert tool.side.minimumWidth() >= panels.RIGHT
     assert tool.inner.sizes()[1] >= panels.DETAILS or tool.inner.sizes()[1] == 0
     long_name = "Ward A - Corridor · 000000 - a very long host name indeed"
-    line = side.Line()
-    line.show_entry(side.Entry("@x", long_name, "12:57"))
-    line.resize(220, 24)
-    line.show()
+    lines = side.Lines(side.TAB_LINES)
+    lines.show_entries([side.Entry("@x", long_name, "12:57")])
+    lines.resize(220, lines.height())
+    lines.show()
     QApplication.processEvents()
-    assert line.words.isVisible() and line.words.width() >= line.words.sizeHint().width()
-    assert line.name.shown_text().endswith("…") and line.name.toolTip() == long_name
-    line.close()
+    delegate = lines.itemDelegate()
+    assert isinstance(delegate, side.EntryDelegate)
+    rect = lines.visualRect(lines.model().index(0, 0))
+    metrics = lines.viewport().fontMetrics()
+    entry = lines.entries.entries[0]
+    _icon, name, words = delegate.boxes(rect, metrics, entry)
+    assert words.width() >= metrics.horizontalAdvance("12:57") and words.right() <= rect.right()
+    assert metrics.elidedText(long_name, Qt.TextElideMode.ElideRight, name.width()).endswith("…")
+    assert delegate.tip(rect, metrics, entry) == long_name
+    lines.close()
 
 
-def test_a_card_never_scrolls_it_counts_what_doesnt_fit(qapp: QApplication) -> None:
+def test_a_card_lists_every_line_and_scrolls_past_its_rows(qapp: QApplication) -> None:
     entries = [side.Entry(str(n), f"PC-{n}") for n in range(7)]
-    fixed = side.Lines(4, own_more=False)
-    fixed.show_entries(entries, lambda n: f"and {n} more…")
-    assert [name for name, _w in fixed.shown()] == ["PC-0", "PC-1", "PC-2", "and 4 more…"]
-    fixed.show_entries(entries[:4], lambda n: f"and {n} more…")
-    assert [name for name, _w in fixed.shown()] == ["PC-0", "PC-1", "PC-2", "PC-3"]
-    own = side.Lines(2, own_more=True)
-    own.show_entries(entries, lambda n: f"and {n} more")
-    assert [name for name, _w in own.shown()] == ["PC-0", "PC-1", "and 5 more"]
+    lines = side.Lines(4)
+    lines.show_entries(entries[:2])
+    assert lines.height() == lines.height_for(2) < lines.full_height()
+    lines.show_entries(entries)
+    assert lines.texts() == [(f"PC-{n}", "") for n in range(7)]
+    assert lines.height() == lines.full_height()
+    lines.resize(220, lines.height())
+    lines.show()
+    QApplication.processEvents()
+    bar = lines.verticalScrollBar()
+    assert bar.maximum() > 0 and lines.focusPolicy() == Qt.FocusPolicy.TabFocus
+    bar.setValue(bar.maximum())
+    lines.show_entries([side.Entry(e.key, e.name, "done") for e in entries])
+    assert bar.value() == bar.maximum()
+    lines.show_entries(entries[:4])
+    assert bar.maximum() == 0 and lines.focusPolicy() == Qt.FocusPolicy.NoFocus
+    lines.close()
 
 
-def test_the_rest_is_a_link_whose_menu_does_what_their_lines_do(
-    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_a_click_or_enter_on_any_line_picks_it(qapp: QApplication) -> None:
     entries = [side.Entry(str(n), f"PC-{n}", "queued" if n % 2 else "") for n in range(7)]
-    lines = side.Lines(4, own_more=False)
-    lines.show_entries(entries, lambda n: f"and {n} more…")
-    assert lines.more.text().startswith("<a href") and "and 4 more…</a>" in lines.more.text()
-    shown: list[QMenu] = []
-    monkeypatch.setattr(side, "popup", lambda menu, _where: shown.append(menu))
-    lines.more.linkActivated.emit("#rest")
-    texts = [action.text() for action in shown[0].actions()]
-    assert texts == ["PC-3 · queued", "PC-4", "PC-5 · queued", "PC-6"]
+    lines = side.Lines(4)
+    lines.show_entries(entries)
+    lines.resize(220, lines.height())
+    lines.show()
+    QApplication.processEvents()
     went: list[str] = []
-    lines.clicked.connect(went.append)
-    shown[0].actions()[2].trigger()
-    assert went == ["5"]
-    lines.show_entries(entries[:4], lambda n: f"and {n} more…")
-    assert lines.more.isHidden() and lines.more.text() == ""
+    lines.picked.connect(went.append)
+    last = lines.model().index(6, 0)
+    lines.scrollTo(last)
+    QApplication.processEvents()
+    QTest.mouseClick(lines.viewport(), Qt.MouseButton.LeftButton,
+                     pos=lines.visualRect(last).center())  # fmt: skip
+    lines.setCurrentIndex(lines.model().index(5, 0))
+    QTest.keyClick(lines, Qt.Key.Key_Return)
+    assert went == ["6", "5"]
+    lines.close()
+
+
+def test_a_ticked_list_takes_its_cards_free_height_and_scrolls_only_past_it(
+    qapp: QApplication,
+) -> None:
+    lines = side.Lines(6, grows=True)
+    row = lines.height_for(1)
+    lines.show_entries([side.Entry(str(n), f"PC-{n}") for n in range(9)])
+    assert (lines.minimumHeight(), lines.maximumHeight()) == (6 * row, 9 * row)
+    assert lines.sizeHint().height() == 9 * row
+    lines.show_entries([side.Entry("1", "PC-1")])
+    assert lines.minimumHeight() == lines.maximumHeight() == row
+    card = side.TickedCard()
+    card.resize(331, 520)
+    card.show()
+    many = [_row(f"user{n}", 2000 + n, None) for n in range(30)]
+    card.show_ticked(many[:9], {}, scanned=True)
+    QApplication.processEvents()
+    bar = card.lines.verticalScrollBar()
+    assert card.lines.height() == 9 * row and bar.maximum() == 0
+    card.show_ticked(many, {}, scanned=True)
+    QApplication.processEvents()
+    assert 9 * row < card.lines.height() < 30 * row and bar.maximum() > 0
+    assert card.lines.height() % row == 0
+    card.close()
+
+
+def test_a_ticked_list_shows_whole_rows_with_its_words_right_under_it(qapp: QApplication) -> None:
+    entries = [side.Entry(str(n), f"PC-{n}") for n in range(30)]
+    ticked, run, host = side.TickedCard(), side.RunCard(), side.HostCard()
+    ticked.show_ticked([_row(f"user{n}", 2000 + n, None) for n in range(30)], {}, scanned=True)
+    run.show_run(False, "Deleting", "", 1, 30, entries)
+    host.show_ticked(entries)
+    for card, gap in ((ticked, 7), (run, 11), (host, 7)):
+        card.show()
+        fit = card.fit
+        step = fit.lines.line + side.GAP
+        for tall in range(520, 520 + step):
+            card.resize(331, tall)
+            QApplication.processEvents()
+            shown = fit.lines.height()
+            assert shown % step == 0 and shown < fit.lines.all_height()
+            assert fit.below.y() == shown + gap
+            assert 0 <= fit.height() - fit.below.geometry().bottom() - 1 < step
+        card.close()
 
 
 def test_a_group_or_list_picked_while_a_hosts_tab_is_in_front_brings_the_hosts_tab_back(
@@ -502,9 +563,9 @@ def test_hosts_right_click_opens_them_here_each_in_its_own_tab_and_scanned(
     menu = _hosts_menu(window, "DESK-03", "DESK-10")
     texts = [a.text() for a in menu.actions()]
     at = texts.index("&Open 2 hosts in Profile cleanup")
-    assert texts[at - 9 : at] == [
+    assert texts[at - 10 : at] == [
         "Re&fresh 2 hosts", "Re&ad PC facts of 2 hosts", "",
-        "Folders", "Admin tools", "Users", "Printers", "Power", "",
+        "Check", "Folders", "Admin tools", "Users", "Printers", "Power", "",
     ]  # fmt: skip
     assert texts[at + 1] == "Open 2 hosts in SS&H"
     menu.actions()[at].trigger()
@@ -824,12 +885,10 @@ def test_reads_and_counts_share_one_limit_across_every_tab_and_reads_go_first(
     assert (progress.title.text(), progress.summary.text()) == (
         "6 hosts in tabs", "0 working · 6 done",
     )  # fmt: skip
-    shown = progress.lines.shown()
-    assert len(shown) == 4 and shown[-1] == ("and 3 more…", "")
-    rest = progress.lines.rest_menu().actions()
-    assert len(rest) == 3
-    rest[0].trigger()
-    assert tool.tabs.current() == _id(window, rest[0].text().partition(" · ")[0])
+    shown = progress.lines.texts()
+    assert len(shown) == 6 and progress.lines.height() == progress.lines.full_height()
+    progress.lines.clicked.emit(progress.lines.model().index(5, 0))
+    assert tool.tabs.current() == _id(window, shown[5][0])
 
 
 def test_scanning_the_same_host_again_keeps_the_sizes_of_rows_still_there(
@@ -1093,12 +1152,12 @@ def test_progress_lists_the_hosts_in_tabs_by_where_they_are(
     page = _open(window, focus=False)
     assert (progress.caption.text(), progress.title.text()) == ("PROGRESS", "2 hosts in tabs")
     assert progress.summary.text() == "1 working · 1 done"
-    assert progress.lines.shown() == [("DESK-03", "scanning…"), ("DESK-10", "didn't answer")]
+    assert progress.lines.texts() == [("DESK-03", "scanning…"), ("DESK-10", "didn't answer")]
     assert progress.height() == height
     tool.switch(page.target.key)
     assert progress.isVisibleTo(tool.side) and tool.cards.currentWidget() is page.side
-    target = next(line for line in progress.lines.slots if line.name.text() == "DESK-10")
-    target.clicked.emit(target.key())
+    target = next(i for i, (name, _w) in enumerate(progress.lines.texts()) if name == "DESK-10")
+    progress.lines.clicked.emit(progress.lines.model().index(target, 0))
     assert tool.tabs.current() == _id(window, "DESK-10")
 
 
@@ -1120,18 +1179,17 @@ def test_the_right_panel_lists_what_is_ticked_and_deletes_from_its_foot(
     page.table.tick(RUI.ident)
     page.table.tick(MARTA.ident)
     assert card.title.text() == "2 profiles · 3.5 GB"
-    assert card.lines.shown() == [("EXAMPLE\\rui", "3.0 GB"), ("marta.old  (unknown)", "0.5 GB")]
-    line = card.lines.slots[1]
-    line.clicked.emit(line.key())
+    assert card.lines.texts() == [("EXAMPLE\\rui", "3.0 GB"), ("marta.old  (unknown)", "0.5 GB")]
+    card.lines.clicked.emit(card.lines.model().index(1, 0))
     assert page.table.selected() == MARTA
     assert foot.delete_button.isEnabled()
     assert foot.delete_button.text().strip() == tool.bar.delete_button.text().strip()
     assert foot.delete_button.text().strip() == "Delete 2 profiles…"
     host_card = tool.hosts_page.host_card
     tool.switch(HOSTS)
-    assert host_card.ticked.shown() == [("DESK-03", "2 profiles · 3.5 GB")]
+    assert host_card.ticked.texts() == [("DESK-03", "2 profiles · 3.5 GB")]
     assert host_card.ticked.isVisibleTo(host_card)
-    host_card.ticked.slots[0].clicked.emit(host_card.ticked.slots[0].key())
+    host_card.ticked.clicked.emit(host_card.ticked.model().index(0, 0))
     assert tool.tabs.current() == page.target.key
     opened = _answer(monkeypatch, _typed("delete"))
     foot.delete_button.click()
@@ -1241,6 +1299,28 @@ def test_only_a_row_that_can_be_deleted_has_a_tick_box(window: CapyWindow) -> No
     assert tool.status_label.text().endswith(" · 2 ticked · 9.0 GB")
     page.filters.leftovers.setChecked(True)
     assert page.ticked() == [] and not tool.bar.delete_button.isEnabled()
+
+
+def test_a_bak_row_says_it_failed_to_load_and_is_ticked_like_the_others(
+    window: CapyWindow, pc: Pc
+) -> None:
+    caio = _row("caio", 1105, _day(2026, 9, 24), key=f"{SID}1105.bak", kind=Kind.BACKUP,
+                state=State.FAILED)  # fmt: skip
+    pc.answers["192.0.2.13"] = Scan("192.0.2.13", "C:\\Users", (*ROWS, caio))
+    tool = _tool(window)
+    page = _open(window)
+    tree = page.table.tree
+    items = (tree.topLevelItem(i) for i in range(tree.topLevelItemCount()))
+    item = next(i for i in items if i is not None and i.text(panels.USER) == "EXAMPLE\\caio")
+    assert item.text(panels.STATE) == "Failed to load"
+    assert item.toolTip(panels.STATE) == (
+        "A .bak entry: a profile that failed to load. It can be deleted like the others: its "
+        "folder and this entry."
+    )
+    assert item.data(panels.TICK, Qt.ItemDataRole.CheckStateRole) is not None
+    page.table.tick(caio.ident)
+    assert page.ticked() == [caio]
+    assert tool.status_label.text() == "DESK-03 · 8 profiles · 6 can be deleted · 1 ticked"
 
 
 def test_a_ticked_row_looks_like_something_to_be_careful_with(window: CapyWindow) -> None:
@@ -1383,12 +1463,12 @@ def test_ticked_rows_are_deleted_one_at_a_time_and_each_says_how_it_ended(
     assert card.title.text() == "1 deleted, 1 skipped, 1 failed"
     assert card.second.text().startswith("3.0 GB freed · ")
     assert card.bar.value() == card.bar.maximum() == 3
-    assert card.lines.shown() == [
+    assert card.lines.texts() == [
         ("EXAMPLE\\rui", "deleted · 3.0 GB"),
         ("EXAMPLE\\bia", "skipped"),
         ("marta.old  (unknown)", "failed"),
     ]
-    tips = [line.toolTip() for line in card.lines.slots[:3]]
+    tips = [entry.tip for entry in card.lines.entries.entries[:3]]
     assert tips[0] == "deleted, 3.0 GB"
     assert tips[1] == "skipped, signed in to the PC since the scan"
     assert tips[2] == "failed, Access is denied."
@@ -1494,14 +1574,14 @@ def test_while_a_host_deletes_its_tab_wont_close_and_its_rows_always_show(
     assert page.cards.currentWidget() is card and not card.over()
     assert card.caption.text() == "DELETING PROFILES"
     assert card.title.text() == "1 of 3 profiles" and card.second.text().startswith("since ")
-    assert card.lines.shown() == [
+    assert card.lines.texts() == [
         ("EXAMPLE\\rui", "deleting…"),
         ("EXAMPLE\\bia", "queued"),
         ("marta.old  (unknown)", "queued"),
     ]
     assert foot.delete_button.isHidden() and not foot.cancel_button.isHidden()
     assert foot.cancel_button.text().strip() == "Cancel the rest"
-    assert tool.hosts_page.host_card.ticked.shown() == [("DESK-03", "deleting 1 of 3")]
+    assert tool.hosts_page.host_card.ticked.texts() == [("DESK-03", "deleting 1 of 3")]
     assert tool.status_label.text() == "DESK-03 · deleting profile 1 of 3"
     assert tool.tabs.bar.tabText(0) == "DESK-03 · 1/3"
     assert _host_row(tool, "DESK-03")[hosts_page.SCAN] == "deleting 1 of 3"
@@ -1520,7 +1600,7 @@ def test_while_a_host_deletes_its_tab_wont_close_and_its_rows_always_show(
 
     foot.cancel_button.click()
     assert not foot.cancel_button.isEnabled() and not card.over()
-    assert card.lines.shown() == [("EXAMPLE\\rui", "deleting…")]
+    assert card.lines.texts() == [("EXAMPLE\\rui", "deleting…")]
     worker.end()
     assert deletes.asked == [RUI.user] and worker.held == []
     assert card.over() and card.title.text() == "1 deleted"

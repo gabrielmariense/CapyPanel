@@ -372,6 +372,7 @@ class Runner(QObject):
             "spooler": self._spooler,
             "restart-service": self._services,
             "drives": self._drives,
+            host_commands.NO_ACCOUNT_ASK: self._tool.switch_account_ask,
         }
         if command_id in ("log-off", "disconnect"):
             if session is not None:

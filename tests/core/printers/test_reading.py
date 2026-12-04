@@ -61,6 +61,7 @@ def test_a_colour_printer_with_problems() -> None:
     assert found.state is State.OTHER and found.device is Device.DOWN
     assert found.problems == {Problem.DOOR_OPEN, Problem.JAMMED}
     assert found.messages == ("Paper jam in tray 2", "Front door open")
+    assert found.critical == ("Paper jam in tray 2",)
     assert (found.brand, found.model, found.serial) == (
         "HP",
         "Color LaserJet SAMPLE-M479",

@@ -98,6 +98,7 @@ QUICK_KEY = "quick_commands"
 PINS_KEY = "pinned_services"
 HISTORY_DAYS_KEY = "history_days"
 NOTES_KEY = "notes_seen"
+NO_ASK_KEY = "no_account_ask"
 FACTS_AFTER = 1_500  # ms
 SEVERAL_EVERY = 1_000  # ms
 WATCH_EVERY = 15_000  # ms
@@ -1221,13 +1222,22 @@ class HostsTool(ListWorkspace):
 
     def _add_several_lines(self, menu: QMenu, lines: Sequence[tuple[str, str]], n: int) -> None:
         for command_id, text in lines:
-            if host_commands.command(command_id).apart:
+            toggle = command_id == host_commands.NO_ACCOUNT_ASK
+            if host_commands.command(command_id).apart and not toggle:
                 menu.addSeparator()
             line = menu.addAction(text.format(n=n).replace("&", "&&"))
+            if toggle:
+                line.setCheckable(True)
+                line.setChecked(not any(map(self.asks_account, self.table.selected_ids())))
             line.triggered.connect(lambda _c=False, c=command_id: self.run_on_several(c))
 
     def run_on_several(self, command_id: str) -> None:
-        if command_id == "refresh":
+        if command_id == host_commands.NO_ACCOUNT_ASK:
+            ids = self.table.selected_ids()
+            ask = not any(map(self.asks_account, ids))
+            self.set_account_ask(ids, ask=ask)
+            self.say(_account_ask_text(self._names_line(ids), ask=ask))
+        elif command_id == "refresh":
             self.check_hosts(self.selected_items(), status=True, users=True)
         elif command_id == "wake":
             self.wake_hosts(self.selected_items())
@@ -1248,6 +1258,9 @@ class HostsTool(ListWorkspace):
             for pin in host_commands.pins()
         )
         return dict((
+            (CommandGroup.CHECK, (
+                (host_commands.NO_ACCOUNT_ASK, _("Don't ask for another account for {n} hosts")),
+            )),
             (CommandGroup.FOLDERS, (
                 ("c-share", _("Open C$ on {n} hosts")),
                 ("startup", _("Open the Startup folder on {n} hosts")),
@@ -1537,7 +1550,10 @@ class HostsTool(ListWorkspace):
         if run.wanted.users and (found.sessions is not None or found.users_error is not None):
             self._users_found[host_id] = (found.sessions, found.users_error, found.when)
             error = found.users_error
-            if error is not None and error.reason in (Reason.NOT_ADMIN, Reason.REJECTED):
+            if error is not None and (
+                error.reason is Reason.REJECTED
+                or (error.reason is Reason.NOT_ADMIN and self.asks_account(host_id))
+            ):
                 self._refused.append(host_id)
         if run.wanted.pc and checks.account_rejected(found):
             self._refused.append(host_id)
@@ -1762,6 +1778,9 @@ class HostsTool(ListWorkspace):
             text, tip = check_texts.users_text(found, error), check_texts.users_tip(error, when)
             if found:
                 tip = f"{check_texts.users_text(found, error, full=True)}\n{tip}"
+            if not self.asks_account(host_id):
+                never = _("CapyPanel doesn't ask for another account for this PC.")
+                tip = f"{tip}\n{never}"
             user_cell = (text, tip, None, error is not None or not found)
         return Cells(status_cell, user_cell, not said, fact_cells(self.facts_of(host_id)))
 
@@ -1789,6 +1808,7 @@ class HostsTool(ListWorkspace):
 
     def _host_action(self, command_id: str) -> QAction:
         action = QAction(self)
+        action.setCheckable(command_id == host_commands.NO_ACCOUNT_ASK)
         if command_id in COMMAND_SHORTCUTS:
             action.setShortcut(QKeySequence(COMMAND_SHORTCUTS[command_id]))
         action.triggered.connect(lambda _c=False, c=command_id: self.run_on_selected(c))
@@ -1809,6 +1829,9 @@ class HostsTool(ListWorkspace):
             if command_id == "cancel-restart":
                 enabled = enabled and target is not None and target.key in self._pending
             action.setEnabled(enabled)
+        self.host_actions[host_commands.NO_ACCOUNT_ASK].setChecked(
+            target is not None and not self.asks_account(target.key)
+        )
         if target is None:
             return
         who = folder_user(self._known_sessions(target.key))
@@ -2022,6 +2045,32 @@ class HostsTool(ListWorkspace):
         self._update_state()
         if len(self.selected_items()) == 1:
             self._selection_changed()
+
+    def asks_account(self, host_id: str) -> bool:
+        kept = self.prefs.get(NO_ASK_KEY)
+        return not (isinstance(kept, list) and host_id in kept)
+
+    def set_account_ask(self, host_ids: Sequence[str], *, ask: bool) -> None:
+        kept = self.prefs.get(NO_ASK_KEY)
+        marked = [i for i in kept if isinstance(i, str)] if isinstance(kept, list) else []
+        if ask:
+            marked = [i for i in marked if i not in host_ids]
+        else:
+            marked += [i for i in host_ids if i not in marked]
+        if marked:
+            self.prefs[NO_ASK_KEY] = marked
+        else:
+            self.prefs.pop(NO_ASK_KEY, None)
+        self._save_prefs()
+        for host_id in host_ids:
+            if self._doc is not None and self._doc.hosts.host(host_id) is not None:
+                self.table.show_cells(host_id, self._cells(host_id))
+            self.host_changed.emit(host_id)
+
+    def switch_account_ask(self, target: HostTarget, report: Report) -> None:
+        ask = not self.asks_account(target.key)
+        self.set_account_ask([target.key], ask=ask)
+        report(host_commands.NO_ACCOUNT_ASK, Outcome(_account_ask_text(target.name, ask=ask)))
 
     def users_found(
         self, key: str
@@ -2442,6 +2491,12 @@ def group_names(hosts: Sequence[Host], host_list: HostList) -> list[str]:
     if names and loose:
         names.append(_("No group"))
     return names
+
+
+def _account_ask_text(names: str, *, ask: bool) -> str:
+    if ask:
+        return _("CapyPanel asks for another account for {names} again.").format(names=names)
+    return _("CapyPanel doesn't ask for another account for {names}.").format(names=names)
 
 
 def _braces(text: str) -> str:

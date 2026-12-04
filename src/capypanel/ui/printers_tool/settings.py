@@ -58,6 +58,9 @@ TONER_VIEW, TEXT, BARS = "toner_view", "text", "bars"
 AUTO_REFRESH = "auto_refresh"  # minutes between Refreshes on its own; 0 is off
 AUTO_EVERY = (5, 15, 30, 60)
 WARN_HERE, WARN_NOTIFY = "warn_here", "warn_notify"
+WARN_KNOWN = "warn_known"
+# The reasons there were until 0.32.1: a list saved then leaves out the ones added since.
+FIRST_REASONS = ("jammed", "no_paper", "no_toner", "stopped", "offline", "low")
 # Until 0.27 the notification was one choice; it's carried over once (PrintersTool.notify_reasons).
 NOTIFY, NOTIFY_OFF, NOTIFY_LOW = "notify", "off", "low"
 
@@ -587,7 +590,6 @@ class PrintersSettings(SettingsGroup):
             found=tool.found_lists(hidden=True),
             hidden=locations.hidden_lists(prefs),
             start_view=tool.start_view(),
-            host_list=doc.hosts if doc else None,
         )
         self.general.changed.connect(self._changed)
         self.general.change_button.clicked.connect(self._change_account)
@@ -664,7 +666,7 @@ class PrintersSettings(SettingsGroup):
         self._tool.open_list(path)
         doc = self._tool.document
         self.general.view.list_opened(doc)
-        self.general.list_opened(self._tool.start_view(), doc.hosts if doc else None)
+        self.general.list_opened(self._tool.start_view())
 
 
 def change_doc360_account(parent: QWidget) -> bool:

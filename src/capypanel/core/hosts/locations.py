@@ -7,6 +7,7 @@ from typing import Any
 
 from capypanel.core import winsec
 from capypanel.core.hosts import listfile
+from capypanel.core.hosts.model import HostList
 from capypanel.core.i18n import _
 
 log = logging.getLogger(__name__)
@@ -53,15 +54,30 @@ def list_access(path: Path, *, shared: bool = False) -> Access:
     return Access.READ_WRITE
 
 
-def startup_order(prefs: dict[str, Any], *, default: Path, personal: Path) -> list[Path]:
-    choice = prefs.get(START_KEY, START_LAST)
+def start_path(choice: object, *, default: Path, personal: Path) -> Path | None:
     if choice == START_DEFAULT:
-        first: Path | None = default
-    elif choice == START_PERSONAL:
-        first = personal
-    elif isinstance(choice, str) and choice and choice != START_LAST:
-        first = Path(choice)
-    else:
+        return default
+    if choice == START_PERSONAL:
+        return personal
+    if isinstance(choice, str) and choice and choice != START_LAST:
+        return Path(choice)
+    return None
+
+
+def chosen_start(
+    prefs: dict[str, Any], *, default: Path, personal: Path, listed: list[Path] | None = None
+) -> Path | None:
+    first = start_path(prefs.get(START_KEY, START_LAST), default=default, personal=personal)
+    if first is None or listed is None or any(same_path(first, p) for p in listed):
+        return first
+    return None
+
+
+def startup_order(
+    prefs: dict[str, Any], *, default: Path, personal: Path, listed: list[Path] | None = None
+) -> list[Path]:
+    first = chosen_start(prefs, default=default, personal=personal, listed=listed)
+    if first is None:
         recent = recent_lists(prefs)
         first = recent[0] if recent else None
     order: list[Path] = []
@@ -170,6 +186,13 @@ class ListView:
     group: str = ""
     last: tuple[str, str] = ("all", "")
     closed: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class FirstShown:
+    show: str = SHOW_ALL
+    group: str = ""
+    hosts: HostList | None = None
 
 
 def list_view(prefs: dict[str, Any], path: Path) -> ListView:

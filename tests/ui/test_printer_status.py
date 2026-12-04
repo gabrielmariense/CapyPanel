@@ -89,6 +89,26 @@ def test_status_says_what_is_wrong_most_first() -> None:
     assert full.tip.startswith("Waste Toner Box nearly full\n")
 
 
+def test_a_paused_printer_with_a_critical_alert_is_a_printer_error() -> None:
+    paused = frozenset({Problem.OFFLINE})
+    fault = "U1-2320 Fuser error. Printing has stopped."
+    broken = _checked(problems=paused, messages=(fault,), critical=(fault,))
+    cell = status.status(broken, 10)
+    assert (cell.text, cell.color) == ("Printer error", red())
+    assert fault in cell.tip
+    assert status.reasons(broken, 10) == [Reason.PRINTER_ERROR]
+    assert status.attention(broken, 10) is Reason.PRINTER_ERROR
+
+    warned = _checked(problems=paused, messages=("Toner low",))
+    assert status.status(warned, 10).text == "Paused"
+    assert status.reasons(warned, 10) == []
+    assert status.reasons(_checked(problems=paused), 10) == []
+
+    jammed = _checked(problems=paused | {Problem.JAMMED}, messages=(fault,), critical=(fault,))
+    assert status.status(jammed, 10).text == "Paper jam"
+    assert status.reasons(jammed, 10) == [Reason.JAMMED]
+
+
 def test_long_status_words_are_shortened_only_in_the_column() -> None:
     service = status.status(_checked(problems=frozenset({Problem.SERVICE_REQUESTED})), 10)
     assert (service.text, service.said()) == ("Needs service", "Service requested")
@@ -664,19 +684,31 @@ def test_the_old_notification_choice_carries_over_once(printers: PrintersTool) -
     assert printers.notify_reasons() == {Reason.OFFLINE}
 
 
+def test_ticks_saved_before_printer_error_get_it_once(printers: PrintersTool) -> None:
+    printers.prefs[settings_module.WARN_HERE] = ["offline", "jammed"]
+    printers.prefs[settings_module.WARN_NOTIFY] = ["offline"]
+    assert printers.warn_reasons() == {Reason.OFFLINE, Reason.JAMMED, Reason.PRINTER_ERROR}
+    assert printers.notify_reasons() == {Reason.OFFLINE, Reason.PRINTER_ERROR}
+
+    printers.set_warnings(frozenset({Reason.OFFLINE}), frozenset({Reason.OFFLINE}))
+    assert printers.warn_reasons() == printers.notify_reasons() == {Reason.OFFLINE}
+    assert "printer_error" in printers.prefs[settings_module.WARN_KNOWN]
+
+
 def test_the_warnings_table_ticks_what_warns(printers: PrintersTool) -> None:
     group = printers.settings_group()
     group.build()
     table = group.general.warnings
     rows = [table.table.topLevelItem(i) for i in range(table.table.topLevelItemCount())]
     row = {r.text(0): r for r in rows if r is not None}
-    assert list(row) == ["Offline", "Out of paper", "Out of toner", "Paper jam", "Stopped",
-                         "Supply low"]  # fmt: skip
+    assert list(row) == ["Offline", "Out of paper", "Out of toner", "Paper jam", "Printer error",
+                         "Stopped", "Supply low"]  # fmt: skip
     assert table.here() == table.notify() == DEFAULT_REASONS
     assert not table.restore.isEnabled()
     assert table.table.verticalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAlwaysOff
     assert table.meanings.text().splitlines() == [
         "• Offline: it didn't answer the Refresh.",
+        "• Printer error: it paused, with an error of its own shown in Details.",
         "• Stopped: the printer stopped without saying why.",
         "• Supply low: at or below the Low supply level, under Supplies.",
     ]
