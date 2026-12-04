@@ -587,7 +587,6 @@ class PrintersSettings(SettingsGroup):
             found=tool.found_lists(hidden=True),
             hidden=locations.hidden_lists(prefs),
             start_view=tool.start_view(),
-            host_list=doc.hosts if doc else None,
         )
         self.general.changed.connect(self._changed)
         self.general.change_button.clicked.connect(self._change_account)
@@ -664,7 +663,7 @@ class PrintersSettings(SettingsGroup):
         self._tool.open_list(path)
         doc = self._tool.document
         self.general.view.list_opened(doc)
-        self.general.list_opened(self._tool.start_view(), doc.hosts if doc else None)
+        self.general.list_opened(self._tool.start_view())
 
 
 def change_doc360_account(parent: QWidget) -> bool:
