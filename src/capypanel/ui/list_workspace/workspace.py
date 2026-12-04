@@ -660,7 +660,7 @@ class ListWorkspace(Tool):
     def _show_first(self, doc: OpenList) -> None:
         view = locations.list_view(self.prefs, doc.path)
         if view.show == locations.SHOW_GROUP:
-            self.nav.select_group(view.group)
+            self.nav.select_group(view.group, reveal=False)
         elif view.show == locations.SHOW_LAST:
             self.nav.show_view(*view.last)
         else:

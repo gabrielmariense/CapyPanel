@@ -545,6 +545,35 @@ def test_a_closed_group_stays_closed_after_a_restart_and_an_opened_one_open(
     third.close()
 
 
+def test_a_closed_group_stays_closed_when_the_picked_group_is_inside_it(
+    window: CapyWindow, tmp_path: Path, office: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    window.show()
+    QApplication.processEvents()
+    hosts = window.hosts
+    alpha, lab = _id(window, "alpha wing"), _id(window, "Lab")
+
+    def alpha_open() -> bool:
+        return next(
+            i for i in _walk_items(hosts.nav.groups) if i.data(0, ROLE_ID) == alpha
+        ).isExpanded()
+
+    hosts.nav.select_group(lab)
+    next(i for i in _walk_items(hosts.nav.groups) if i.data(0, ROLE_ID) == alpha).setExpanded(False)
+    hosts.refresh()
+    assert not alpha_open()
+    monkeypatch.setattr(workspace_module, "confirm", lambda *_a, **_k: True)
+    hosts.sort_groups()
+    assert not alpha_open() and hosts.nav.selected_group_id() == lab
+    hosts.set_first_group(lab, True)
+    other = tmp_path / "other.json"
+    listfile.save(other, HostList(), expected=None)
+    hosts.open_list(other)
+    hosts.open_list(office)
+    assert not alpha_open() and hosts.nav.selected_group_id() == lab
+    assert locations.list_view(hosts.prefs, office).closed == (alpha,)
+
+
 def test_a_list_opens_on_all_hosts_where_it_was_left_or_its_chosen_group(
     window: CapyWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
