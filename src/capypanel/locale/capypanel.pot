@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 13:23-0300\n"
+"POT-Creation-Date: 2026-12-04 14:18-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1134,6 +1134,10 @@ msgstr ""
 msgid "CapyPanel asked for it at {when}."
 msgstr ""
 
+#, python-brace-format
+msgid "CapyPanel asks for another account for {names} again."
+msgstr ""
+
 msgid "CapyPanel asks for them again when it needs them."
 msgstr ""
 
@@ -1155,6 +1159,13 @@ msgid "CapyPanel couldn't see who is signed in. Work anyone hasn't saved is lost
 msgstr ""
 
 msgid "CapyPanel didn't close"
+msgstr ""
+
+msgid "CapyPanel doesn't ask for another account for this PC."
+msgstr ""
+
+#, python-brace-format
+msgid "CapyPanel doesn't ask for another account for {names}."
 msgstr ""
 
 #, python-brace-format
@@ -1966,6 +1977,13 @@ msgid "Documentation:"
 msgstr ""
 
 msgid "Don't ask again (change it in Settings › CapyPanel › General)"
+msgstr ""
+
+msgid "Don't ask for another account"
+msgstr ""
+
+#, python-brace-format
+msgid "Don't ask for another account for {n} hosts"
 msgstr ""
 
 msgid "Done"
@@ -5784,6 +5802,12 @@ msgstr ""
 msgid "Try another account…"
 msgstr ""
 
+msgid "Turn &off"
+msgstr ""
+
+msgid "Turn &on"
+msgstr ""
+
 msgid "Turns the PC off; someone has to turn it back on."
 msgstr ""
 
@@ -6062,6 +6086,11 @@ msgid "When CapyPanel last deleted profiles on this host"
 msgstr ""
 
 msgid "When the host was scanned, or where its scan is"
+msgstr ""
+
+msgid ""
+"When this PC refuses your account, Refresh doesn't ask for another one; "
+"the User column still says why. Kept only on this computer."
 msgstr ""
 
 msgid "Where"

@@ -147,6 +147,7 @@ def test_the_host_menu_has_a_submenu_per_group_greyed_for_several_hosts(
 
     assert names("Check") == [
         "Refresh host", "Status", "Logged-on users", "PC facts", "—", "Installed programs",
+        "—", "Don't ask for another account",
     ]  # fmt: skip
     assert names("Folders") == ["C$ share", "User's folder", "Startup folder", "Open a path…"]
     assert names("Admin tools") == [
@@ -754,6 +755,30 @@ def test_the_customize_window_has_two_tabs_and_three_doors(
     panes = [a.text() for a in window.hosts.view_actions()[0]]
     assert panes[-2:] == ["&Details pane", "&Customize the details panel…"]
     assert window.hosts.details.customizable
+
+
+def test_don_t_ask_for_another_account_turns_on_and_off_in_the_commands_window(
+    window: CapyWindow,
+) -> None:
+    from capypanel.ui.hosts_tool.commands_window import CommandsWindow
+
+    target = _select(window, "PC-1")
+    window.hosts.details.buttons["commands"].click()
+    commands = window.hosts._commands_window  # pyright: ignore[reportPrivateUsage]
+    assert isinstance(commands, CommandsWindow)
+    row = next(r for r in commands.rows if r.command.id == "no-account-ask")
+    assert row.run.text() == "Turn &on" and row.run.isEnabled()
+    commands.pick(row)
+    row.run.click()
+    assert not window.hosts.asks_account(target.key) and row.run.text() == "Turn &off"
+    said = commands._outcomes[(target.key, "no-account-ask")].text  # pyright: ignore[reportPrivateUsage]
+    assert said == "CapyPanel doesn't ask for another account for PC-1."
+    row.run.click()
+    assert window.hosts.asks_account(target.key) and row.run.text() == "Turn &on"
+    window.hosts.table.clearSelection()
+    window.hosts.toolbar.commands_button.click()
+    assert commands.target() is None and not row.run.isEnabled()
+    commands.close()
 
 
 def test_the_commands_window_turns_to_another_pc_and_keeps_its_answers(

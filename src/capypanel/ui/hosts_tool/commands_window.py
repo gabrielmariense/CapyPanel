@@ -105,6 +105,7 @@ COMMAND_PLACES = {
     "restart": "commands-restart-or-shut-down-a-pc",
     "shut-down": "commands-restart-or-shut-down-a-pc",
     "cancel-restart": "commands-restart-or-shut-down-a-pc",
+    host_commands.NO_ACCOUNT_ASK: "hosts-checking-when-a-host-refuses-your-account",
 }
 TABLE_ROW = 30
 MOST_TABLE = 330
@@ -597,8 +598,10 @@ class CommandsWindow(QDialog):
         typed = target.key.startswith("@") if target else self._typed
         title = _("Manual connection") if typed else _("Commands")
         self.setWindowTitle(f"{title} · {target.name}" if target else title)
+        listed = target is not None and not target.key.startswith("@")
         for row in self.rows:
-            row.run.setEnabled(target is not None)
+            row.run.setEnabled(listed if row.command.id == host_commands.NO_ACCOUNT_ASK
+                               else target is not None)  # fmt: skip
         self.connect_button.setEnabled(self.profile.count() > 0)
         self._style_connect(waiting=target is None)
         self._update_add()
@@ -619,6 +622,9 @@ class CommandsWindow(QDialog):
             if row.command.id == "user-folder":
                 row.set_name(_("{user}'s folder").format(user=who.user) if who
                              else _(row.command.name))  # fmt: skip
+            elif row.command.id == host_commands.NO_ACCOUNT_ASK:
+                on = target is not None and not self._tool.asks_account(target.key)
+                row.run.setText(_("Turn &off") if on else _("Turn &on"))
 
     def _changed(self, key: str) -> None:
         target = self.target()

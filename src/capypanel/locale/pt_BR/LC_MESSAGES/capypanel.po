@@ -1095,6 +1095,10 @@ msgstr "Cancelado."
 msgid "CapyPanel asked for it at {when}."
 msgstr "O CapyPanel pediu às {when}."
 
+#, python-brace-format
+msgid "CapyPanel asks for another account for {names} again."
+msgstr "O CapyPanel volta a pedir outra conta para {names}."
+
 msgid "CapyPanel asks for them again when it needs them."
 msgstr "O CapyPanel pede de novo quando precisar deles."
 
@@ -1113,6 +1117,13 @@ msgstr "O CapyPanel não conseguiu ver quem está conectado. O que não foi salv
 
 msgid "CapyPanel didn't close"
 msgstr "O CapyPanel não fechou"
+
+msgid "CapyPanel doesn't ask for another account for this PC."
+msgstr "O CapyPanel não pede outra conta para este PC."
+
+#, python-brace-format
+msgid "CapyPanel doesn't ask for another account for {names}."
+msgstr "O CapyPanel não pede outra conta para {names}."
 
 #, python-brace-format
 msgid ""
@@ -1897,6 +1908,13 @@ msgstr "Documentação:"
 
 msgid "Don't ask again (change it in Settings › CapyPanel › General)"
 msgstr "Não perguntar de novo (altere em Configurações › CapyPanel › Geral)"
+
+msgid "Don't ask for another account"
+msgstr "Não pedir outra conta"
+
+#, python-brace-format
+msgid "Don't ask for another account for {n} hosts"
+msgstr "Não pedir outra conta para {n} hosts"
 
 msgid "Done"
 msgstr "Concluir"
@@ -5449,6 +5467,12 @@ msgstr "Tentar de novo"
 msgid "Try another account…"
 msgstr "Tentar outra conta…"
 
+msgid "Turn &off"
+msgstr "&Desligar"
+
+msgid "Turn &on"
+msgstr "&Ligar"
+
 msgid "Turns the PC off; someone has to turn it back on."
 msgstr "Desliga o PC; alguém precisa ligá-lo de novo."
 
@@ -5715,6 +5739,9 @@ msgstr "Quando o CapyPanel excluiu perfis neste host pela última vez"
 
 msgid "When the host was scanned, or where its scan is"
 msgstr "Quando o host foi escaneado, ou em que ponto está o escaneamento"
+
+msgid "When this PC refuses your account, Refresh doesn't ask for another one; the User column still says why. Kept only on this computer."
+msgstr "Quando este PC recusa a sua conta, o Atualizar não pede outra; a coluna Usuário continua dizendo o porquê. Guardado só neste computador."
 
 msgid "Where"
 msgstr "Onde"

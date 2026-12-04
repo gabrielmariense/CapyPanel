@@ -650,9 +650,10 @@ def test_the_commands_for_several_hosts_sit_in_their_groups_and_open_the_window(
     menu = QMenu()
     window.hosts.fill_item_menu(menu, hosts)
     groups = {a.text(): a.menu() for a in menu.actions() if a.menu() is not None}
-    assert list(groups)[:5] == ["Folders", "Admin tools", "Users", "Printers", "Power"]
+    assert list(groups)[:6] == ["Check", "Folders", "Admin tools", "Users", "Printers", "Power"]
     texts = {name: [a.text() for a in m.actions()] for name, m in groups.items()
              if isinstance(m, QMenu)}  # fmt: skip
+    assert texts["Check"] == ["Don't ask for another account for 4 hosts"]
     assert texts["Users"] == ["Send a message to 4 hosts…", "Log off everyone on 4 hosts…"]
     assert texts["Printers"] == ["Restart Print Spooler on 4 hosts…"]
     assert texts["Power"] == [
