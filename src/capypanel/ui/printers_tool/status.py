@@ -92,6 +92,7 @@ NO_ACCOUNT, REFUSED = "none", "refused"
 
 class Attention(Enum):
     STOPPED = "stopped"
+    PRINTER_ERROR = "printer_error"
     OFFLINE = "offline"
     LOW = "low"
 
@@ -107,9 +108,12 @@ class Reason(Enum):
 
     @property
     def kind(self) -> Attention:
-        return {Reason.OFFLINE: Attention.OFFLINE, Reason.LOW: Attention.LOW}.get(
-            self, Attention.STOPPED
-        )
+        kinds = {
+            Reason.OFFLINE: Attention.OFFLINE,
+            Reason.LOW: Attention.LOW,
+            Reason.PRINTER_ERROR: Attention.PRINTER_ERROR,
+        }
+        return kinds.get(self, Attention.STOPPED)
 
     def words(self) -> str:
         return {

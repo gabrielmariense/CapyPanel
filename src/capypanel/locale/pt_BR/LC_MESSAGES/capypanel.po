@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 14:28-0300\n"
+"POT-Creation-Date: 2026-12-06 10:05-0300\n"
 "PO-Revision-Date: 2026-09-30 16:10-0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: pt_BR\n"
@@ -6844,6 +6844,12 @@ msgid "{n} printer"
 msgid_plural "{n} printers"
 msgstr[0] "{n} impressora"
 msgstr[1] "{n} impressoras"
+
+#, python-brace-format
+msgid "{n} printer error"
+msgid_plural "{n} printer errors"
+msgstr[0] "{n} erro da impressora"
+msgstr[1] "{n} erros da impressora"
 
 #, python-brace-format
 msgid "{n} printer needs attention"
