@@ -171,6 +171,14 @@ def test_the_warnings_strip_links_the_warnings_part(qapp: QApplication) -> None:
     assert "What does this mean?" in text and attention.HELP_PLACE in text
 
 
+def test_a_count_in_the_strip_keeps_its_number_with_its_word(qapp: QApplication) -> None:
+    strip = attention.AttentionStrip()
+    strip.show_found([Reason.PRINTER_ERROR, Reason.OFFLINE], only_them=False)
+    together = '<span style="white-space: nowrap">{}</span>'
+    reasons = ", ".join(together.format(count) for count in ("1 printer error", "1 offline"))
+    assert f"need attention: {reasons}." in strip._text.text()
+
+
 def test_credential_manager_s_refusal_links_its_line(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:

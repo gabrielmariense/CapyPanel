@@ -1,3 +1,4 @@
+import re
 from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
@@ -97,7 +98,8 @@ def test_the_strip_and_the_rail_count_show_what_needs_attention(window: CapyWind
         tool._checked[ids[name]] = checked
     tool._count_attention()
     assert not strip.isHidden() and not badge.isHidden() and badge.text() == "3"
-    assert strip._words == "<b>3 printers</b> need attention: 1 stopped, 1 offline, 1 low."
+    words = re.sub("</?span[^>]*>", "", strip._words)
+    assert words == "<b>3 printers</b> need attention: 1 stopped, 1 offline, 1 low."
     assert (
         window.rail.buttons["printers"].toolTip() == "Printers (Ctrl+2)\n3 printers need attention"
     )
