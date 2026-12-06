@@ -432,8 +432,7 @@ class HostsTool(ListWorkspace):
                        "from the host's connection profile, in Settings › Hosts › Connecting."),
                      lambda: bar.connect_button),
                 Step(_("Refresh all"),
-                     _("Checks every host shown: whether it's on, and who's signed in. "
-                       "Right-click the button to choose what it checks."),
+                     _("Checks every host shown: whether it's on, and who's logged on."),
                      lambda: bar.refresh_button),
                 *buttons_step,
                 Step(_("Commands"),
