@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-06 10:05-0300\n"
+"POT-Creation-Date: 2026-12-06 10:26-0300\n"
 "PO-Revision-Date: 2026-09-30 16:10-0300\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: pt_BR\n"
@@ -260,9 +260,6 @@ msgid "&Log off {n} person"
 msgid_plural "&Log off {n} people"
 msgstr[0] "Fazer &logoff de {n} pessoa"
 msgstr[1] "Fazer &logoff de {n} pessoas"
-
-msgid "&Logged-on users"
-msgstr "Usuários &logados"
 
 msgid "&Low supply level"
 msgstr "Nível &baixo de suprimento"
@@ -525,9 +522,6 @@ msgstr "&Iniciar"
 
 msgid "&Start…"
 msgstr "&Iniciar…"
-
-msgid "&Status"
-msgstr "&Status"
 
 msgid "&Status bar"
 msgstr "Barra de &status"
@@ -3889,12 +3883,6 @@ msgctxt "printers"
 msgid "Refresh all"
 msgstr "Atualizar todas"
 
-msgid "Refresh every host shown"
-msgstr "Atualizar todos os hosts exibidos"
-
-msgid "Refresh every host shown (a group's, or the ones a search leaves), with the checks ticked on a right-click"
-msgstr "Atualiza todos os hosts exibidos (os de um grupo, ou os que uma pesquisa deixa), com as verificações marcadas no botão direito"
-
 msgid "Refresh host"
 msgstr "Atualizar host"
 
@@ -3921,6 +3909,9 @@ msgstr "Atualizar o status &sozinho"
 
 msgid "Refresh status by itself"
 msgstr "Atualizar o status sozinho"
+
+msgid "Refresh the status and logged-on users of every host shown (a group's, or the ones a search leaves)"
+msgstr "Atualiza o status e os usuários logados de todos os hosts exibidos (os de um grupo, ou os que uma pesquisa deixa)"
 
 #, python-brace-format
 msgid "Refresh {n} host"

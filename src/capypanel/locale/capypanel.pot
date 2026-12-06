@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-06 10:05-0300\n"
+"POT-Creation-Date: 2026-12-06 10:26-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -259,9 +259,6 @@ msgid "&Log off {n} person"
 msgid_plural "&Log off {n} people"
 msgstr[0] ""
 msgstr[1] ""
-
-msgid "&Logged-on users"
-msgstr ""
 
 msgid "&Low supply level"
 msgstr ""
@@ -523,9 +520,6 @@ msgid "&Start"
 msgstr ""
 
 msgid "&Start…"
-msgstr ""
-
-msgid "&Status"
 msgstr ""
 
 msgid "&Status bar"
@@ -4112,14 +4106,6 @@ msgctxt "printers"
 msgid "Refresh all"
 msgstr ""
 
-msgid "Refresh every host shown"
-msgstr ""
-
-msgid ""
-"Refresh every host shown (a group's, or the ones a search leaves), with "
-"the checks ticked on a right-click"
-msgstr ""
-
 msgid "Refresh host"
 msgstr ""
 
@@ -4147,6 +4133,11 @@ msgid "Refresh status &by itself"
 msgstr ""
 
 msgid "Refresh status by itself"
+msgstr ""
+
+msgid ""
+"Refresh the status and logged-on users of every host shown (a group's, or"
+" the ones a search leaves)"
 msgstr ""
 
 #, python-brace-format

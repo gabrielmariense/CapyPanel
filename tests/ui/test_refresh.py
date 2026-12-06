@@ -159,33 +159,38 @@ def test_refresh_checks_every_host_shown_even_with_nothing_selected(
 ) -> None:
     _pick_group(window, "Desks")
     assert window.hosts.table.selected_ids() == []
-    window.hosts.refresh_panel.users_box.setChecked(False)
     window.hosts.toolbar.refresh_button.click()
     _wait(window)
     assert sorted(a for a, *_ in answers["seen"]) == ["10.0.0.2", "10.0.0.3"]
 
 
-def test_the_panel_runs_several_checks_and_remembers_its_ticks(
-    window: CapyWindow, answers: dict[str, Any]
+def test_refresh_all_has_no_panel_and_a_choice_kept_from_it_is_ignored(
+    qapp: QApplication, tmp_path: Path, answers: dict[str, Any]
 ) -> None:
-    _pick_group(window, "Office")
-    panel = window.hosts.refresh_panel
-    panel.users_box.setChecked(False)
-    panel.run_button.click()
-    _wait(window)
-    assert sorted(a for a, *_ in answers["seen"]) == ["10.0.0.1", "10.0.0.2", "10.0.0.3"]
-    assert window.hosts.prefs["refresh"] == {"status": True, "users": False}
+    (tmp_path / settings.PORTABLE_MARKER).touch()
+    hl, office = HostList().add_group("Office")
+    hl, _host = hl.add_host("PC-1", office.id, address="10.0.0.1")
+    listfile.save(tmp_path / "office.json", hl, expected=None)
+    win = CapyWindow(settings.resolve_paths(tmp_path), {"schema": 1})
+    win.hosts.prefs["refresh"] = {"status": False, "users": False}
+    win.hosts.open_list(tmp_path / "office.json")
+    button = win.hosts.toolbar.refresh_button
+    assert button.contextMenuPolicy() is not Qt.ContextMenuPolicy.CustomContextMenu
+    assert not hasattr(win.hosts, "refresh_panel")
+    button.click()
+    _wait(win)
+    assert [(a, s, u) for a, s, u, _account in answers["seen"]] == [("10.0.0.1", True, True)]
+    win.close()
 
 
-def test_f5_runs_what_the_panel_has_ticked(window: CapyWindow, answers: dict[str, Any]) -> None:
+def test_f5_checks_status_and_users(window: CapyWindow, answers: dict[str, Any]) -> None:
     _pick_group(window, "Desks")
-    window.hosts.refresh_panel.users_box.setChecked(False)
     f5 = window.hosts.commands.refresh_shown
     assert f5.shortcut().toString() == "F5" and f5 in window.hosts.actions()
     f5.trigger()
     _wait(window)
     assert sorted(a for a, *_ in answers["seen"]) == ["10.0.0.2", "10.0.0.3"]
-    assert {users for _a, _s, users, _acc in answers["seen"]} == {False}
+    assert {(status, users) for _a, status, users, _acc in answers["seen"]} == {(True, True)}
 
 
 def test_a_refusal_asks_for_an_account_and_retries_only_those_hosts(
@@ -422,16 +427,9 @@ def test_a_large_users_check_asks_first(
         hosts_module, "confirm", lambda _p, _t, text, _a: asked.append(text) or False
     )
     _pick_group(window, "Office")
-    panel = window.hosts.refresh_panel
-    panel.status_box.setChecked(False)
     window.hosts.toolbar.refresh_button.click()
     _wait(window)
     assert asked == ["Check who is logged on to 3 hosts?"] and answers["seen"] == []
-    panel.status_box.setChecked(True)
-    panel.users_box.setChecked(False)
-    window.hosts.toolbar.refresh_button.click()
-    _wait(window)
-    assert len(answers["seen"]) == 3 and len(asked) == 1
 
 
 def test_automatic_status_is_off_by_default_and_checks_only_status(

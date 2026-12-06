@@ -70,7 +70,7 @@ from capypanel.ui.hosts_tool.settings import HostsSettings, SettingsPrefs
 from capypanel.ui.hosts_tool.several import SeveralDialog
 from capypanel.ui.hosts_tool.several_details import SeveralDetails, SeveralRow, status_counts
 from capypanel.ui.hosts_tool.table import Cells, HostTable, fact_cells, not_checked
-from capypanel.ui.hosts_tool.toolbar import HostsToolBar, RefreshPanel
+from capypanel.ui.hosts_tool.toolbar import HostsToolBar
 from capypanel.ui.icons import dot_icon, tabler_icon
 from capypanel.ui.import_hosts import HostsImportDialog
 from capypanel.ui.list_workspace.customize import Part
@@ -195,8 +195,6 @@ class HostsTool(ListWorkspace):
         self._watch.setInterval(WATCH_EVERY)
         self._watch.timeout.connect(self._watch_power)
 
-        self.refresh_panel = RefreshPanel(self)
-        self.refresh_panel.set_choices(self.prefs.get("refresh"))
         self._progress = QLabel()
         self._stop_button = QToolButton()
         self._stop_button.setText(_("Stop"))
@@ -232,11 +230,11 @@ class HostsTool(ListWorkspace):
         self.addActions([a.copy_address, a.refresh_shown, a.add_host, a.manual_connect])
         self.addAction(a.show_history)
         a.show_history.triggered.connect(lambda: self.open_history())
-        a.refresh_shown.triggered.connect(self._run_refresh_panel)
+        a.refresh_shown.triggered.connect(
+            lambda: self.check_hosts(self.visible_items(), status=True, users=True)
+        )
         a.read_facts_shown.triggered.connect(lambda: self.read_many_facts(self.visible_items()))
         a.show_domains.toggled.connect(self._show_domains)
-        self.toolbar.refresh_panel_requested.connect(self._show_refresh_panel)
-        self.refresh_panel.run_clicked.connect(self._run_refresh_panel)
         self.toolbar.connect_menu.aboutToShow.connect(self._fill_connect_menu)
         a.connect_host.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         self.table.addAction(a.connect_host)
@@ -303,7 +301,6 @@ class HostsTool(ListWorkspace):
         self._save_facts()
         if self._run is not None:
             self._run.stop()
-        self.prefs["refresh"] = self.refresh_panel.choices()
 
     @classmethod
     def prepare(cls, paths: settings.Paths) -> None:
@@ -459,7 +456,6 @@ class HostsTool(ListWorkspace):
         self._retranslate_host_actions()
         self.result_strip.retranslate()
         self.toolbar.retranslate()
-        self.refresh_panel.retranslate()
         self._stop_button.setText(_("Stop"))
         super().retranslate()
 
@@ -1784,19 +1780,6 @@ class HostsTool(ListWorkspace):
                 tip = f"{tip}\n{never}"
             user_cell = (text, tip, None, error is not None or not found)
         return Cells(status_cell, user_cell, not said, fact_cells(self.facts_of(host_id)))
-
-    def _show_refresh_panel(self, where: QPoint) -> None:
-        panel = self.refresh_panel
-        panel.run_button.setEnabled(self._run is None)
-        panel.adjustSize()
-        panel.move(where)
-        panel.show()
-
-    def _run_refresh_panel(self) -> None:
-        choices = self.refresh_panel.choices()
-        self.prefs["refresh"] = choices
-        self._save_prefs()
-        self.check_hosts(self.visible_items(), status=choices["status"], users=choices["users"])
 
     def _make_host_actions(self) -> dict[str, QAction]:
         made = {}
