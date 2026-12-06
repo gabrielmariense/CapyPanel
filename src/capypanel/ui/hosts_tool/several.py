@@ -975,7 +975,7 @@ class SeveralDialog(QDialog):
         elif self.doing == "cancel-restart" and value:
             self.tool.power_cancelled(target)
         elif self.doing == "log-off":
-            self.tool.check_target(target, status=False, users=True, report=None)
+            self.tool.check_target(target, users=True, report=None)
 
     def _stop_run(self) -> None:
         if self._running is not None:

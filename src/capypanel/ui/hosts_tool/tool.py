@@ -1407,7 +1407,7 @@ class HostsTool(ListWorkspace):
             return
         accounts = self._accounts_of(targets) if targets else None
         if accounts is not None:
-            wanted = Checks(False, False, self._ports(), facts=True, pc=True)
+            wanted = Checks(True, False, self._ports(), facts=True, pc=True, card=True)
             self._start(targets, wanted, accounts)
 
     def check_hosts(
@@ -1443,7 +1443,8 @@ class HostsTool(ListWorkspace):
         if facts and not users:
             accounts, unasked = self._accounts_without_asking(targets)
         if targets and accounts is not None:
-            wanted = Checks(status, users, self._ports(), facts=facts, card=status)
+            seen = status or users
+            wanted = Checks(seen, users, self._ports(), facts=facts, card=seen)
             self._start(targets, wanted, accounts, unasked)
 
     def _accounts_without_asking(
@@ -1715,7 +1716,7 @@ class HostsTool(ListWorkspace):
         self.accounts.use(link, dialog.account(), remember=dialog.remember.isChecked())
         accounts = self._accounts_of(again) if again else None
         if accounts is not None:
-            self._start(again, replace(run.wanted, status=False, account=None), accounts)
+            self._start(again, replace(run.wanted, account=None), accounts)
 
     def _names_line(self, host_ids: Sequence[str]) -> str:
         names = sorted({self._name_of(i) for i in host_ids}, key=str.casefold)
@@ -2083,13 +2084,11 @@ class HostsTool(ListWorkspace):
         self._users_found[key] = (found, error, datetime.now(UTC))
         self._result_changed(key)
 
-    def check_target(
-        self, target: HostTarget, *, status: bool, users: bool, report: Report | None
-    ) -> None:
+    def check_target(self, target: HostTarget, *, users: bool, report: Report | None) -> None:
         if self._run is not None:
             if report is not None:
                 report(
-                    "status" if status else "users",
+                    "users" if users else "status",
                     Outcome(
                         _("A Refresh is running. Try again once it ends."), RuntimeError("busy")
                     ),  # fmt: skip
@@ -2098,7 +2097,18 @@ class HostsTool(ListWorkspace):
         targets = [(target.key, target.address)]
         accounts = self._accounts_of(targets) if users else {}
         if accounts is not None:
-            self._start(targets, Checks(status, users, self._ports(), card=status), accounts)
+            self._start(targets, Checks(True, users, self._ports(), card=True), accounts)
+
+    def status_check(self) -> Checks:
+        return Checks(users=False, ports=self._ports(), card=True)
+
+    def keep_status(self, host_id: str, found: Found) -> None:
+        if found.status is not None:
+            self._status_found[host_id] = (found.status, found.when, found.answered)
+        self._keep_card(host_id, found)
+        if self._run is None:
+            self._save_facts()
+        self._result_changed(host_id)
 
     def say(self, text: str) -> None:
         self._shell.show_message(text, 5000)

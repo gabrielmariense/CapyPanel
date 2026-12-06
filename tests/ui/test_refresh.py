@@ -19,6 +19,7 @@ from capypanel.core.remote.sessions import Session
 from capypanel.core.remote.status import Status
 from capypanel.ui import checks as check_ui
 from capypanel.ui.hosts_tool import tool as hosts_module
+from capypanel.ui.hosts_tool.runner import HostTarget
 from capypanel.ui.hosts_tool.settings import HostsSettings
 from capypanel.ui.list_workspace import workspace as workspace_module
 from capypanel.ui.menus import label
@@ -468,3 +469,18 @@ def test_a_host_never_checked_says_so_and_sorts_last_either_way(
     table.sortByColumn(table.STATUS, Qt.SortOrder.DescendingOrder)
     assert names() == ["PC-1", "PC-2", "Desk 4", "PC-3"]
     assert [h.name for h in table.in_shown_order(window.hosts.visible_items())] == names()
+
+
+def test_reading_who_is_logged_on_asks_status_first(
+    window: CapyWindow, answers: dict[str, Any]
+) -> None:
+    hosts = window.hosts
+    hosts.table.select_ids(_ids(window, "PC-1"))
+    hosts.check_hosts(hosts.selected_items(), status=False, users=True)
+    _wait(window)
+    [key] = _ids(window, "PC-2")
+    hosts.runner.run("users", HostTarget(key, "PC-2", "10.0.0.2"), lambda *_a: None)
+    _wait(window)
+    assert [(a, s, u) for a, s, u, _account in answers["seen"]] == [
+        ("10.0.0.1", True, True), ("10.0.0.2", True, True)
+    ]  # fmt: skip
