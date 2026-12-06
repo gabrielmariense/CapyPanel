@@ -165,7 +165,7 @@ def anchor(
 
 def strip_anchor(place: str, strip: QWidget) -> str:
     strip.ensurePolished()
-    return anchor(place, strip.palette())
+    return f'<span style="white-space: nowrap">{anchor(place, strip.palette())}</span>'
 
 
 def add_link(box: QMessageBox, place: str) -> None:
