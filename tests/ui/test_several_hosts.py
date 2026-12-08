@@ -252,12 +252,13 @@ def test_shut_down_says_which_hosts_wake_can_bring_back(
     }
     assert table.header().visualIndex(WAKE) == RESULT
     assert table.headerItem().text(WAKE) == "Wake later"
-    assert dialog.delay() == 300
+    assert dialog.delay() == 0
     widest = max(table.fontMetrics().horizontalAdvance(item.text(CHECK)) for item in items.values())
     assert min(widest, several_ui.CHECK_MOST) <= table.columnWidth(CHECK) <= several_ui.CHECK_MOST
+    assert dialog.wake_line.text() == "2 hosts turn off now. 1 of them can be woken later."
+    dialog.when.setCurrentIndex(2)
     assert dialog.wake_line.isHidden()
     dialog.when.setCurrentIndex(0)
-    assert dialog.wake_line.text() == "2 hosts turn off now. 1 of them can be woken later."
     assert not dialog.wake_line.isHidden()
     items["Mine"].setCheckState(HOST, Qt.CheckState.Unchecked)
     assert dialog.wake_line.text() == "1 host turns off now. It can be woken later."
