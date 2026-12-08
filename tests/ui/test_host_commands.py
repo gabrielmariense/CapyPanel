@@ -23,11 +23,13 @@ from capypanel.core.remote import (
     power,
     services,
     sessions,
+    status,
 )
 from capypanel.core.remote.access import Reason, RemoteError
 from capypanel.core.remote.host_printers import HostPrinter
 from capypanel.core.remote.inventory import DiskSpace, PcFacts, Program
 from capypanel.core.remote.sessions import Session
+from capypanel.core.remote.status import Status
 from capypanel.ui import checks as check_texts
 from capypanel.ui.hosts_tool import command_windows, runner
 from capypanel.ui.hosts_tool.command_windows import (
@@ -419,6 +421,39 @@ def test_a_restarted_pc_that_answers_again_is_announced(
     _settle(window)
     assert notes and notes[0][0] == "PC-1 is back online"
     assert window.hosts.pending_power(target.key) is None
+
+
+def test_a_restarted_pc_shows_offline_while_down_and_who_is_logged_on_once_back(
+    window: CapyWindow, calls: list[Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tool, target = window.hosts, _select(window, "PC-1")
+    old = datetime.now(UTC) - timedelta(minutes=3)
+    tool._users_found[target.key] = ((ANA, BRUNO), None, old)  # noqa: SLF001
+    tool._status_found[target.key] = (Status.ONLINE, old, None)  # noqa: SLF001
+    tool.power_started(target, restart=True, at=datetime.now(UTC) - timedelta(seconds=1),
+                       asked=old, told=[])  # fmt: skip
+    up = {"now": False}
+
+    def reach(_host: str) -> None:
+        if not up["now"]:
+            raise RemoteError(Reason.UNREACHABLE)
+
+    monkeypatch.setattr(access, "check_reachable", reach)
+    monkeypatch.setattr(status, "probe", lambda _host, _ports: (
+        (Status.ONLINE, None) if up["now"] else (Status.OFFLINE, None)
+    ))  # fmt: skip
+    monkeypatch.setattr(sessions, "read_sessions", lambda *_a: [])
+    tool._watch_power()  # noqa: SLF001
+    _settle(window)
+    assert tool._status_found[target.key][0] is Status.OFFLINE  # noqa: SLF001
+    found, error, _when = tool._users_found[target.key]  # noqa: SLF001
+    assert found is None and error is not None and error.reason is Reason.UNREACHABLE
+    up["now"] = True
+    tool._watch_power()  # noqa: SLF001
+    _settle(window)
+    assert tool._status_found[target.key][0] is Status.ONLINE  # noqa: SLF001
+    assert tool._users_found[target.key][:2] == ((), None)  # noqa: SLF001
+    assert tool.pending_power(target.key) is None
 
 
 def test_pc_facts_read_quick_ones_first_then_the_rest(

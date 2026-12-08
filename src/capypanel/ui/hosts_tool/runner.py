@@ -547,7 +547,7 @@ class Runner(QObject):
                 else _("Disconnected {user} on {host}.")
             )
             report(command_id, Outcome(text.format(user=who, host=escape(target.name))))
-            self._tool.check_target(target, users=True, report=None)
+            self._tool.recheck(target)
 
         def failed(error: BaseException) -> None:
             action = (_("log off {user}") if log_off else _("disconnect {user}")).format(user=who)

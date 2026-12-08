@@ -320,7 +320,7 @@ class SeveralDialog(QDialog):
         if command_id in POWER:
             for delay in DELAYS:
                 self.when.addItem(delay_text(delay), delay)
-            self.when.setCurrentIndex(DELAYS.index(several.SEVERAL_DELAY))
+            self.when.setCurrentIndex(DELAYS.index(several.OPENS_ON[command_id]))
             when_label, message_label = QLabel(_("&When:")), QLabel(_("&Message to them:"))
             when_label.setBuddy(self.when)
             message_label.setBuddy(self.box)
@@ -975,7 +975,7 @@ class SeveralDialog(QDialog):
         elif self.doing == "cancel-restart" and value:
             self.tool.power_cancelled(target)
         elif self.doing == "log-off":
-            self.tool.check_target(target, users=True, report=None)
+            self.tool.recheck(target)
 
     def _stop_run(self) -> None:
         if self._running is not None:

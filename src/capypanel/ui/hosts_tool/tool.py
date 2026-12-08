@@ -2081,6 +2081,22 @@ class HostsTool(ListWorkspace):
         if accounts is not None:
             self._start(targets, Checks(True, users, self._ports(), card=True), accounts)
 
+    def recheck(self, target: HostTarget) -> None:
+        if is_sample(target.key):
+            return
+        go, account = self.accounts.account_for(target, None)
+        wanted = Checks(True, go, self._ports(), account=account, card=True)
+
+        def found(seen: Found) -> None:
+            if seen.sessions is not None or seen.users_error is not None:
+                self._users_found[target.key] = (seen.sessions, seen.users_error, seen.when)
+            self.keep_status(target.key, seen)
+
+        def failed(error: BaseException) -> None:
+            log.info("%s couldn't be checked again: %s", target.name, error)
+
+        self.runner.call(lambda _account: checks.run(target.address, wanted), found, failed)
+
     def status_check(self) -> Checks:
         return Checks(users=False, ports=self._ports(), card=True)
 
@@ -2448,8 +2464,9 @@ class HostsTool(ListWorkspace):
 
         def silent(_error: BaseException) -> None:
             self._probing.discard(key)
-            if self._pending.get(key) is pending:
+            if self._pending.get(key) is pending and not pending.went_down:
                 self._pending[key] = replace(pending, went_down=True)
+                self.recheck(HostTarget(key, pending.name, pending.address))
 
         self.runner.call(lambda _account: access.check_reachable(pending.address),
                          answered, silent)  # fmt: skip
@@ -2457,7 +2474,9 @@ class HostsTool(ListWorkspace):
     def _back(self, key: str, pending: PendingPower) -> None:
         self._back_online = key
         if not is_sample(key):
-            self.runner.read_light_facts(HostTarget(key, pending.name, pending.address))
+            target = HostTarget(key, pending.name, pending.address)
+            self.runner.read_light_facts(target)
+            self.recheck(target)
         self.notify_requested.emit(
             _("{host} is back online").format(host=pending.name),
             _("It restarted at {at} and answered again at {now}. Click to show it.").format(
