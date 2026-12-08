@@ -25,7 +25,7 @@ def _counts(found: Iterable[Reason]) -> list[str]:
     counts = Counter(reason.kind for reason in found)
     texts = {
         Attention.STOPPED: lambda n: ngettext("{n} stopped", "{n} stopped", n),
-        Attention.PRINTER_ERROR: lambda n: ngettext("{n} printer error", "{n} printer errors", n),
+        Attention.PRINTER_ERROR: lambda n: ngettext("{n} with an error", "{n} with an error", n),
         Attention.OFFLINE: lambda n: ngettext("{n} offline", "{n} offline", n),
         Attention.LOW: lambda n: ngettext("{n} low", "{n} low", n),
     }

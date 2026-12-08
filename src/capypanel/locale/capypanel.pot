@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-06 10:31-0300\n"
+"POT-Creation-Date: 2026-12-08 07:48-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -7247,12 +7247,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #, python-brace-format
-msgid "{n} printer error"
-msgid_plural "{n} printer errors"
-msgstr[0] ""
-msgstr[1] ""
-
-#, python-brace-format
 msgid "{n} printer needs attention"
 msgid_plural "{n} printers need attention"
 msgstr[0] ""
@@ -7383,6 +7377,12 @@ msgstr[1] ""
 #, python-brace-format
 msgid "{n} ticked"
 msgid_plural "{n} ticked"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{n} with an error"
+msgid_plural "{n} with an error"
 msgstr[0] ""
 msgstr[1] ""
 

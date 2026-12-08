@@ -175,7 +175,7 @@ def test_a_count_in_the_strip_keeps_its_number_with_its_word(qapp: QApplication)
     strip = attention.AttentionStrip()
     strip.show_found([Reason.PRINTER_ERROR, Reason.OFFLINE], only_them=False)
     together = '<span style="white-space: nowrap">{}</span>'
-    reasons = ", ".join(together.format(count) for count in ("1 printer error", "1 offline"))
+    reasons = ", ".join(together.format(count) for count in ("1 with an error", "1 offline"))
     assert f"need attention: {reasons}." in strip._text.text()
 
 
