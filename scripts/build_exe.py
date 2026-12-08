@@ -42,6 +42,12 @@ def version_info(version: str, number: str, build: str) -> str:
 """
 
 
+def stamp_module(version: str, number: str, commit: str, release: bool) -> str:
+    test = "" if release else f" {capypanel.TEST_WORD}"
+    words = f"{version} {number} {commit}{test}"
+    return f"STAMP = {words!r}\n"
+
+
 def splash_x(text: str, width: int = 480) -> int:
     """The launcher takes only the line's left edge: this centres it, measured as it draws."""
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -70,10 +76,11 @@ def main() -> int:
         return 1
     print(f"Building {NAME} {capypanel.BUILD}")
     WORK.mkdir(exist_ok=True)
-    stamp = WORK / capypanel.STAMP
+    stamp = WORK / "stamp"
+    stamp.mkdir(exist_ok=True)
     release = os.environ.get("GITHUB_REF", "").startswith(f"refs/tags/v{version}")
-    test = "" if release else f" {capypanel.TEST_WORD}"
-    stamp.write_text(f"{version} {number} {commit}{test}\n", encoding="utf-8")
+    module = stamp_module(version, number, commit, release)
+    (stamp / f"{capypanel.STAMP}.py").write_text(module, encoding="utf-8")
     info = WORK / "version_info.txt"
     info.write_text(version_info(version, number, capypanel.BUILD), encoding="utf-8")
 

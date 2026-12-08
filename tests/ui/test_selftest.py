@@ -1,9 +1,11 @@
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from PySide6.QtWidgets import QApplication
 
+import capypanel
 from capypanel import __main__ as entry
 from capypanel.core import i18n
 from capypanel.ui import language, selftest
@@ -28,7 +30,7 @@ def test_it_passes_from_source_and_says_what_it_checked(
     lines = report.read_text(encoding="utf-8").splitlines()
     assert lines[0].startswith("CapyPanel ") and lines[-1] == "SELF-TEST PASSED"
     passed = [line for line in lines if line.startswith("ok ")]
-    assert len(passed) == 6
+    assert len(passed) == 7 and passed[0] == "ok    its version: from the source checkout"
     window = next(line for line in passed if line.startswith("ok    the window: "))
     assert "themes 7" in window and "languages 2" in window
     assert passed[-2].startswith("ok    the SSH terminal: pseudo console, screen, drawing")
@@ -46,6 +48,15 @@ def test_a_missing_part_fails_it_and_the_report_says_which(
     text = report.read_text(encoding="utf-8")
     assert "FAILED bundled files" in text and "themes: 0 of at least 2" in text
     assert text.splitlines()[-1] == "SELF-TEST FAILED"
+
+
+def test_an_exe_with_no_version_built_in_fails_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(capypanel, "_STAMPED", None)
+    with pytest.raises(RuntimeError, match="none built into the exe"):
+        selftest._own_version()
+    monkeypatch.setattr(capypanel, "_STAMPED", ["0.32.1", "921", "abc1234"])
+    assert selftest._own_version() == ["built into the exe"]
 
 
 def test_a_build_without_pyte_s_notices_fails_the_terminal_check(

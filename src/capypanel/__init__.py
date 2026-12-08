@@ -1,15 +1,25 @@
+import importlib
+import sys
 from pathlib import Path
 
-STAMP = "build.txt"
+STAMP = "capypanel_stamp"
 TEST_WORD = "test"
 
 
-def _stamped(package: Path) -> list[str] | None:
-    try:
-        words = (package / STAMP).read_text(encoding="utf-8").split()
-    except OSError:
-        return None
+def _stamped(text: str) -> list[str] | None:
+    words = text.split()
     return words if len(words) == 3 or (len(words) == 4 and words[3] == TEST_WORD) else None
+
+
+def _exe_stamp() -> list[str] | None:
+    """In the exe with its code, so files a half-done update left can't name another version."""
+    if not getattr(sys, "frozen", False):
+        return None
+    try:
+        text = importlib.import_module(STAMP).STAMP
+    except (ImportError, AttributeError):
+        return None
+    return _stamped(text) if isinstance(text, str) else None
 
 
 def _version() -> str:
@@ -33,7 +43,7 @@ def _version() -> str:
         return "0.0.0+unknown"
 
 
-_STAMPED = _stamped(Path(__file__).resolve().parent)
+_STAMPED = _exe_stamp()
 __version__ = _version()
 
 
