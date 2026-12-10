@@ -2,7 +2,7 @@ from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from typing import Protocol
 
-from PySide6.QtCore import QDateTime, QLocale, Qt, QTimeZone
+from PySide6.QtCore import QLocale, Qt
 from PySide6.QtGui import QColor, QGuiApplication, QPalette, QStandardItemModel
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -94,7 +94,7 @@ def day_heading(day: date, today: date) -> str:
 
 
 def time_text(when: datetime) -> str:
-    moment = QDateTime.fromSecsSinceEpoch(int(when.timestamp()), QTimeZone.systemTimeZone())
+    moment = check_texts.local_moment(when)
     return QLocale(i18n.language()).toString(moment.time(), QLocale.FormatType.ShortFormat)
 
 

@@ -26,23 +26,33 @@ class Cells:
     facts: tuple[tuple[str, str, str], ...] = ()
 
 
+def fact_words(facts: Facts | None) -> tuple[str, ...]:
+    if facts is None:
+        return ()
+    pc = facts.pc
+    return (
+        pc.serial if pc else "",
+        fact_texts.model_text(facts) or "",
+        fact_texts.windows_text(facts) or "",
+        fact_texts.memory_text(facts) or "",
+        pc.bios if pc else "",
+        fact_texts.space_text(facts) or "",
+        fact_texts.restart_text(facts.restarted) or "",
+        check_texts.clock_text(facts.read) if pc is not None or facts.quick_kept else "",
+    )
+
+
 def fact_cells(facts: Facts | None) -> tuple[tuple[str, str, str], ...]:
     if facts is None:
         return ()
-    pc, space, restarted = facts.pc, facts.space, facts.restarted
-    slow = _read_tip(facts.pc_at)
-    light = _read_tip(facts.quick_at)
-    read = check_texts.clock_text(facts.read) if facts.pc is not None or facts.quick_kept else ""
-    cells = (
-        (pc.serial if pc else "", slow, ""),
-        (fact_texts.model_text(facts) or "", slow, ""),
-        (fact_texts.windows_text(facts) or "", slow, ""),
-        (fact_texts.memory_text(facts) or "", slow, _number(pc.memory if pc else 0)),
-        (pc.bios if pc else "", slow, ""),
-        (fact_texts.space_text(facts) or "", light, _number(space.free if space else 0)),
-        (fact_texts.restart_text(restarted) or "", light, _moment(restarted)),
-        (read, _read_tip(facts.read), _moment(facts.read)),
+    pc, space = facts.pc, facts.space
+    slow, light = _read_tip(facts.pc_at), _read_tip(facts.quick_at)
+    tips = (slow, slow, slow, slow, slow, light, light, _read_tip(facts.read))
+    keys = (
+        "", "", "", _number(pc.memory if pc else 0), "", _number(space.free if space else 0),
+        _moment(facts.restarted), _moment(facts.read),
     )  # fmt: skip
+    cells = zip(fact_words(facts), tips, keys, strict=True)
     return tuple((text, tip if text else "", key if text else "") for text, tip, key in cells)
 
 

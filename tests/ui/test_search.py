@@ -1,12 +1,12 @@
 import time
 from collections.abc import Iterator
 from dataclasses import replace
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 from capywindow import CapyWindow
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimeZone
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QApplication
 
@@ -15,8 +15,11 @@ from capypanel.core.hosts import listfile
 from capypanel.core.hosts.model import HostList
 from capypanel.core.remote import checks
 from capypanel.core.remote.checks import Checks, Found
+from capypanel.core.remote.inventory import DiskSpace
 from capypanel.core.remote.sessions import Session
 from capypanel.core.remote.status import Status
+from capypanel.ui import checks as check_texts
+from capypanel.ui.hosts_tool.host_state import Facts
 
 
 @pytest.fixture
@@ -301,3 +304,33 @@ def test_the_offer_under_the_rows_is_the_list_s_last_line(window: CapyWindow) ->
     table.setMaximumHeight(16777215)
     QApplication.processEvents()
     assert box.isVisible()
+
+
+def test_a_search_asks_windows_for_its_time_zone_once_not_per_time_it_shows(
+    window: CapyWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[None] = []
+    real = check_texts.QTimeZone
+
+    class Zone:
+        @staticmethod
+        def systemTimeZone() -> QTimeZone:
+            asked.append(None)
+            return real.systemTimeZone()
+
+    monkeypatch.setattr(check_texts, "QTimeZone", Zone)
+    check_texts._zone.cache_clear()
+    tool, now = window.hosts, datetime.now(UTC)
+    assert tool.document is not None
+    for host in tool.document.hosts.hosts:
+        tool._status_found[host.id] = (Status.ONLINE, now, None)
+        tool._facts[host.id] = Facts(
+            now, host.connect_address, quick_reading=False, pc_reading=False,
+            space=DiskSpace(10 << 30, 100 << 30), restarted=now, quick_at=now,
+        )  # fmt: skip
+    for column in tool.table.FACT_COLUMNS:
+        tool.table.setColumnHidden(column, False)
+    _search(window, "1")
+    assert _rows(window) == ["LAB-01", "RECEP-04", "TRIAGE-01", "TRIAGE-02"]
+    assert _rows(window, tool.table.FACT_COLUMNS[-1])[0]
+    assert len(asked) == 1

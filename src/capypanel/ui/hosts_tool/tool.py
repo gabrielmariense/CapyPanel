@@ -69,7 +69,7 @@ from capypanel.ui.hosts_tool.runner import (
 from capypanel.ui.hosts_tool.settings import HostsSettings, SettingsPrefs
 from capypanel.ui.hosts_tool.several import SeveralDialog
 from capypanel.ui.hosts_tool.several_details import SeveralDetails, SeveralRow, status_counts
-from capypanel.ui.hosts_tool.table import Cells, HostTable, fact_cells, not_checked
+from capypanel.ui.hosts_tool.table import Cells, HostTable, fact_cells, fact_words, not_checked
 from capypanel.ui.hosts_tool.toolbar import HostsToolBar
 from capypanel.ui.icons import dot_icon, tabler_icon
 from capypanel.ui.import_hosts import HostsImportDialog
@@ -1029,14 +1029,15 @@ class HostsTool(ListWorkspace):
         if not table.isColumnHidden(table.ADDRESS) and needle in item.address.casefold():
             return True
         shown = not table.isColumnHidden(table.STATUS)
-        if shown and needle in self._cells(item.id).status[0].casefold():
+        if shown and needle in self._status_cell(item.id)[0][0].casefold():
             return True
         if not table.isColumnHidden(table.TAGS) and any(needle in t.casefold() for t in item.tags):
             return True
-        facts = fact_cells(self.facts_of(item.id))
-        for column, (text, _tip, _key) in zip(table.FACT_COLUMNS, facts, strict=False):
-            if needle in text.casefold() and not table.isColumnHidden(column):
-                return True
+        if not all(table.isColumnHidden(column) for column in table.FACT_COLUMNS):
+            facts = fact_words(self.facts_of(item.id))
+            for column, text in zip(table.FACT_COLUMNS, facts, strict=False):
+                if needle in text.casefold() and not table.isColumnHidden(column):
+                    return True
         if table.isColumnHidden(table.USER):
             return False
         sessions = (self._users_found.get(item.id) or ((), None, None))[0] or ()
@@ -1731,10 +1732,23 @@ class HostsTool(ListWorkspace):
         return checks.tool_ports(e.item for e in self.connector.catalogs.tools.all())
 
     def _cells(self, host_id: str) -> Cells:
-        status = self._status_found.get(host_id)
+        status_cell, said = self._status_cell(host_id)
         users = self._users_found.get(host_id)
-        blank = not_checked()
-        status_cell: tuple[str, str, Any, bool] = blank.status
+        user_cell: tuple[str, str, Any, bool] = not_checked().user
+        if users is not None:
+            found, error, when = users
+            text, tip = check_texts.users_text(found, error), check_texts.users_tip(error, when)
+            if found:
+                tip = f"{check_texts.users_text(found, error, full=True)}\n{tip}"
+            if not self.asks_account(host_id):
+                never = _("CapyPanel doesn't ask for another account for this PC.")
+                tip = f"{tip}\n{never}"
+            user_cell = (text, tip, None, error is not None or not found)
+        return Cells(status_cell, user_cell, not said, fact_cells(self.facts_of(host_id)))
+
+    def _status_cell(self, host_id: str) -> tuple[tuple[str, str, Any, bool], bool]:
+        status = self._status_found.get(host_id)
+        status_cell: tuple[str, str, Any, bool] = not_checked().status
         said = status is not None
         if status is not None:
             state, when, answered = status
@@ -1768,17 +1782,7 @@ class HostsTool(ListWorkspace):
                 tabler_icon("sunrise", QColor(themes.status_color("attention")), 14),
                 False,
             )
-        user_cell: tuple[str, str, Any, bool] = blank.user
-        if users is not None:
-            found, error, when = users
-            text, tip = check_texts.users_text(found, error), check_texts.users_tip(error, when)
-            if found:
-                tip = f"{check_texts.users_text(found, error, full=True)}\n{tip}"
-            if not self.asks_account(host_id):
-                never = _("CapyPanel doesn't ask for another account for this PC.")
-                tip = f"{tip}\n{never}"
-            user_cell = (text, tip, None, error is not None or not found)
-        return Cells(status_cell, user_cell, not said, fact_cells(self.facts_of(host_id)))
+        return status_cell, said
 
     def _make_host_actions(self) -> dict[str, QAction]:
         made = {}

@@ -2,6 +2,7 @@ import html
 import re
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
+from functools import lru_cache
 
 from PySide6.QtCore import (
     QByteArray,
@@ -483,6 +484,7 @@ ROLE_SORT = Qt.ItemDataRole.UserRole + 10
 NOTHING: tuple[tuple[int, int | str], ...] = ((2, ""),)
 
 
+@lru_cache(maxsize=8192)
 def natural_key(text: str) -> tuple[tuple[int, int | str], ...]:
     if not text:
         return NOTHING
