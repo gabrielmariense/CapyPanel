@@ -124,7 +124,7 @@ def test_each_profile_gets_the_first_state_that_applies(tmp_path: Path) -> None:
         "rui": (Kind.PROFILE, State.IN_USE),
         "Administrator": (Kind.PROFILE, State.PROTECTED),
         "bia": (Kind.ENTRY, State.READY),
-        "caio": (Kind.BACKUP, State.REVIEW),
+        "caio": (Kind.BACKUP, State.FAILED),
         "dora": (Kind.ENTRY, State.OUTSIDE),
         "eva": (Kind.PROFILE, State.IN_USE),
         "Public": (Kind.FOLDER, State.PROTECTED),
@@ -274,7 +274,7 @@ def _ana(state: State = State.READY, kind: Kind = Kind.PROFILE) -> Profile:
 SCANNED = Scan("DESK-01", "C:\\Users", ())
 
 
-@pytest.mark.parametrize("state", [s for s in State if s is not State.READY])
+@pytest.mark.parametrize("state", [s for s in State if s not in (State.READY, State.FAILED)])
 def test_only_a_ready_profile_is_ever_sent_to_the_pc(
     state: State, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -350,6 +350,110 @@ def test_an_entry_goes_only_while_its_folder_is_still_gone(
     done = user_profiles.delete(SCANNED, bia, opened=opened)
     assert (done.outcome, done.why) == (Outcome.SKIPPED, Why.CHANGED)
     assert len(asked) == 1
+
+
+def _bak(
+    tmp_path: Path, twin: str = "TEMP"
+) -> tuple[Callable[[str], str], dict[str, Any], Scan, Profile]:
+    opened = _pc(tmp_path, "ana", "caio")
+    (tmp_path / "Users" / "caio" / "Desktop").mkdir()
+    (tmp_path / "Users" / "caio" / "Desktop" / "a.txt").write_text("x")
+    sid = f"{DOMAIN}-1105"
+    facts = _facts([_key(f"{DOMAIN}-1101", "ana"), _key(sid, twin), _key(f"{sid}.bak", "caio")])
+    found = user_profiles._combine("DESK-01", facts, opened, lambda s: NAMES.get(s, ""))
+    caio = next(p for p in found.profiles if p.kind is Kind.BACKUP)
+    return opened, facts, found, caio
+
+
+def _by_script(
+    monkeypatch: pytest.MonkeyPatch, facts: dict[str, Any]
+) -> list[tuple[str, dict[str, str]]]:
+    asked: list[tuple[str, dict[str, str]]] = []
+
+    def run_cim(script: str, host: str, account: Account | None, **more: Any) -> object:
+        asked.append((script, dict(more.get("values") or {})))
+        return facts if script == user_profiles._FACTS else {"outcome": "deleted"}
+
+    monkeypatch.setattr(user_profiles, "check_reachable", lambda host: None)
+    monkeypatch.setattr(inventory, "run_cim", run_cim)
+    return asked
+
+
+def _delete_bak(opened: Callable[[str], str], found: Scan, caio: Profile) -> Deleted:
+    return user_profiles.delete(found, caio, opened=opened, name_of=lambda s: NAMES.get(s, ""))
+
+
+def test_a_bak_profile_is_scanned_again_then_its_folder_goes_and_then_its_entry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    opened, facts, found, caio = _bak(tmp_path)
+    assert (caio.state, caio.ready, caio.key) == (State.FAILED, True, f"{DOMAIN}-1105.bak")
+    asked = _by_script(monkeypatch, facts)
+    done = _delete_bak(opened, found, caio)
+    assert done == Deleted(caio, Outcome.DELETED)
+    assert not (tmp_path / "Users" / "caio").exists() and (tmp_path / "Users" / "ana").is_dir()
+    assert [script for script, _v in asked] == [user_profiles._FACTS, user_profiles._DELETE_ENTRY]
+    assert asked[1][1] == {
+        "key": f"{DOMAIN}-1105.bak", "sid": f"{DOMAIN}-1105", "path": "C:\\Users\\caio",
+    }  # fmt: skip
+
+
+def test_a_bak_entry_whose_folder_another_entry_names_goes_alone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    opened, facts, found, caio = _bak(tmp_path, twin="caio")
+    asked = _by_script(monkeypatch, facts)
+    assert _delete_bak(opened, found, caio).outcome is Outcome.DELETED
+    assert (tmp_path / "Users" / "caio" / "Desktop" / "a.txt").exists()
+    assert [script for script, _v in asked] == [user_profiles._FACTS, user_profiles._DELETE_ENTRY]
+
+
+@pytest.mark.parametrize(
+    ("now", "why"),
+    [
+        ({"hives": [{"sid": f"{DOMAIN}-1105", "user": "caio", "folder": "C:\\Users\\TEMP"}]},
+         Why.IN_USE),
+        ({"keys": [_key(f"{DOMAIN}-1101", "ana")]}, Why.GONE),
+        ({"keys": [_key(f"{DOMAIN}-1105.bak", "ana")]}, Why.CHANGED),
+    ],
+)  # fmt: skip
+def test_a_bak_profile_that_changed_since_the_scan_stays(
+    now: dict[str, Any], why: Why, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    opened, facts, found, caio = _bak(tmp_path)
+    asked = _by_script(monkeypatch, facts | now)
+    done = _delete_bak(opened, found, caio)
+    assert (done.outcome, done.why) == (Outcome.SKIPPED, why)
+    assert (tmp_path / "Users" / "caio" / "Desktop" / "a.txt").exists()
+    assert [script for script, _v in asked] == [user_profiles._FACTS]
+
+
+def test_a_bak_entry_stays_while_a_file_in_its_folder_is_left(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    opened, facts, found, caio = _bak(tmp_path)
+    asked = _by_script(monkeypatch, facts)
+    with (tmp_path / "Users" / "caio" / "Desktop" / "a.txt").open("rb"):
+        done = _delete_bak(opened, found, caio)
+    assert (done.outcome, done.why) == (Outcome.FAILED, Why.LEFT) and "a.txt" in done.detail
+    assert [script for script, _v in asked] == [user_profiles._FACTS]
+
+
+def test_only_a_sids_own_bak_entry_directly_in_users_reaches_the_wmi_query(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    asked = _answers(monkeypatch, {"outcome": "deleted"})
+    sid = f"{DOMAIN}-1105"
+    for key, path in (
+        (f"{DOMAIN}-1106.bak", "C:\\Users\\caio"),
+        (sid, "C:\\Users\\caio"),
+        (f"{sid}.bak", "C:\\Users\\caio\\Documents"),
+        (f"{sid}.bak", "D:\\caio"),
+    ):
+        odd = Profile(sid, key, "EXAMPLE\\caio", True, path, Kind.BACKUP, State.FAILED)
+        done = user_profiles.delete(SCANNED, odd)
+        assert (done.outcome, done.why) == (Outcome.SKIPPED, Why.CHANGED), key
+    assert asked == []
 
 
 def _leftover(tmp_path: Path) -> tuple[Callable[[str], str], Scan, Profile]:
@@ -596,3 +700,32 @@ def test_a_time_no_profile_can_have_is_unknown_not_a_date(tmp_path: Path) -> Non
     assert found["eva"].last_used == datetime(2025, 3, 11, tzinfo=UTC)
     assert user_profiles._modified(-86_400 * 365 * 400) is None  # a folder time before 1980
     assert user_profiles._modified(1_700_000_000) is not None
+
+
+@pytest.mark.skipif(
+    not os.environ.get("GITHUB_ACTIONS"),
+    reason="writes a ProfileList entry and a folder in Users: only on CI's throwaway machine",
+)
+def test_a_real_bak_entry_and_its_folder_are_deleted(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(user_profiles, "check_reachable", lambda host: None)
+    sid = f"S-1-5-21-1111111111-222222222-333333333-{secrets.randbelow(80000) + 10000}"
+    key = f"{_PROFILE_LIST}\\{sid}.bak"
+    name = f"capy{secrets.token_hex(3)}"
+    folder = Path(user_profiles.scan("localhost", opened=_here).root) / name
+    try:
+        (folder / "Desktop").mkdir(parents=True)
+        (folder / "Desktop" / "note.txt").write_text("x")
+        added = _quiet(
+            "reg", "add", key, "/v", "ProfileImagePath", "/t", "REG_EXPAND_SZ", "/d",
+            f"%SystemDrive%\\Users\\{name}", "/f",
+        )  # fmt: skip
+        assert added.returncode == 0, added.stderr
+        found = user_profiles.scan("localhost", opened=_here)
+        bak = next(p for p in found.profiles if p.key == f"{sid}.bak")
+        assert (bak.kind, bak.state) == (Kind.BACKUP, State.FAILED)
+        done = user_profiles.delete(found, bak, opened=_here)
+        assert done.outcome is Outcome.DELETED, done
+        assert not folder.exists() and _quiet("reg", "query", key).returncode != 0
+    finally:
+        _quiet("reg", "delete", key, "/f")
+        shutil.rmtree(folder, ignore_errors=True)

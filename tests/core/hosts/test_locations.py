@@ -85,6 +85,11 @@ def test_startup_order_tries_the_choice_then_default_then_personal() -> None:
     assert order({**last, "start_list": "default"}) == [default, personal]
     assert order({"start_list": str(shared)}) == [shared, default, personal]
     assert order({"start_list": 42}) == [default, personal]
+    taken_out = {"start_list": str(shared), "recent_lists": [str(personal)]}
+    listed = locations.startup_order(
+        taken_out, default=default, personal=personal, listed=[default, personal]
+    )
+    assert listed == [personal, default]
 
 
 def test_a_list_taken_out_is_forgotten_and_does_not_reopen() -> None:

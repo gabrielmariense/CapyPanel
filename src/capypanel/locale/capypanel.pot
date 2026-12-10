@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: CapyPanel VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 17:51-0300\n"
+"POT-Creation-Date: 2026-12-08 07:48-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -259,9 +259,6 @@ msgid "&Log off {n} person"
 msgid_plural "&Log off {n} people"
 msgstr[0] ""
 msgstr[1] ""
-
-msgid "&Logged-on users"
-msgstr ""
 
 msgid "&Low supply level"
 msgstr ""
@@ -525,9 +522,6 @@ msgstr ""
 msgid "&Start…"
 msgstr ""
 
-msgid "&Status"
-msgstr ""
-
 msgid "&Status bar"
 msgstr ""
 
@@ -599,8 +593,8 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid ""
-"A .bak entry: a profile that failed to load. CapyPanel never deletes "
-"these; the fix is by hand, in the registry."
+"A .bak entry: a profile that failed to load. It can be deleted like the "
+"others: its folder and this entry."
 msgstr ""
 
 msgid "A PC with nothing waiting is left as it is."
@@ -951,6 +945,9 @@ msgstr ""
 msgid "As"
 msgstr ""
 
+msgid "Ask &again"
+msgstr ""
+
 msgid "Ask each time"
 msgstr ""
 
@@ -1134,6 +1131,10 @@ msgstr ""
 msgid "CapyPanel asked for it at {when}."
 msgstr ""
 
+#, python-brace-format
+msgid "CapyPanel asks for another account for {names} again."
+msgstr ""
+
 msgid "CapyPanel asks for them again when it needs them."
 msgstr ""
 
@@ -1155,6 +1156,13 @@ msgid "CapyPanel couldn't see who is signed in. Work anyone hasn't saved is lost
 msgstr ""
 
 msgid "CapyPanel didn't close"
+msgstr ""
+
+msgid "CapyPanel doesn't ask for another account for this PC."
+msgstr ""
+
+#, python-brace-format
+msgid "CapyPanel doesn't ask for another account for {names}."
 msgstr ""
 
 #, python-brace-format
@@ -1257,9 +1265,7 @@ msgstr ""
 msgid "Checking {done} of {total}…"
 msgstr ""
 
-msgid ""
-"Checks every host shown: whether it's on, and who's signed in. Right-"
-"click the button to choose what it checks."
+msgid "Checks every host shown: whether it's on, and who's logged on."
 msgstr ""
 
 msgid "Checks whether each host shown answers on its SSH port. Nothing logs in."
@@ -1926,6 +1932,9 @@ msgstr ""
 msgid "Disconnect…"
 msgstr ""
 
+msgid "Do&n't ask"
+msgstr ""
+
 msgid "Doc360 &MPS account"
 msgstr ""
 
@@ -1966,6 +1975,13 @@ msgid "Documentation:"
 msgstr ""
 
 msgid "Don't ask again (change it in Settings › CapyPanel › General)"
+msgstr ""
+
+msgid "Don't ask for another account"
+msgstr ""
+
+#, python-brace-format
+msgid "Don't ask for another account for {n} hosts"
 msgstr ""
 
 msgid "Done"
@@ -2038,6 +2054,14 @@ msgid "Each guide shows again the next time its screen is opened."
 msgstr ""
 
 msgid "Each line may run as a command."
+msgstr ""
+
+msgid ""
+"Each list opens on its own choice. To open on a group, right-click it › "
+"Show this group first."
+msgstr ""
+
+msgid "Each list's choice"
 msgstr ""
 
 msgid ""
@@ -2209,6 +2233,9 @@ msgstr ""
 msgid "Failed"
 msgstr ""
 
+msgid "Failed to load"
+msgstr ""
+
 msgid "Failed: Windows refused, or the PC stopped answering."
 msgstr ""
 
@@ -2285,9 +2312,6 @@ msgid ""
 "For example:\n"
 "name,address,brand\n"
 "Reception,192.0.2.10,HP"
-msgstr ""
-
-msgid "For the list open now; each list keeps its own."
 msgstr ""
 
 msgid "For:"
@@ -2900,9 +2924,6 @@ msgstr ""
 msgid "Move to a &new window"
 msgstr ""
 
-msgid "My personal list"
-msgstr ""
-
 msgid "N&otes:"
 msgstr ""
 
@@ -3461,9 +3482,6 @@ msgstr ""
 msgid "Open a host list"
 msgstr ""
 
-msgid "Open a host list to choose what it shows first."
-msgstr ""
-
 #, python-brace-format
 msgid "Open a path on {n} hosts…"
 msgstr ""
@@ -3472,9 +3490,6 @@ msgid "Open a path…"
 msgstr ""
 
 msgid "Open a printer list"
-msgstr ""
-
-msgid "Open a printer list to choose what it shows first."
 msgstr ""
 
 msgid "Open f&older"
@@ -3837,6 +3852,12 @@ msgstr ""
 msgid "Printer"
 msgstr ""
 
+msgid "Printer error"
+msgstr ""
+
+msgid "Printer error: it paused, with an error of its own shown in Details."
+msgstr ""
+
 msgid "Printer lists"
 msgstr ""
 
@@ -4083,14 +4104,6 @@ msgctxt "printers"
 msgid "Refresh all"
 msgstr ""
 
-msgid "Refresh every host shown"
-msgstr ""
-
-msgid ""
-"Refresh every host shown (a group's, or the ones a search leaves), with "
-"the checks ticked on a right-click"
-msgstr ""
-
 msgid "Refresh host"
 msgstr ""
 
@@ -4118,6 +4131,11 @@ msgid "Refresh status &by itself"
 msgstr ""
 
 msgid "Refresh status by itself"
+msgstr ""
+
+msgid ""
+"Refresh the status and logged-on users of every host shown (a group's, or"
+" the ones a search leaves)"
 msgstr ""
 
 #, python-brace-format
@@ -4372,9 +4390,6 @@ msgid "Restore default"
 msgstr ""
 
 msgid "Result"
-msgstr ""
-
-msgid "Review"
 msgstr ""
 
 msgid "Right-click a printer to clear its queue."
@@ -5203,9 +5218,6 @@ msgstr ""
 msgid ""
 "The current profile finishes first; the queued ones don't start. Every "
 "delete goes in the history."
-msgstr ""
-
-msgid "The default list"
 msgstr ""
 
 #, python-brace-format
@@ -6048,6 +6060,9 @@ msgstr ""
 msgid "What does this mean?"
 msgstr ""
 
+msgid "What that list shows each time it opens."
+msgstr ""
+
 msgid "What the window shows when CapyPanel starts."
 msgstr ""
 
@@ -6066,6 +6081,11 @@ msgid "When CapyPanel last deleted profiles on this host"
 msgstr ""
 
 msgid "When the host was scanned, or where its scan is"
+msgstr ""
+
+msgid ""
+"When this PC refuses your account, Refresh doesn't ask for another one; "
+"the User column still says why. Kept on this computer only."
 msgstr ""
 
 msgid "Where"
@@ -6284,16 +6304,6 @@ msgid "and {n} more"
 msgid_plural "and {n} more"
 msgstr[0] ""
 msgstr[1] ""
-
-#, python-brace-format
-msgid "and {n} more profile"
-msgid_plural "and {n} more profiles"
-msgstr[0] ""
-msgstr[1] ""
-
-#, python-brace-format
-msgid "and {n} more…"
-msgstr ""
 
 #, python-brace-format
 msgid "as {account}"
@@ -7367,6 +7377,12 @@ msgstr[1] ""
 #, python-brace-format
 msgid "{n} ticked"
 msgid_plural "{n} ticked"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{n} with an error"
+msgid_plural "{n} with an error"
 msgstr[0] ""
 msgstr[1] ""
 

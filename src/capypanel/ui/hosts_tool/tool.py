@@ -69,8 +69,8 @@ from capypanel.ui.hosts_tool.runner import (
 from capypanel.ui.hosts_tool.settings import HostsSettings, SettingsPrefs
 from capypanel.ui.hosts_tool.several import SeveralDialog
 from capypanel.ui.hosts_tool.several_details import SeveralDetails, SeveralRow, status_counts
-from capypanel.ui.hosts_tool.table import Cells, HostTable, fact_cells, not_checked
-from capypanel.ui.hosts_tool.toolbar import HostsToolBar, RefreshPanel
+from capypanel.ui.hosts_tool.table import Cells, HostTable, fact_cells, fact_words, not_checked
+from capypanel.ui.hosts_tool.toolbar import HostsToolBar
 from capypanel.ui.icons import dot_icon, tabler_icon
 from capypanel.ui.import_hosts import HostsImportDialog
 from capypanel.ui.list_workspace.customize import Part
@@ -98,6 +98,7 @@ QUICK_KEY = "quick_commands"
 PINS_KEY = "pinned_services"
 HISTORY_DAYS_KEY = "history_days"
 NOTES_KEY = "notes_seen"
+NO_ASK_KEY = "no_account_ask"
 FACTS_AFTER = 1_500  # ms
 SEVERAL_EVERY = 1_000  # ms
 WATCH_EVERY = 15_000  # ms
@@ -194,8 +195,6 @@ class HostsTool(ListWorkspace):
         self._watch.setInterval(WATCH_EVERY)
         self._watch.timeout.connect(self._watch_power)
 
-        self.refresh_panel = RefreshPanel(self)
-        self.refresh_panel.set_choices(self.prefs.get("refresh"))
         self._progress = QLabel()
         self._stop_button = QToolButton()
         self._stop_button.setText(_("Stop"))
@@ -231,11 +230,11 @@ class HostsTool(ListWorkspace):
         self.addActions([a.copy_address, a.refresh_shown, a.add_host, a.manual_connect])
         self.addAction(a.show_history)
         a.show_history.triggered.connect(lambda: self.open_history())
-        a.refresh_shown.triggered.connect(self._run_refresh_panel)
+        a.refresh_shown.triggered.connect(
+            lambda: self.check_hosts(self.visible_items(), status=True, users=True)
+        )
         a.read_facts_shown.triggered.connect(lambda: self.read_many_facts(self.visible_items()))
         a.show_domains.toggled.connect(self._show_domains)
-        self.toolbar.refresh_panel_requested.connect(self._show_refresh_panel)
-        self.refresh_panel.run_clicked.connect(self._run_refresh_panel)
         self.toolbar.connect_menu.aboutToShow.connect(self._fill_connect_menu)
         a.connect_host.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         self.table.addAction(a.connect_host)
@@ -302,7 +301,6 @@ class HostsTool(ListWorkspace):
         self._save_facts()
         if self._run is not None:
             self._run.stop()
-        self.prefs["refresh"] = self.refresh_panel.choices()
 
     @classmethod
     def prepare(cls, paths: settings.Paths) -> None:
@@ -434,8 +432,7 @@ class HostsTool(ListWorkspace):
                        "from the host's connection profile, in Settings › Hosts › Connecting."),
                      lambda: bar.connect_button),
                 Step(_("Refresh all"),
-                     _("Checks every host shown: whether it's on, and who's signed in. "
-                       "Right-click the button to choose what it checks."),
+                     _("Checks every host shown: whether it's on, and who's logged on."),
                      lambda: bar.refresh_button),
                 *buttons_step,
                 Step(_("Commands"),
@@ -458,7 +455,6 @@ class HostsTool(ListWorkspace):
         self._retranslate_host_actions()
         self.result_strip.retranslate()
         self.toolbar.retranslate()
-        self.refresh_panel.retranslate()
         self._stop_button.setText(_("Stop"))
         super().retranslate()
 
@@ -1033,14 +1029,15 @@ class HostsTool(ListWorkspace):
         if not table.isColumnHidden(table.ADDRESS) and needle in item.address.casefold():
             return True
         shown = not table.isColumnHidden(table.STATUS)
-        if shown and needle in self._cells(item.id).status[0].casefold():
+        if shown and needle in self._status_cell(item.id)[0][0].casefold():
             return True
         if not table.isColumnHidden(table.TAGS) and any(needle in t.casefold() for t in item.tags):
             return True
-        facts = fact_cells(self.facts_of(item.id))
-        for column, (text, _tip, _key) in zip(table.FACT_COLUMNS, facts, strict=False):
-            if needle in text.casefold() and not table.isColumnHidden(column):
-                return True
+        if not all(table.isColumnHidden(column) for column in table.FACT_COLUMNS):
+            facts = fact_words(self.facts_of(item.id))
+            for column, text in zip(table.FACT_COLUMNS, facts, strict=False):
+                if needle in text.casefold() and not table.isColumnHidden(column):
+                    return True
         if table.isColumnHidden(table.USER):
             return False
         sessions = (self._users_found.get(item.id) or ((), None, None))[0] or ()
@@ -1221,13 +1218,22 @@ class HostsTool(ListWorkspace):
 
     def _add_several_lines(self, menu: QMenu, lines: Sequence[tuple[str, str]], n: int) -> None:
         for command_id, text in lines:
-            if host_commands.command(command_id).apart:
+            toggle = command_id == host_commands.NO_ACCOUNT_ASK
+            if host_commands.command(command_id).apart and not toggle:
                 menu.addSeparator()
             line = menu.addAction(text.format(n=n).replace("&", "&&"))
+            if toggle:
+                line.setCheckable(True)
+                line.setChecked(not any(map(self.asks_account, self.table.selected_ids())))
             line.triggered.connect(lambda _c=False, c=command_id: self.run_on_several(c))
 
     def run_on_several(self, command_id: str) -> None:
-        if command_id == "refresh":
+        if command_id == host_commands.NO_ACCOUNT_ASK:
+            ids = self.table.selected_ids()
+            ask = not any(map(self.asks_account, ids))
+            self.set_account_ask(ids, ask=ask)
+            self.say(_account_ask_text(self._names_line(ids), ask=ask))
+        elif command_id == "refresh":
             self.check_hosts(self.selected_items(), status=True, users=True)
         elif command_id == "wake":
             self.wake_hosts(self.selected_items())
@@ -1248,6 +1254,9 @@ class HostsTool(ListWorkspace):
             for pin in host_commands.pins()
         )
         return dict((
+            (CommandGroup.CHECK, (
+                (host_commands.NO_ACCOUNT_ASK, _("Don't ask for another account for {n} hosts")),
+            )),
             (CommandGroup.FOLDERS, (
                 ("c-share", _("Open C$ on {n} hosts")),
                 ("startup", _("Open the Startup folder on {n} hosts")),
@@ -1394,7 +1403,7 @@ class HostsTool(ListWorkspace):
             return
         accounts = self._accounts_of(targets) if targets else None
         if accounts is not None:
-            wanted = Checks(False, False, self._ports(), facts=True, pc=True)
+            wanted = Checks(True, False, self._ports(), facts=True, pc=True, card=True)
             self._start(targets, wanted, accounts)
 
     def check_hosts(
@@ -1430,7 +1439,8 @@ class HostsTool(ListWorkspace):
         if facts and not users:
             accounts, unasked = self._accounts_without_asking(targets)
         if targets and accounts is not None:
-            wanted = Checks(status, users, self._ports(), facts=facts, card=status)
+            seen = status or users
+            wanted = Checks(seen, users, self._ports(), facts=facts, card=seen)
             self._start(targets, wanted, accounts, unasked)
 
     def _accounts_without_asking(
@@ -1537,7 +1547,10 @@ class HostsTool(ListWorkspace):
         if run.wanted.users and (found.sessions is not None or found.users_error is not None):
             self._users_found[host_id] = (found.sessions, found.users_error, found.when)
             error = found.users_error
-            if error is not None and error.reason in (Reason.NOT_ADMIN, Reason.REJECTED):
+            if error is not None and (
+                error.reason is Reason.REJECTED
+                or (error.reason is Reason.NOT_ADMIN and self.asks_account(host_id))
+            ):
                 self._refused.append(host_id)
         if run.wanted.pc and checks.account_rejected(found):
             self._refused.append(host_id)
@@ -1699,7 +1712,7 @@ class HostsTool(ListWorkspace):
         self.accounts.use(link, dialog.account(), remember=dialog.remember.isChecked())
         accounts = self._accounts_of(again) if again else None
         if accounts is not None:
-            self._start(again, replace(run.wanted, status=False, account=None), accounts)
+            self._start(again, replace(run.wanted, account=None), accounts)
 
     def _names_line(self, host_ids: Sequence[str]) -> str:
         names = sorted({self._name_of(i) for i in host_ids}, key=str.casefold)
@@ -1719,10 +1732,23 @@ class HostsTool(ListWorkspace):
         return checks.tool_ports(e.item for e in self.connector.catalogs.tools.all())
 
     def _cells(self, host_id: str) -> Cells:
-        status = self._status_found.get(host_id)
+        status_cell, said = self._status_cell(host_id)
         users = self._users_found.get(host_id)
-        blank = not_checked()
-        status_cell: tuple[str, str, Any, bool] = blank.status
+        user_cell: tuple[str, str, Any, bool] = not_checked().user
+        if users is not None:
+            found, error, when = users
+            text, tip = check_texts.users_text(found, error), check_texts.users_tip(error, when)
+            if found:
+                tip = f"{check_texts.users_text(found, error, full=True)}\n{tip}"
+            if not self.asks_account(host_id):
+                never = _("CapyPanel doesn't ask for another account for this PC.")
+                tip = f"{tip}\n{never}"
+            user_cell = (text, tip, None, error is not None or not found)
+        return Cells(status_cell, user_cell, not said, fact_cells(self.facts_of(host_id)))
+
+    def _status_cell(self, host_id: str) -> tuple[tuple[str, str, Any, bool], bool]:
+        status = self._status_found.get(host_id)
+        status_cell: tuple[str, str, Any, bool] = not_checked().status
         said = status is not None
         if status is not None:
             state, when, answered = status
@@ -1756,27 +1782,7 @@ class HostsTool(ListWorkspace):
                 tabler_icon("sunrise", QColor(themes.status_color("attention")), 14),
                 False,
             )
-        user_cell: tuple[str, str, Any, bool] = blank.user
-        if users is not None:
-            found, error, when = users
-            text, tip = check_texts.users_text(found, error), check_texts.users_tip(error, when)
-            if found:
-                tip = f"{check_texts.users_text(found, error, full=True)}\n{tip}"
-            user_cell = (text, tip, None, error is not None or not found)
-        return Cells(status_cell, user_cell, not said, fact_cells(self.facts_of(host_id)))
-
-    def _show_refresh_panel(self, where: QPoint) -> None:
-        panel = self.refresh_panel
-        panel.run_button.setEnabled(self._run is None)
-        panel.adjustSize()
-        panel.move(where)
-        panel.show()
-
-    def _run_refresh_panel(self) -> None:
-        choices = self.refresh_panel.choices()
-        self.prefs["refresh"] = choices
-        self._save_prefs()
-        self.check_hosts(self.visible_items(), status=choices["status"], users=choices["users"])
+        return status_cell, said
 
     def _make_host_actions(self) -> dict[str, QAction]:
         made = {}
@@ -1789,6 +1795,7 @@ class HostsTool(ListWorkspace):
 
     def _host_action(self, command_id: str) -> QAction:
         action = QAction(self)
+        action.setCheckable(command_id == host_commands.NO_ACCOUNT_ASK)
         if command_id in COMMAND_SHORTCUTS:
             action.setShortcut(QKeySequence(COMMAND_SHORTCUTS[command_id]))
         action.triggered.connect(lambda _c=False, c=command_id: self.run_on_selected(c))
@@ -1809,6 +1816,9 @@ class HostsTool(ListWorkspace):
             if command_id == "cancel-restart":
                 enabled = enabled and target is not None and target.key in self._pending
             action.setEnabled(enabled)
+        self.host_actions[host_commands.NO_ACCOUNT_ASK].setChecked(
+            target is not None and not self.asks_account(target.key)
+        )
         if target is None:
             return
         who = folder_user(self._known_sessions(target.key))
@@ -2023,6 +2033,32 @@ class HostsTool(ListWorkspace):
         if len(self.selected_items()) == 1:
             self._selection_changed()
 
+    def asks_account(self, host_id: str) -> bool:
+        kept = self.prefs.get(NO_ASK_KEY)
+        return not (isinstance(kept, list) and host_id in kept)
+
+    def set_account_ask(self, host_ids: Sequence[str], *, ask: bool) -> None:
+        kept = self.prefs.get(NO_ASK_KEY)
+        marked = [i for i in kept if isinstance(i, str)] if isinstance(kept, list) else []
+        if ask:
+            marked = [i for i in marked if i not in host_ids]
+        else:
+            marked += [i for i in host_ids if i not in marked]
+        if marked:
+            self.prefs[NO_ASK_KEY] = marked
+        else:
+            self.prefs.pop(NO_ASK_KEY, None)
+        self._save_prefs()
+        for host_id in host_ids:
+            if self._doc is not None and self._doc.hosts.host(host_id) is not None:
+                self.table.show_cells(host_id, self._cells(host_id))
+            self.host_changed.emit(host_id)
+
+    def switch_account_ask(self, target: HostTarget, report: Report) -> None:
+        ask = not self.asks_account(target.key)
+        self.set_account_ask([target.key], ask=ask)
+        report(host_commands.NO_ACCOUNT_ASK, Outcome(_account_ask_text(target.name, ask=ask)))
+
     def users_found(
         self, key: str
     ) -> tuple[tuple[Session, ...] | None, RemoteError | None, datetime] | None:
@@ -2034,13 +2070,11 @@ class HostsTool(ListWorkspace):
         self._users_found[key] = (found, error, datetime.now(UTC))
         self._result_changed(key)
 
-    def check_target(
-        self, target: HostTarget, *, status: bool, users: bool, report: Report | None
-    ) -> None:
+    def check_target(self, target: HostTarget, *, users: bool, report: Report | None) -> None:
         if self._run is not None:
             if report is not None:
                 report(
-                    "status" if status else "users",
+                    "users" if users else "status",
                     Outcome(
                         _("A Refresh is running. Try again once it ends."), RuntimeError("busy")
                     ),  # fmt: skip
@@ -2049,7 +2083,34 @@ class HostsTool(ListWorkspace):
         targets = [(target.key, target.address)]
         accounts = self._accounts_of(targets) if users else {}
         if accounts is not None:
-            self._start(targets, Checks(status, users, self._ports(), card=status), accounts)
+            self._start(targets, Checks(True, users, self._ports(), card=True), accounts)
+
+    def recheck(self, target: HostTarget) -> None:
+        if is_sample(target.key):
+            return
+        go, account = self.accounts.account_for(target, None)
+        wanted = Checks(True, go, self._ports(), account=account, card=True)
+
+        def found(seen: Found) -> None:
+            if seen.sessions is not None or seen.users_error is not None:
+                self._users_found[target.key] = (seen.sessions, seen.users_error, seen.when)
+            self.keep_status(target.key, seen)
+
+        def failed(error: BaseException) -> None:
+            log.info("%s couldn't be checked again: %s", target.name, error)
+
+        self.runner.call(lambda _account: checks.run(target.address, wanted), found, failed)
+
+    def status_check(self) -> Checks:
+        return Checks(users=False, ports=self._ports(), card=True)
+
+    def keep_status(self, host_id: str, found: Found) -> None:
+        if found.status is not None:
+            self._status_found[host_id] = (found.status, found.when, found.answered)
+        self._keep_card(host_id, found)
+        if self._run is None:
+            self._save_facts()
+        self._result_changed(host_id)
 
     def say(self, text: str) -> None:
         self._shell.show_message(text, 5000)
@@ -2407,8 +2468,9 @@ class HostsTool(ListWorkspace):
 
         def silent(_error: BaseException) -> None:
             self._probing.discard(key)
-            if self._pending.get(key) is pending:
+            if self._pending.get(key) is pending and not pending.went_down:
                 self._pending[key] = replace(pending, went_down=True)
+                self.recheck(HostTarget(key, pending.name, pending.address))
 
         self.runner.call(lambda _account: access.check_reachable(pending.address),
                          answered, silent)  # fmt: skip
@@ -2416,7 +2478,9 @@ class HostsTool(ListWorkspace):
     def _back(self, key: str, pending: PendingPower) -> None:
         self._back_online = key
         if not is_sample(key):
-            self.runner.read_light_facts(HostTarget(key, pending.name, pending.address))
+            target = HostTarget(key, pending.name, pending.address)
+            self.runner.read_light_facts(target)
+            self.recheck(target)
         self.notify_requested.emit(
             _("{host} is back online").format(host=pending.name),
             _("It restarted at {at} and answered again at {now}. Click to show it.").format(
@@ -2442,6 +2506,12 @@ def group_names(hosts: Sequence[Host], host_list: HostList) -> list[str]:
     if names and loose:
         names.append(_("No group"))
     return names
+
+
+def _account_ask_text(names: str, *, ask: bool) -> str:
+    if ask:
+        return _("CapyPanel asks for another account for {names} again.").format(names=names)
+    return _("CapyPanel doesn't ask for another account for {names}.").format(names=names)
 
 
 def _braces(text: str) -> str:

@@ -322,7 +322,8 @@ def test_start_list_choice_is_opened_next_time(
 def test_a_missing_start_list_falls_back_and_says_so(
     window: CapyWindow, paths: settings.Paths, office: Path
 ) -> None:
-    prefs = {"schema": 1, "start_list": str(office.with_name("gone.json"))}
+    gone = str(office.with_name("gone.json"))
+    prefs = {"schema": 1, "start_list": gone, "host_lists": [gone]}
     again = CapyWindow(paths, prefs)
     assert (
         again.hosts.document is not None
@@ -330,6 +331,45 @@ def test_a_missing_start_list_falls_back_and_says_so(
     )
     assert "gone.json" in again.statusBar().currentMessage()
     again.close()
+
+
+def test_a_start_list_no_longer_among_the_lists_gives_way_to_the_last_used_one(
+    window: CapyWindow, paths: settings.Paths, office: Path
+) -> None:
+    other = office.with_name("other.json")
+    listfile.save(other, HostList(), expected=None)
+    prefs = {"schema": 1, "start_list": str(other), "recent_lists": [str(office)]}
+    again = CapyWindow(paths, prefs)
+    assert again.hosts.document is not None and again.hosts.document.path == office
+    assert not again.statusBar().currentMessage()
+    assert again.settings_dialog().group(HostsSettings).general.start_choice() == "last"
+    again.close()
+
+
+def test_list_on_startup_offers_every_list_and_follows_the_lists_table(
+    window: CapyWindow, office: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    window.hosts.open_list(office)
+    general = window.settings_dialog().group(HostsSettings).general
+    combo = general.start_list
+
+    def texts() -> list[str]:
+        return [combo.itemText(i) for i in range(combo.count())]
+
+    assert texts() == ["The last used list", "Default", "Personal", "office"]
+    assert combo.itemData(3, Qt.ItemDataRole.ToolTipRole) == str(office)
+    combo.setCurrentIndex(3)
+    assert window.hosts.prefs["start_list"] == str(office)
+    other = office.with_name("other.json")
+    listfile.save(other, HostList(), expected=None)
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a, **k: (str(other), ""))
+    general.view.add_button.click()
+    assert texts() == ["The last used list", "Default", "Personal", "office", "other"]
+    assert general.start_choice() == str(office)
+    general.view.select(office)
+    general.view.remove_button.click()
+    assert texts() == ["The last used list", "Default", "Personal", "other"]
+    assert general.start_choice() == "last" and window.hosts.prefs["start_list"] == "last"
 
 
 def test_last_used_list_is_reopened(

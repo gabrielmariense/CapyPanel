@@ -49,6 +49,7 @@ from capypanel.ui.printers_tool.settings import (
     AUTO_EVERY,
     AUTO_REFRESH,
     BARS,
+    FIRST_REASONS,
     HIGHEST,
     LOWEST,
     NOTIFY,
@@ -58,6 +59,7 @@ from capypanel.ui.printers_tool.settings import (
     TEXT,
     TONER_VIEW,
     WARN_HERE,
+    WARN_KNOWN,
     WARN_NOTIFY,
     PrintersSettings,
     change_doc360_account,
@@ -192,7 +194,6 @@ class PrintersTool(ListWorkspace):
             remove=_("Remove printer list"),
             manage=_("&Manage printer lists…"),
             no_list=_("No printer list is open."),
-            choose_first=_("Open a printer list to choose what it shows first."),
             not_this_kind=_("“{path}” isn't a printer list."),
             not_this_kind_place="printers-not-a-list",
             file_filter=_("Printer lists (*.json);;All files (*)"),
@@ -507,7 +508,13 @@ class PrintersTool(ListWorkspace):
         saved = self.prefs.get(key)
         if not isinstance(saved, list):
             return default
-        return frozenset(reason for reason in Reason if reason.value in saved)
+        known = self.prefs.get(WARN_KNOWN)
+        known = known if isinstance(known, list) else FIRST_REASONS
+        return frozenset(
+            reason
+            for reason in Reason
+            if reason.value in saved or (reason in default and reason.value not in known)
+        )
 
     def set_warnings(self, here: frozenset[Reason], notify: frozenset[Reason]) -> None:
         def kept(chosen: frozenset[Reason]) -> list[str]:
@@ -515,7 +522,9 @@ class PrintersTool(ListWorkspace):
 
         if self._change(WARN_NOTIFY, kept(notify), kept(self.notify_reasons())):
             self.prefs.pop(NOTIFY, None)
+            self.prefs[WARN_KNOWN] = [reason.value for reason in Reason]
         if self._change(WARN_HERE, kept(here), kept(self.warn_reasons())):
+            self.prefs[WARN_KNOWN] = [reason.value for reason in Reason]
             self._count_attention()
 
     def _apply_auto_refresh(self) -> None:

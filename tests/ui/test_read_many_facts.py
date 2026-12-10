@@ -13,13 +13,15 @@ from capypanel.core import settings
 from capypanel.core.hosts import facts_store, listfile
 from capypanel.core.hosts.accounts import Link, Scope
 from capypanel.core.hosts.model import HostList
-from capypanel.core.remote import checks, inventory
+from capypanel.core.remote import checks, inventory, status
 from capypanel.core.remote.access import Account, Reason, RemoteError
 from capypanel.core.remote.checks import Checks, Found
 from capypanel.core.remote.inventory import DiskSpace, PcFacts
+from capypanel.core.remote.status import Status
 from capypanel.ui import checks as check_ui
 from capypanel.ui.hosts_tool import tool as hosts_module
 from capypanel.ui.hosts_tool.host_state import PendingPower
+from capypanel.ui.hosts_tool.runner import HostTarget
 from capypanel.ui.menus import label
 
 GB = 1024**3
@@ -112,7 +114,7 @@ def test_reading_many_fills_the_facts_names_each_failure_and_saves_once(
     wanted = {w for _address, w in answers["seen"]}
     assert len(answers["seen"]) == 3 and len(wanted) == 1
     [one] = wanted
-    assert (one.status, one.users, one.facts, one.pc) == (False, False, True, True)
+    assert (one.status, one.users, one.facts, one.pc, one.card) == (True, False, True, True, True)
     first = hosts.facts_of(_id(window, "PC-1"))
     assert first is not None and first.pc == PC and first.restarted == BOOT and not first.reading
     failed = hosts.facts_of(_id(window, "PC-2"))
@@ -208,3 +210,54 @@ def test_a_pc_restarted_from_capypanel_gets_its_last_restart_read_when_it_answer
         and facts.space == DiskSpace(39 * GB, 256 * GB)
     )
     assert facts.pc == old.pc and facts.pc_at == old.pc_at
+
+
+@pytest.fixture
+def pinged(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    plan: dict[str, Any] = {"off": set(), "read": []}
+
+    def probe(address: str, _ports: object) -> tuple[Status, None]:
+        return (Status.OFFLINE if address in plan["off"] else Status.ONLINE), None
+
+    def reads(answer: object) -> Any:
+        return lambda address, _account: plan["read"].append(address) or answer
+
+    monkeypatch.setattr(status, "probe", probe)
+    monkeypatch.setattr(inventory, "disk_space", reads(DiskSpace(40 * GB, 256 * GB)))
+    monkeypatch.setattr(inventory, "last_restart", reads(BOOT))
+    monkeypatch.setattr(inventory, "pc_facts", reads(PC))
+    return plan
+
+
+def _status(win: CapyWindow, name: str) -> str:
+    table = win.hosts.table
+    return table._rows[_id(win, name)].text(table.STATUS)
+
+
+def test_reading_many_asks_status_first_and_a_pc_that_doesn_t_answer_is_offline_unread(
+    window: CapyWindow, pinged: dict[str, Any]
+) -> None:
+    pinged["off"].add("192.0.2.2")
+    window.hosts.commands.read_facts_shown.trigger()
+    _wait(window)
+    assert (_status(window, "PC-1"), _status(window, "PC-2")) == ("Online", "Offline")
+    assert "192.0.2.2" not in pinged["read"] and "192.0.2.1" in pinged["read"]
+    off = window.hosts.facts_of(_id(window, "PC-2"))
+    assert off is not None and isinstance(off.pc_error, RemoteError)
+    assert off.pc_error.reason is Reason.UNREACHABLE
+
+
+def test_a_host_s_facts_read_on_its_own_ask_its_status_first(
+    window: CapyWindow, pinged: dict[str, Any]
+) -> None:
+    pinged["off"].add("192.0.2.2")
+    runner = window.hosts.runner
+    for name, address in (("PC-1", "192.0.2.1"), ("PC-2", "192.0.2.2")):
+        runner.read_facts(HostTarget(_id(window, name), name, address))
+        _wait(window)
+    assert (_status(window, "PC-1"), _status(window, "PC-2")) == ("Online", "Offline")
+    assert pinged["read"] == ["192.0.2.1", "192.0.2.1", "192.0.2.1"]
+    on, off = window.hosts.facts_of(_id(window, "PC-1")), window.hosts.facts_of(_id(window, "PC-2"))
+    assert on is not None and on.pc == PC and not on.reading
+    assert off is not None and off.pc is None and not off.reading
+    assert isinstance(off.pc_error, RemoteError) and off.pc_error.reason is Reason.UNREACHABLE

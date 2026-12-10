@@ -2,6 +2,7 @@ import html
 import re
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
+from functools import lru_cache
 
 from PySide6.QtCore import (
     QByteArray,
@@ -251,9 +252,9 @@ class NavigationPane(QWidget):
             kind = "all"
         self._filter = self._select(Filter(kind, value or None))
 
-    def select_group(self, group_id: str) -> None:
+    def select_group(self, group_id: str, *, reveal: bool = True) -> None:
         wanted = Filter("nogroup") if group_id == NO_GROUP else Filter("group", group_id)
-        self._filter = self._select(wanted)
+        self._filter = self._select(wanted, reveal=reveal)
 
     def show_list(self, host_list: HostList | None, closed: Iterable[str] | None = None) -> None:
         wanted = self._filter
@@ -318,11 +319,16 @@ class NavigationPane(QWidget):
         sides = self.everything.width() - self.everything.viewport().width()
         self.everything.setMinimumWidth(self.everything.sizeHintForColumn(0) + sides + 12)
 
-    def _select(self, wanted: Filter) -> Filter:
+    def _select(self, wanted: Filter, *, reveal: bool = False) -> Filter:
         if wanted.kind == "group":
             for item in _walk(self.groups.invisibleRootItem()):
                 if item.data(0, ROLE_ID) == wanted.value:
+                    # Scrolling to an item makes Qt open every group above it. Picking can run
+                    # again inside setCurrentItem, so each pick puts back what it found.
+                    scrolls = self.groups.hasAutoScroll()
+                    self.groups.setAutoScroll(scrolls and (reveal or not _inside_closed(item)))
                     self.groups.setCurrentItem(item)
+                    self.groups.setAutoScroll(scrolls)
                     return wanted
         if wanted.kind == "nogroup":
             self.everything.setCurrentItem(self._no_group_item)
@@ -400,6 +406,15 @@ def _walk(root: QTreeWidgetItem) -> Iterable[QTreeWidgetItem]:
             yield from _walk(child)
 
 
+def _inside_closed(item: QTreeWidgetItem) -> bool:
+    parent = item.parent()
+    while parent is not None:
+        if not parent.isExpanded():
+            return True
+        parent = parent.parent()
+    return False
+
+
 class SearchBox(QLineEdit):
     """Enter only moves to the results, never acts on them: a typo can't reach a wrong PC."""
 
@@ -469,6 +484,7 @@ ROLE_SORT = Qt.ItemDataRole.UserRole + 10
 NOTHING: tuple[tuple[int, int | str], ...] = ((2, ""),)
 
 
+@lru_cache(maxsize=8192)
 def natural_key(text: str) -> tuple[tuple[int, int | str], ...]:
     if not text:
         return NOTHING

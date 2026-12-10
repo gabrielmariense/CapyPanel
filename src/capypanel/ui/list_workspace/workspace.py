@@ -1,5 +1,5 @@
 import logging
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import fields, replace
 from pathlib import Path
 from typing import ClassVar
@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from capypanel.core import files, settings, winsec
-from capypanel.core.hosts import locations
+from capypanel.core.hosts import listfile, locations
 from capypanel.core.hosts.document import OpenList
 from capypanel.core.hosts.listfile import (
     HostListChangedError,
@@ -472,12 +472,11 @@ class ListWorkspace(Tool):
         self.refresh()
 
     def open_startup_list(self) -> None:
-        prefs = self.prefs
-        order = locations.startup_order(
-            prefs, default=self._default_list, personal=self._personal_list
-        )
-        expected = prefs.get(locations.START_KEY, locations.START_LAST) != locations.START_LAST
-        expected = expected or bool(locations.recent_lists(prefs))
+        prefs, lists = self.prefs, self._available_lists()
+        default, personal = self._default_list, self._personal_list
+        order = locations.startup_order(prefs, default=default, personal=personal, listed=lists)
+        chosen = locations.chosen_start(prefs, default=default, personal=personal, listed=lists)
+        expected = chosen is not None or bool(locations.recent_lists(prefs))
         for index, path in enumerate(order):
             if not path.exists() and self._kind(path) is ListKind.SHARED:
                 continue
@@ -660,7 +659,7 @@ class ListWorkspace(Tool):
     def _show_first(self, doc: OpenList) -> None:
         view = locations.list_view(self.prefs, doc.path)
         if view.show == locations.SHOW_GROUP:
-            self.nav.select_group(view.group)
+            self.nav.select_group(view.group, reveal=False)
         elif view.show == locations.SHOW_LAST:
             self.nav.show_view(*view.last)
         else:
@@ -685,11 +684,33 @@ class ListWorkspace(Tool):
             locations.set_list_view(self.prefs, self._doc.path, replace(view, closed=closed))
             self._save_prefs()
 
-    def start_view(self) -> tuple[str, str] | None:
-        if self._doc is None:
+    def start_view(self) -> Callable[[str], locations.FirstShown]:
+        return self._first_shown
+
+    def _first_shown(self, choice: str) -> locations.FirstShown:
+        path = self._start_path(choice)
+        if path is None:
+            return locations.FirstShown()
+        view = locations.list_view(self.prefs, path)
+        return locations.FirstShown(view.show, view.group, self._hosts_of(path))
+
+    def _start_path(self, choice: str) -> Path | None:
+        return locations.start_path(
+            choice, default=self._default_list, personal=self._personal_list
+        )
+
+    def _hosts_of(self, path: Path) -> HostList | None:
+        if self._doc is not None and locations.same_path(path, self._doc.path):
+            return self._doc.hosts
+        kind = self._kind(path)
+        if not path.exists():
+            return None if kind is ListKind.SHARED else HostList()
+        if kind is ListKind.DEFAULT and not winsec.made_by_trusted(path):
             return None
-        view = locations.list_view(self.prefs, self._doc.path)
-        return view.show, view.group
+        try:
+            return listfile.load(path, self.list_kind()).hosts
+        except (HostListFileError, OSError):
+            return None
 
     def set_first_group(self, group_id: str, first: bool) -> None:
         if self._doc is None:
@@ -710,12 +731,11 @@ class ListWorkspace(Tool):
         hidden_lists: list[Path],
     ) -> None:
         self.prefs[locations.START_KEY] = start_list
-        if start_view is not None and self._doc is not None:
+        path = self._start_path(start_list)
+        if start_view is not None and path is not None:
             show, group = start_view
-            view = locations.list_view(self.prefs, self._doc.path)
-            locations.set_list_view(
-                self.prefs, self._doc.path, replace(view, show=show, group=group)
-            )
+            view = locations.list_view(self.prefs, path)
+            locations.set_list_view(self.prefs, path, replace(view, show=show, group=group))
         locations.set_added_lists(self.prefs, added_lists)
         locations.set_hidden_lists(self.prefs, hidden_lists)
 

@@ -18,15 +18,23 @@ ICON = 16
 
 
 def reasons_text(found: Iterable[Reason]) -> str:
+    return ", ".join(_counts(found))
+
+
+def _counts(found: Iterable[Reason]) -> list[str]:
     counts = Counter(reason.kind for reason in found)
     texts = {
         Attention.STOPPED: lambda n: ngettext("{n} stopped", "{n} stopped", n),
+        Attention.PRINTER_ERROR: lambda n: ngettext("{n} with an error", "{n} with an error", n),
         Attention.OFFLINE: lambda n: ngettext("{n} offline", "{n} offline", n),
         Attention.LOW: lambda n: ngettext("{n} low", "{n} low", n),
     }
-    return ", ".join(
-        texts[kind](counts[kind]).format(n=counts[kind]) for kind in Attention if counts[kind]
-    )
+    return [texts[kind](counts[kind]).format(n=counts[kind]) for kind in Attention if counts[kind]]
+
+
+def _together(count: str) -> str:
+    """A count's number never ends a line away from its word when the strip wraps."""
+    return f'<span style="white-space: nowrap">{count}</span>'
 
 
 def attention_text(n: int) -> str:
@@ -115,7 +123,7 @@ class AttentionStrip(QFrame):
                 "<b>{n} printer</b> needs attention: {reasons}.",
                 "<b>{n} printers</b> need attention: {reasons}.",
                 n,
-            ).format(n=n, reasons=reasons_text(found))
+            ).format(n=n, reasons=", ".join(map(_together, _counts(found))))
             self.button.setText(_("Show"))
             self.button.setToolTip(_("List only the printers that need attention"))
         self._words = text

@@ -37,6 +37,9 @@ def _meanings() -> dict[Reason, str]:
         Reason.STOPPED: _("Stopped: the printer stopped without saying why."),
         Reason.OFFLINE: _("Offline: it didn't answer the Refresh."),
         Reason.LOW: _("Supply low: at or below the Low supply level, under Supplies."),
+        Reason.PRINTER_ERROR: _(
+            "Printer error: it paused, with an error of its own shown in Details."
+        ),
     }
 
 

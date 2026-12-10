@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from capywindow import CapyWindow
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QColor, QPalette
+from PySide6.QtGui import QColor, QPalette, QTextDocument
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QMessageBox, QVBoxLayout, QWidget
 
@@ -212,6 +212,23 @@ def test_a_strip_s_link_shows_only_with_a_message_that_has_a_line(
     link.set_place("")
     assert link.isHidden()
     assert opened == [f"{SITE}hosts/connecting/#connecting-connect-to-a-host"]
+
+
+def test_a_strip_s_link_moves_whole_to_the_next_line_when_it_doesn_t_fit(
+    qapp: QApplication,
+) -> None:
+    strip = QWidget()
+    words = "Uma impressora parada que ocupa quase a linha toda "
+    doc = QTextDocument()
+    doc.setHtml(words + help_links.strip_anchor("connecting-connect-to-a-host", strip))
+    width = doc.idealWidth()
+    for narrower in range(40, 200, 10):
+        doc.setTextWidth(width - narrower)
+        doc.documentLayout().documentSize()
+        layout, text = doc.begin().layout(), doc.begin().text()
+        lines = [text[(line := layout.lineAt(i)).textStart() :][: line.textLength()]
+                 for i in range(layout.lineCount())]  # fmt: skip
+        assert any("What does this mean?" in line.replace("\xa0", " ") for line in lines), lines
 
 
 def test_every_place_the_code_names_is_in_the_list() -> None:

@@ -17,7 +17,7 @@ from capypanel.core import settings
 from capypanel.core.hosts import facts_store, history, listfile
 from capypanel.core.hosts.model import HostList
 from capypanel.core.hosts.several import ThisPc
-from capypanel.core.remote import access, identity, places, power, services, sessions, wake
+from capypanel.core.remote import access, identity, places, power, services, sessions, status, wake
 from capypanel.core.remote.access import Account, Reason, RemoteError
 from capypanel.core.remote.identity import Seen, Verdict
 from capypanel.core.remote.inventory import PcFacts
@@ -171,7 +171,7 @@ def test_each_pc_shows_who_is_signed_in_and_whether_it_s_the_one_named(
     assert "1 host answers under another name and is left out. If it's the same PC" in lines
     assert "This PC: it goes last." in lines
     assert not dialog.same.isHidden() and dialog.stop.isHidden() and dialog.copy.isHidden()
-    assert dialog.action.text() == "&Restart 2 hosts" and dialog.delay() == 300
+    assert dialog.action.text() == "&Restart 2 hosts now" and dialog.delay() == 0
     kept = window.hosts.kept_names()
     assert {window.hosts.document.hosts.host(k).name: f.name  # type: ignore[union-attr]
             for k, f in kept.items()} == {"Desk 1": "DESK-01", "Mine": "DESK-ME"}  # fmt: skip
@@ -184,6 +184,7 @@ def test_restart_reaches_only_the_ticked_pcs_and_this_pc_last(
     said: list[str] = []
     monkeypatch.setattr(window.hosts, "keep_saying", said.append)
     dialog = _open(window, monkeypatch, "restart")
+    dialog.when.setCurrentIndex(2)
     dialog.go()
     _ran(dialog)
     restarts = [c for c in calls if c[0] == "restart"]
@@ -208,6 +209,7 @@ def test_the_delayed_run_can_be_cancelled_from_its_line(
     window: CapyWindow, calls: list[tuple[Any, ...]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     dialog = _open(window, monkeypatch, "restart")
+    dialog.when.setCurrentIndex(2)
     dialog.go()
     _ran(dialog)
     dialog.where.linkActivated.emit("cancel")
@@ -250,11 +252,13 @@ def test_shut_down_says_which_hosts_wake_can_bring_back(
     }
     assert table.header().visualIndex(WAKE) == RESULT
     assert table.headerItem().text(WAKE) == "Wake later"
+    assert dialog.delay() == 0
     widest = max(table.fontMetrics().horizontalAdvance(item.text(CHECK)) for item in items.values())
     assert min(widest, several_ui.CHECK_MOST) <= table.columnWidth(CHECK) <= several_ui.CHECK_MOST
+    assert dialog.wake_line.text() == "2 hosts turn off now. 1 of them can be woken later."
+    dialog.when.setCurrentIndex(2)
     assert dialog.wake_line.isHidden()
     dialog.when.setCurrentIndex(0)
-    assert dialog.wake_line.text() == "2 hosts turn off now. 1 of them can be woken later."
     assert not dialog.wake_line.isHidden()
     items["Mine"].setCheckState(HOST, Qt.CheckState.Unchecked)
     assert dialog.wake_line.text() == "1 host turns off now. It can be woken later."
@@ -277,9 +281,8 @@ def test_the_window_and_details_name_no_group_the_same_way(qapp: QApplication) -
 def test_ten_pcs_or_more_with_nothing_to_take_it_back_need_the_number_typed(
     window: CapyWindow, calls: list[tuple[Any, ...]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    dialog = _open(window, monkeypatch, "restart")
     monkeypatch.setattr(several_ui.several, "TYPED_FROM", 2)
-    dialog.when.setCurrentIndex(0)
+    dialog = _open(window, monkeypatch, "restart")
     assert dialog.action.text() == "&Restart 2 hosts now"
     assert not dialog.typed.isHidden() and not dialog.note.isHidden()
     assert dialog.note.text().startswith("Now restarts them at once, with no warning on their")
@@ -335,6 +338,43 @@ def test_log_off_has_a_row_per_person_and_spares_anyone_unticked(
     first = dialog.table.topLevelItem(0)
     assert first is not None and first.text(RESULT) == "Logged off ana on Desk 1."
     assert dialog.where.text().startswith("1 of 1 person logged off.<br>")
+    dialog.reject()
+
+
+def test_after_a_log_off_the_pc_s_users_are_read_again_even_during_a_refresh(
+    window: CapyWindow, calls: list[tuple[Any, ...]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gone: set[int] = set()
+
+    def people(address: str, _account: object = None) -> list[Session]:
+        if address == "192.0.2.3":
+            raise RemoteError(Reason.UNREACHABLE, 53)
+        signed = [ANA, BRUNO] if address == "192.0.2.1" else []
+        return [s for s in signed if s.session_id not in gone]
+
+    monkeypatch.setattr(sessions, "read_sessions", people)
+    monkeypatch.setattr(sessions, "log_off", lambda _address, number, _account: gone.add(number))
+    release = threading.Event()
+
+    def probe(address: str, _ports: object) -> tuple[status.Status, None]:
+        if address == "192.0.2.2":
+            release.wait(10)
+        return status.Status.ONLINE, None
+
+    monkeypatch.setattr(status, "probe", probe)
+    tool = window.hosts
+    assert tool.document is not None
+    hosts = {h.name: h for h in tool.document.hosts.hosts}
+    dialog = _open(window, monkeypatch, "log-off")
+    tool.check_hosts([hosts["Desk 2"]], status=True, users=False)
+    assert tool.checking()
+    dialog.go()
+    _ran(dialog)
+    read = lambda: tool._users_found.get(hosts["Desk 1"].id)  # noqa: E731, SLF001
+    _wait(lambda: (read() or (None,))[0] == ())
+    assert tool.checking()
+    release.set()
+    _wait(lambda: not tool.checking())
     dialog.reject()
 
 
@@ -445,7 +485,7 @@ def test_a_late_read_that_answers_as_another_pc_is_never_tried_again_nor_counted
     dialog._try_again()  # noqa: SLF001
     assert [c[1] for c in calls if c[0] == "restart"] == ["192.0.2.1"]
     head = dialog.where.text().split("<br>")[0]
-    assert head.startswith("1 of 4 restarts at ")
+    assert head.startswith("1 of 4 is restarting. ")
     assert head.endswith(
         "1 didn't answer; 1 answered as another PC; 1 skipped: not read in time."
     )  # fmt: skip
@@ -466,6 +506,7 @@ def test_closing_the_window_mid_run_still_records_what_was_already_sent(
     said: list[str] = []
     monkeypatch.setattr(window.hosts, "keep_saying", said.append)
     dialog = _open(window, monkeypatch, "restart")
+    dialog.when.setCurrentIndex(2)
     dialog.go()
     _wait(started.is_set)
     dialog.reject()
@@ -491,6 +532,7 @@ def test_cancel_the_rest_starts_no_new_host(
 
     monkeypatch.setattr(power, "restart", slow)
     dialog = _open(window, monkeypatch, "restart")
+    dialog.when.setCurrentIndex(2)
     dialog.go()
     _wait(started.is_set)
     assert not dialog.stop.isHidden() and dialog.copy.isHidden()
@@ -524,6 +566,7 @@ def test_a_refused_typed_account_stops_and_another_reruns_only_the_refused(
     monkeypatch.setattr(power, "restart", refused_by_admin)
     monkeypatch.setattr(window.hosts, "_accounts_of", lambda found: {k: ADMIN for k, _a in found})
     dialog = _open(window, monkeypatch, "restart")
+    dialog.when.setCurrentIndex(2)
     dialog.go()
     _ran(dialog)
     assert [c[1:] for c in calls if c[0] == "restart"] == [("192.0.2.1", ADMIN)]
@@ -650,9 +693,10 @@ def test_the_commands_for_several_hosts_sit_in_their_groups_and_open_the_window(
     menu = QMenu()
     window.hosts.fill_item_menu(menu, hosts)
     groups = {a.text(): a.menu() for a in menu.actions() if a.menu() is not None}
-    assert list(groups)[:5] == ["Folders", "Admin tools", "Users", "Printers", "Power"]
+    assert list(groups)[:6] == ["Check", "Folders", "Admin tools", "Users", "Printers", "Power"]
     texts = {name: [a.text() for a in m.actions()] for name, m in groups.items()
              if isinstance(m, QMenu)}  # fmt: skip
+    assert texts["Check"] == ["Don't ask for another account for 4 hosts"]
     assert texts["Users"] == ["Send a message to 4 hosts…", "Log off everyone on 4 hosts…"]
     assert texts["Printers"] == ["Restart Print Spooler on 4 hosts…"]
     assert texts["Power"] == [

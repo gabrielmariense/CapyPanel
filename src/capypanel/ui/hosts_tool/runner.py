@@ -12,11 +12,13 @@ from PySide6.QtWidgets import QDialog, QWidget
 
 from capypanel.core.hosts import commands as host_commands
 from capypanel.core.i18n import _, ngettext
-from capypanel.core.remote import access, places, power, services, sessions, wake
+from capypanel.core.remote import access, checks, places, power, services, sessions, wake
 from capypanel.core.remote.access import Account, Reason, RemoteError, code_text
+from capypanel.core.remote.checks import Found
 from capypanel.core.remote.inventory import PowerShellBlocked
 from capypanel.core.remote.places import Console
 from capypanel.core.remote.sessions import Session
+from capypanel.core.remote.status import Status
 from capypanel.ui import checks as check_texts
 from capypanel.ui.at_once import AT_ONCE
 from capypanel.ui.checks import AccountDialog
@@ -350,8 +352,8 @@ class Runner(QObject):
         self._parent = parent
         handler = {
             "all-checks": self._all_checks,
-            "status": lambda t, r: self._tool.check_target(t, status=True, users=False, report=r),
-            "users": lambda t, r: self._tool.check_target(t, status=False, users=True, report=r),
+            "status": lambda t, r: self._tool.check_target(t, users=False, report=r),
+            "users": lambda t, r: self._tool.check_target(t, users=True, report=r),
             "facts": lambda t, r: self.read_facts(t, report=r),
             "programs": self._programs,
             "c-share": lambda t, r: self._open(t, r, "c-share", lambda: places.share(t.address)),
@@ -372,6 +374,7 @@ class Runner(QObject):
             "spooler": self._spooler,
             "restart-service": self._services,
             "drives": self._drives,
+            host_commands.NO_ACCOUNT_ASK: self._tool.switch_account_ask,
         }
         if command_id in ("log-off", "disconnect"):
             if session is not None:
@@ -389,7 +392,7 @@ class Runner(QObject):
         return self._parent_widget()
 
     def _all_checks(self, target: HostTarget, report: Report) -> None:
-        self._tool.check_target(target, status=True, users=True, report=report)
+        self._tool.check_target(target, users=True, report=report)
         self.read_facts(target, report=report)
 
     def _open(
@@ -544,7 +547,7 @@ class Runner(QObject):
                 else _("Disconnected {user} on {host}.")
             )
             report(command_id, Outcome(text.format(user=who, host=escape(target.name))))
-            self._tool.check_target(target, status=False, users=True, report=None)
+            self._tool.recheck(target)
 
         def failed(error: BaseException) -> None:
             action = (_("log off {user}") if log_off else _("disconnect {user}")).format(user=who)
@@ -869,7 +872,22 @@ class Runner(QObject):
             self.facts_changed.emit(target.key)
             self._facts_failed(target, error, report)
 
-        self._start(quick, quick_done, quick_failed)
+        def probed(found: Found) -> None:
+            self._tool.keep_status(target.key, found)
+            if found.status is Status.ONLINE:
+                self._start(quick, quick_done, quick_failed)
+                return
+            gone = RemoteError(Reason.UNREACHABLE)
+            self._tool.keep_facts(target, quick_error=gone, slow_error=gone)
+            self.facts_changed.emit(target.key)
+            self._facts_failed(target, gone, report)
+
+        def unprobed(error: BaseException) -> None:
+            windows.log_failed("Status", target.name, error)
+            self._start(quick, quick_done, quick_failed)
+
+        wanted = self._tool.status_check()
+        self._start(lambda: checks.run(target.address, wanted), probed, unprobed)
 
     def read_light_facts(self, target: HostTarget) -> None:
         from capypanel.core.remote import inventory

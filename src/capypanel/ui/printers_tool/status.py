@@ -92,6 +92,7 @@ NO_ACCOUNT, REFUSED = "none", "refused"
 
 class Attention(Enum):
     STOPPED = "stopped"
+    PRINTER_ERROR = "printer_error"
     OFFLINE = "offline"
     LOW = "low"
 
@@ -103,12 +104,16 @@ class Reason(Enum):
     STOPPED = "stopped"
     OFFLINE = "offline"
     LOW = "low"
+    PRINTER_ERROR = "printer_error"
 
     @property
     def kind(self) -> Attention:
-        return {Reason.OFFLINE: Attention.OFFLINE, Reason.LOW: Attention.LOW}.get(
-            self, Attention.STOPPED
-        )
+        kinds = {
+            Reason.OFFLINE: Attention.OFFLINE,
+            Reason.LOW: Attention.LOW,
+            Reason.PRINTER_ERROR: Attention.PRINTER_ERROR,
+        }
+        return kinds.get(self, Attention.STOPPED)
 
     def words(self) -> str:
         return {
@@ -118,10 +123,13 @@ class Reason(Enum):
             Reason.STOPPED: lambda: _("Stopped"),
             Reason.OFFLINE: lambda: _("Offline"),
             Reason.LOW: lambda: _("Supply low"),
+            Reason.PRINTER_ERROR: lambda: _("Printer error"),
         }[self]()
 
 
-DEFAULT_REASONS = frozenset({Reason.OFFLINE, Reason.JAMMED, Reason.NO_TONER, Reason.LOW})
+DEFAULT_REASONS = frozenset(
+    {Reason.OFFLINE, Reason.JAMMED, Reason.NO_TONER, Reason.LOW, Reason.PRINTER_ERROR}
+)
 _STOP_REASONS = {
     Problem.JAMMED: Reason.JAMMED,
     Problem.NO_PAPER: Reason.NO_PAPER,
@@ -170,6 +178,8 @@ def status(checked: Checked | None, low: int) -> Cell:
     reading = checked.reading
     tip = "\n".join((_("Checked {when}.").format(when=when), *reading.messages))
     stops = [problem for problem in _STOPS if problem in reading.problems]
+    if printer_error(reading):
+        return Cell(_("Printer error"), tip, red())
     if stops or reading.device is Device.DOWN:
         if stops:
             return _worded(*_problem_words(stops[0]), tip, red())
@@ -198,9 +208,18 @@ def reasons(checked: Checked | None, low: int) -> list[Reason]:
     found = [_STOP_REASONS[p] for p in stops if p in _STOP_REASONS]
     if not stops and reading.device is Device.DOWN:
         found.append(Reason.STOPPED)
+    if printer_error(reading):
+        found.append(Reason.PRINTER_ERROR)
     if any(is_low(s, low) for s in reading.supplies):
         found.append(Reason.LOW)
     return found
+
+
+def printer_error(reading: Reading) -> bool:
+    """Paused with a critical alert of its own: some printers stop on a fault (a fuser error)
+    and report only that they're paused."""
+    stops = [problem for problem in _STOPS if problem in reading.problems]
+    return stops == [Problem.OFFLINE] and bool(reading.critical)
 
 
 def attention(
@@ -214,7 +233,7 @@ def status_words() -> list[str]:
     states = [said() for said in _STATES.values()]
     others = (_("Not checked"), _("Offline"), _("Refused"), _("Unreadable"), _("Stopped"),
               _("Needs attention"), _("Ready"), _("Ink low"), _("Toner low"),
-              _("Waste nearly full"), _("Supply low"))  # fmt: skip
+              _("Waste nearly full"), _("Supply low"), _("Printer error"))  # fmt: skip
     return [*problems, *states, *others]
 
 

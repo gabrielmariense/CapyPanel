@@ -1,3 +1,4 @@
+import re
 from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
@@ -34,6 +35,9 @@ def test_attention_is_the_first_reason_that_is_ticked() -> None:
     assert status.attention(Checked(NOW, refused="user"), 10) is None
     found = [Reason.LOW, Reason.JAMMED, Reason.OFFLINE, Reason.LOW, Reason.NO_PAPER]
     assert reasons_text(found) == "2 stopped, 1 offline, 2 low"
+    assert reasons_text([Reason.OFFLINE, Reason.PRINTER_ERROR]) == "1 with an error, 1 offline"
+    errors = [Reason.PRINTER_ERROR, Reason.JAMMED, Reason.PRINTER_ERROR]
+    assert reasons_text(errors) == "1 stopped, 2 with an error"
 
     no_paper = Checked(NOW, Reading(device=Device.DOWN, problems=frozenset({Problem.NO_PAPER})))
     assert status.reasons(no_paper, 10) == [Reason.NO_PAPER]
@@ -49,7 +53,8 @@ def test_attention_is_the_first_reason_that_is_ticked() -> None:
     low_too = Checked(NOW, Reading(problems=frozenset({Problem.NO_PAPER}),
                                    supplies=(Supply("Black", SupplyKind.TONER, 4),)))  # fmt: skip
     assert status.attention(low_too, 10) is Reason.LOW
-    assert {Reason.OFFLINE, Reason.JAMMED, Reason.NO_TONER, Reason.LOW} == DEFAULT_REASONS
+    defaults = {Reason.OFFLINE, Reason.JAMMED, Reason.NO_TONER, Reason.LOW, Reason.PRINTER_ERROR}
+    assert defaults == DEFAULT_REASONS
 
 
 @pytest.fixture
@@ -93,7 +98,8 @@ def test_the_strip_and_the_rail_count_show_what_needs_attention(window: CapyWind
         tool._checked[ids[name]] = checked
     tool._count_attention()
     assert not strip.isHidden() and not badge.isHidden() and badge.text() == "3"
-    assert strip._words == "<b>3 printers</b> need attention: 1 stopped, 1 offline, 1 low."
+    words = re.sub("</?span[^>]*>", "", strip._words)
+    assert words == "<b>3 printers</b> need attention: 1 stopped, 1 offline, 1 low."
     assert (
         window.rail.buttons["printers"].toolTip() == "Printers (Ctrl+2)\n3 printers need attention"
     )

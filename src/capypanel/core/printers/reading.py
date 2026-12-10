@@ -30,7 +30,8 @@ _COUNTER_UNIT, _LIFE_COUNT = 3, 4
 _PAGE_UNITS = {7, 8}  # impressions, sheets (others count distance or time, not pages)
 _RECEPTACLE = 4  # prtMarkerSuppliesClass: a box that fills up (waste toner), not one that empties
 _SOME_LEFT = -3  # a level the printer can't measure, but it says there's some left
-_SERIOUS = {3, 4}  # alert severities: critical, warning (others are just information)
+_CRITICAL = 3
+_SERIOUS = {_CRITICAL, 4}  # alert severities: critical, warning (others are just information)
 
 # Brands by the maker's number in the printer's sysObjectID (1.3.6.1.4.1.<number>...).
 _MAKERS = {
@@ -128,6 +129,7 @@ class Reading:
     device: Device = Device.UNKNOWN
     problems: frozenset[Problem] = frozenset()
     messages: tuple[str, ...] = ()
+    critical: tuple[str, ...] = ()
     supplies: tuple[Supply, ...] = ()
     pages: int | None = None
     brand: str = ""
@@ -188,6 +190,7 @@ def read(
         device=_DEVICES.get(device_status, Device.UNKNOWN) if device_status else Device.UNKNOWN,
         problems=_problems(details[f"{HR_PRINTER_ERRORS}.{device}"]),
         messages=_messages(alerts),
+        critical=_messages(alerts, {_CRITICAL}),
         supplies=supplies,
         pages=_pages(markers),
         brand=brand,
@@ -351,9 +354,11 @@ def _brand_levels(session: snmp.Session, brand: str) -> dict[str, int]:
     return levels
 
 
-def _messages(rows: list[tuple[str, snmp.Value]]) -> tuple[str, ...]:
+def _messages(
+    rows: list[tuple[str, snmp.Value]], severities: set[int] = _SERIOUS
+) -> tuple[str, ...]:
     seen: dict[str, None] = {}
     for row in _table(rows, ALERTS).values():
-        if _number(row.get(_SEVERITY)) in _SERIOUS and (text := _text(row.get(_ALERT_TEXT))):
+        if _number(row.get(_SEVERITY)) in severities and (text := _text(row.get(_ALERT_TEXT))):
             seen[text] = None
     return tuple(seen)

@@ -43,7 +43,7 @@ class State(StrEnum):
     PROTECTED = "protected"  # one of Windows' own, or the built-in Administrator's
     OUTSIDE = "outside"
     IN_USE = "in-use"
-    REVIEW = "review"  # a .bak entry: fixed by hand, never deleted here
+    FAILED = "failed"  # a .bak entry: a profile that failed to load
     READY = "ready"
 
 
@@ -65,7 +65,7 @@ class Profile:
 
     @property
     def ready(self) -> bool:
-        return self.state is State.READY
+        return self.state in (State.READY, State.FAILED)
 
 
 @dataclass(frozen=True)
@@ -243,7 +243,7 @@ def _state(protected: bool, outside: bool, loaded: bool, kind: Kind) -> State:
         return State.OUTSIDE
     if loaded:
         return State.IN_USE
-    return State.REVIEW if kind is Kind.BACKUP else State.READY
+    return State.FAILED if kind is Kind.BACKUP else State.READY
 
 
 def _own_paths(facts: Mapping[str, Any], root: str) -> frozenset[str]:
@@ -452,9 +452,11 @@ def delete(
     else:
         try:
             check_reachable(host)
+            names = name_of or (lambda sid: account_of(host, sid))
             if profile.kind is Kind.FOLDER:
-                names = name_of or (lambda sid: account_of(host, sid))
                 done = _delete_folder(scanned, profile, account, opened, names)
+            elif profile.kind is Kind.BACKUP:
+                done = _delete_backup(scanned, profile, account, opened, names)
             elif profile.kind is Kind.ENTRY and profile.key:
                 done = _delete_entry(host, profile, account, opened)
             else:
@@ -482,13 +484,17 @@ def _delete_profile(host: str, profile: Profile, account: Account | None) -> Del
 
 
 def _delete_entry(host: str, profile: Profile, account: Account | None, opened: Opened) -> Deleted:
-    from capypanel.core.remote import inventory
-
     if not _KEY.fullmatch(profile.key):
         return Deleted(profile, Outcome.SKIPPED, Why.CHANGED)
     with as_account(account):
         if _look(opened, profile.path) is not None:
             return Deleted(profile, Outcome.SKIPPED, Why.CHANGED)
+    return _drop_entry(host, profile, account)
+
+
+def _drop_entry(host: str, profile: Profile, account: Account | None) -> Deleted:
+    from capypanel.core.remote import inventory
+
     answer = inventory.run_cim(
         _DELETE_ENTRY,
         host,
@@ -496,6 +502,39 @@ def _delete_entry(host: str, profile: Profile, account: Account | None, opened: 
         values={"key": profile.key, "sid": profile.sid, "path": profile.path},
     )
     return _answered(profile, answer)
+
+
+def _delete_backup(
+    scanned: Scan, profile: Profile, account: Account | None, opened: Opened, name_of: NameOf
+) -> Deleted:
+    """Scanned again first; the folder goes before the entry, and never while another names it."""
+    from capypanel.core.remote import inventory
+
+    host, root = scanned.host, scanned.root
+    key = profile.key.casefold()
+    if not (
+        _KEY.fullmatch(profile.key) and key.endswith(".bak") and key[:-4] == profile.sid.casefold()
+    ):
+        return Deleted(profile, Outcome.SKIPPED, Why.CHANGED)
+    if profile.path.rpartition("\\")[0].casefold() != root.casefold():
+        return Deleted(profile, Outcome.SKIPPED, Why.CHANGED)
+    facts = inventory.run_cim(_FACTS, host, account)
+    with as_account(account):
+        now = _combine(host, facts, opened, name_of).profiles
+        same = next((p for p in now if p.ident == profile.ident), None)
+        if same is None:
+            return Deleted(profile, Outcome.SKIPPED, Why.GONE)
+        if same.kind is not Kind.BACKUP or same.path.casefold() != profile.path.casefold():
+            return Deleted(profile, Outcome.SKIPPED, Why.CHANGED)
+        if not same.ready:
+            why = {State.IN_USE: Why.IN_USE, State.PROTECTED: Why.PROTECTED}
+            return Deleted(profile, Outcome.SKIPPED, why.get(same.state, Why.CHANGED))
+        folder = profile.path.casefold()
+        shared = any(p.ident != same.ident and p.path.casefold() == folder for p in now)
+        left = [] if shared else remove_tree(opened(profile.path))
+    if left:
+        return Deleted(profile, Outcome.FAILED, Why.LEFT, left[0])
+    return _drop_entry(host, profile, account)
 
 
 def _delete_folder(
