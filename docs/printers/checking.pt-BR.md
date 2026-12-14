@@ -131,8 +131,8 @@ detalhes.
    para cada motivo: **Erro da impressora**, **Offline**, **Papel atolado**, **Parada**, **Sem
    papel**, **Sem toner** e **Suprimento baixo**.
 2. Marque um motivo em **No CapyPanel** para ele entrar na contagem vermelha e na faixa, e em
-   **Notificação do Windows** para ser avisado dele depois de um Atualizar sozinho.
-3. Clique em **Salvar**.
+   **Notificação do Windows** para ser avisado dele depois de um Atualizar sozinho. A marca vale
+   na hora.
 
 Para começar, **Offline**, **Papel atolado**, **Sem toner**, **Erro da impressora** e **Suprimento
 baixo** vêm marcados nas duas colunas. O **Restaurar padrão** volta para eles; fica apagado enquanto

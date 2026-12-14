@@ -127,8 +127,8 @@ code and several sentences, is in the cell's tooltip and in full under its name 
    each reason: **Offline**, **Out of paper**, **Out of toner**, **Paper jam**, **Printer error**,
    **Stopped** and **Supply low**.
 2. Tick a reason under **In CapyPanel** to have it counted by the red count and the strip, and
-   under **Windows notification** to be told about it after a Refresh on its own.
-3. Click **Save**.
+   under **Windows notification** to be told about it after a Refresh on its own. A tick applies
+   at once.
 
 To begin with, **Offline**, **Paper jam**, **Out of toner**, **Printer error** and **Supply low**
 are ticked in both columns. **Restore default** goes back to them; it's greyed while they're what's

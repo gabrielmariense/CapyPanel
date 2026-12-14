@@ -253,3 +253,11 @@ rows. It opens the same window with the PC already in **Host**; nothing connects
 | <a id="connect-password-not-deleted"></a>"Couldn't delete the password saved in Windows Credential Manager: …" | Windows refused to delete it, so it's still saved | Delete it there yourself: Control Panel › **Credential Manager** › **Windows Credentials**, under "CapyPanel/" |
 | <a id="connect-couldnt-start"></a>"Couldn't start … for …: …" | Windows couldn't run the remote tool, such as Remote Desktop or the VNC viewer, or an UltraVNC profile's own settings file couldn't be read. Its reason follows the colon | Check the tool's path under **Remote tools** in Settings › Hosts › Connecting |
 | <a id="connect-settings-not-saved"></a>"Couldn't save the connection profiles: …", "Couldn't save how PCs are read: …" or "Couldn't save where the tools are: …" | Windows refused to write that part of Settings › Hosts › Connecting. Its reason follows the colon. A part for everyone on this PC needs an administrator | Fix what the reason names, then make the change again |
+
+### Older versions <a id="connecting-older-versions"></a>
+
+Messages an older CapyPanel may show. They stay here so its links still land on them.
+
+| Message | What it means | What to do |
+|---|---|---|
+| <a id="connect-settings-file-unusable"></a>"Couldn't use “…”: …" | Up to 0.31.0, a connection profile could name a viewer settings file, and that file can't be read | Pick another file in the profile or fix that one, or update CapyPanel: from 0.31.1 a profile doesn't pick one |
