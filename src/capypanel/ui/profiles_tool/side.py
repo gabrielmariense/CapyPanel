@@ -178,10 +178,9 @@ class EntryDelegate(QStyledItemDelegate):
         return icon, QRect(left, top, max(right - left, 0), height), words
 
     def tip(self, rect: QRect, metrics: QFontMetrics, entry: Entry) -> str:
-        if entry.tip:
-            return entry.tip
         name = self.boxes(rect, metrics, entry)[1]
-        return entry.name if metrics.horizontalAdvance(entry.name) > name.width() else ""
+        cut = metrics.horizontalAdvance(entry.name) > name.width()
+        return "\n".join(line for line in (entry.name if cut else "", entry.tip) if line)
 
     def paint(self, painter: QPainter, option: QStyleOptionViewItem, index: Index) -> None:
         entry = index.data(ENTRY)

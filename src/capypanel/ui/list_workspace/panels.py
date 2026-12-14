@@ -329,6 +329,8 @@ class NavigationPane(QWidget):
                     self.groups.setAutoScroll(scrolls and (reveal or not _inside_closed(item)))
                     self.groups.setCurrentItem(item)
                     self.groups.setAutoScroll(scrolls)
+                    if reveal:
+                        self.groups.scrollToItem(item)
                     return wanted
         if wanted.kind == "nogroup":
             self.everything.setCurrentItem(self._no_group_item)

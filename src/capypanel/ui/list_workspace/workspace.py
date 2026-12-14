@@ -977,20 +977,21 @@ class ListWorkspace(Tool):
         ):
             self._arrange(order)
 
-    def _groups_dragged(self) -> None:
-        self._arrange(self.nav.groups.order())
+    def _groups_dragged(self, ids: list[str]) -> None:
+        if self._arrange(self.nav.groups.order()) and ids:
+            self.nav.select_group(ids[0])
 
-    def _arrange(self, order: list[tuple[str, str | None]]) -> None:
+    def _arrange(self, order: list[tuple[str, str | None]]) -> bool:
         doc = self._writable()
         if doc is None:
-            return
+            return False
         try:
             new = doc.hosts.arrange_groups(order)
         except HostListRuleError as e:
             self._error(str(e), place="hosts-list-rule")
             self.refresh()
-            return
-        self._commit(new)
+            return False
+        return self._commit(new)
 
     def move_group(self, group_id: str, parent: str | None) -> None:
         doc = self._writable()

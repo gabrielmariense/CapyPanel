@@ -472,10 +472,10 @@ class ListsGeneralPage(Page):
 
     def _show_first_text(self) -> None:
         show, group = self._first
+        name = group_path(self._host_list, group) if self._host_list is not None else ""
         if self.start_choice() == locations.START_LAST:
             self.show_first.setText(_("Each list's choice"))
-        elif show == locations.SHOW_GROUP:
-            name = group_path(self._host_list, group) if self._host_list is not None else group
+        elif show == locations.SHOW_GROUP and name:
             self.show_first.setText(_("Group: {name}").format(name=name))
         else:
             labels = {locations.SHOW_LAST: _("Where I left off")}

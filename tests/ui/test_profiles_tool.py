@@ -405,6 +405,10 @@ def test_the_panels_open_wide_enough_for_long_names(window: CapyWindow) -> None:
     assert words.width() >= metrics.horizontalAdvance("12:57") and words.right() <= rect.right()
     assert metrics.elidedText(long_name, Qt.TextElideMode.ElideRight, name.width()).endswith("…")
     assert delegate.tip(rect, metrics, entry) == long_name
+    scanning = side.Entry("@x", long_name, "12:57", tip="Scanning the profiles…")
+    assert delegate.tip(rect, metrics, scanning) == f"{long_name}\nScanning the profiles…"
+    short = side.Entry("@y", "PC-1", "12:57", tip="Scanning the profiles…")
+    assert delegate.tip(rect, metrics, short) == "Scanning the profiles…"
     lines.close()
 
 

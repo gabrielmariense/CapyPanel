@@ -138,7 +138,7 @@ class HostDropTree(QTreeWidget):
 
 
 class GroupTree(HostDropTree):
-    rearranged = Signal()
+    rearranged = Signal(list)
     closed_changed = Signal()
 
     def __init__(self) -> None:
@@ -297,8 +297,8 @@ class GroupTree(HostDropTree):
         return moved
 
     def dropEvent(self, event: QDropEvent) -> None:
+        ids = _group_ids(event)
         if self._onto_empty_space(event):
-            ids = bytes(event.mimeData().data(GROUPS_MIME).data()).decode().split("\n")
             dragged = [i for i in _all_items(self.top()) if i.data(0, ROLE_ID) in ids]
             open_ids = set().union(*(_expanded_ids(i) for i in dragged))
             scrolled = self.verticalScrollBar().value()
@@ -310,12 +310,19 @@ class GroupTree(HostDropTree):
                 if item.data(0, ROLE_ID) in ids:
                     _expand(item, open_ids)
             self.verticalScrollBar().setValue(scrolled)
-            self.rearranged.emit()
+            self.rearranged.emit(ids)
             return
         hosts = event.mimeData().hasFormat(HOSTS_MIME)
         super().dropEvent(event)
         if not hosts:
-            self.rearranged.emit()
+            self.rearranged.emit(ids)
+
+
+def _group_ids(event: QDropEvent) -> list[str]:
+    data = event.mimeData()
+    if not data.hasFormat(GROUPS_MIME):
+        return []
+    return [i for i in bytes(data.data(GROUPS_MIME).data()).decode().split("\n") if i]
 
 
 class GroupsHeading(QLabel):
@@ -336,10 +343,10 @@ class GroupsHeading(QLabel):
 
     def dropEvent(self, event: QDropEvent) -> None:
         self._show_target(False)
-        ids = bytes(event.mimeData().data(GROUPS_MIME).data()).decode().split("\n")
+        ids = _group_ids(event)
         event.setDropAction(Qt.DropAction.CopyAction)
         event.accept()
-        for group_id in (i for i in ids if i):
+        for group_id in ids:
             self.group_dropped.emit(group_id)
 
     def _show_target(self, shown: bool) -> None:
