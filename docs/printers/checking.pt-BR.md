@@ -105,8 +105,8 @@ detalhes.
 
 - Uma impressora **requer atenção** quando um dos motivos marcados em **No CapyPanel** vale para
   ela (veja [Escolher quais problemas avisam](#escolher-quais-problemas-avisam)). Para começar, são
-  **Offline**, **Papel atolado**, **Sem toner** ou **Suprimento baixo**: um toner, tinta, cilindro
-  ou caixa no nível baixo ou abaixo dele.
+  **Offline**, **Papel atolado**, **Sem toner**, **Erro da impressora** ou **Suprimento baixo**: um
+  toner, tinta, cilindro ou caixa no nível baixo ou abaixo dele.
 - Uma contagem vermelha no ícone de Impressoras na barra lateral e uma faixa acima da tabela dizem
   quantas, como em "3 impressoras requerem atenção: 1 parada, 1 offline, 1 com suprimento baixo." O
   **Mostrar** lista só essas impressoras; o **Mostrar todas** volta.
@@ -116,7 +116,8 @@ detalhes.
 
     A mensagem "Requer atenção" da própria impressora não conta, e nem a **Recusada** e a
     **Ilegível**: essas dizem que o CapyPanel não conseguiu ler a impressora, não que ela está com
-    problema. Na faixa, papel atolado, sem papel e sem toner contam como "parada".
+    problema. Na faixa, papel atolado, sem papel e sem toner contam como "parada", e erro da
+    impressora tem as próprias palavras, como em "1 com erro".
 
     O **Mostrar** tira as impressoras da lista inteira: qualquer grupo, tag ou pesquisa é limpo
     antes, para nenhuma delas ficar escondida. A faixa passa a dizer "Mostrando as 3 impressoras que
@@ -124,30 +125,35 @@ detalhes.
 
 ## Escolher quais problemas avisam <a id="printers-checking-choose-which-problems-warn"></a>
 
-![A seção Avisos nas Configurações: uma linha por motivo, marcada em No CapyPanel e Notificação do Windows, no padrão, e o que Offline, Parada e Suprimento baixo querem dizer embaixo da tabela](../images/settings-printers-warnings-dark-pt-BR.png)
+![A seção Avisos nas Configurações: uma linha por motivo, marcada em No CapyPanel e Notificação do Windows, no padrão, e o que Erro da impressora, Offline, Parada e Suprimento baixo querem dizer embaixo da tabela](../images/settings-printers-warnings-dark-pt-BR.png)
 
 1. Abra **Configurações > Impressoras > Avisos e suprimentos**. A seção **Avisos** tem uma linha
-   para cada motivo: **Offline**, **Papel atolado**, **Parada**, **Sem papel**, **Sem toner** e
-   **Suprimento baixo**.
+   para cada motivo: **Erro da impressora**, **Offline**, **Papel atolado**, **Parada**, **Sem
+   papel**, **Sem toner** e **Suprimento baixo**.
 2. Marque um motivo em **No CapyPanel** para ele entrar na contagem vermelha e na faixa, e em
    **Notificação do Windows** para ser avisado dele depois de um Atualizar sozinho.
 3. Clique em **Salvar**.
 
-Para começar, **Offline**, **Papel atolado**, **Sem toner** e **Suprimento baixo** vêm marcados nas
-duas colunas. O **Restaurar padrão** volta para eles; fica apagado enquanto são eles os marcados. As
-marcas só escolhem o que avisa: a coluna **Status** da tabela e os Detalhes sempre mostram todos os
-problemas.
+Para começar, **Offline**, **Papel atolado**, **Sem toner**, **Erro da impressora** e **Suprimento
+baixo** vêm marcados nas duas colunas. O **Restaurar padrão** volta para eles; fica apagado enquanto
+são eles os marcados. As marcas só escolhem o que avisa: a coluna **Status** da tabela e os Detalhes
+sempre mostram todos os problemas.
 
 ??? note "Mais sobre os motivos"
 
     - **Parada** é uma impressora parada sem dizer o motivo, como num erro de serviço. **Offline**
       é uma que não respondeu ao Atualizar. **Suprimento baixo** é um suprimento no **Nível baixo de
       suprimento**, em **Suprimentos** na mesma página, ou abaixo dele.
+    - **Erro da impressora** é uma impressora que só diz que está pausada enquanto os Detalhes
+      mostram um erro dela, como algumas fazem quando param numa falha, por exemplo do fusor. O
+      Status passa a dizer **Erro da impressora**. Uma impressora pausada sem erro dela continua
+      **Pausada**.
     - Uma impressora conta quando qualquer um dos motivos marcados vale para ela, e a faixa e a
       notificação dizem qual.
-    - Porta aberta, bandeja faltando, bandeja de saída cheia, impressora pausada ou suprimento
-      faltando aparecem no Status e nos Detalhes, mas nunca avisam: só acontecem enquanto alguém
-      está na impressora. Uma impressora parada por um deles também não conta como **Parada**.
+    - Porta aberta, bandeja faltando, bandeja de saída cheia, impressora pausada sem erro dela ou
+      suprimento faltando aparecem no Status e nos Detalhes, mas nunca avisam: só acontecem enquanto
+      alguém está na impressora. Uma impressora parada por um deles também não conta como
+      **Parada**.
     - Antes da 0.27, as Configurações tinham uma única escolha de **Notificação do Windows**. Ela
       passa uma vez para a tabela: **Desligado** não marca nenhuma notificação, **Também suprimento
       baixo** marca todos os motivos, e **Parada ou offline** fica com as marcas acima.
