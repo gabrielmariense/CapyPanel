@@ -51,6 +51,7 @@ def test_compact_rows_take_a_quarter_off_table_rows_and_are_kept(window: CapyWin
 def test_a_window_opened_with_compact_saved_starts_compact(
     qapp: QApplication, tmp_path: Path
 ) -> None:
+    (tmp_path / settings.PORTABLE_MARKER).touch()
     win = CapyWindow(settings.resolve_paths(tmp_path), {"schema": 1, "rows": "compact"})
     assert rows.compact()
     win.close()
