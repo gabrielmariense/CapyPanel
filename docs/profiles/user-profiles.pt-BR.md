@@ -59,10 +59,9 @@ contam.
     - À direita, o **Andamento** acompanha cada host numa aba, como em "4 hosts em abas · 2
       trabalhando · 2 concluídos". Embaixo dele, **Hosts exibidos** resume o grupo escolhido, e
       **Marcados nas abas** lista os hosts com perfis marcados; um clique vai para a aba dele.
-      Quando um cartão tem mais linhas do que cabem, a última, como **e mais 3…**, é um link: o menu
-      dele lista o resto com a situação de cada um, e escolher um faz o mesmo que um clique na linha
-      dele. Com um host escolhido, o cartão mostra o **Endereço**, o **Grupo**, o **Escaneado às** e
-      o **Como**, a conta.
+      Quando um cartão tem mais linhas do que cabem, elas rolam: o **Andamento** mostra quatro por
+      vez, e o **Marcados nas abas** ocupa a altura livre do cartão. Com um host escolhido, o cartão
+      mostra o **Endereço**, o **Grupo**, o **Escaneado às** e o **Como**, a conta.
     - O painel de grupos aqui é só leitura: os grupos são criados no Hosts.
     - As abas nunca se reordenam sozinhas: uma nova abre na ponta direita, e o **▾** no fim da barra
       de abas lista todas; quando elas não cabem, as setas ao lado rolam a barra. O botão direito
@@ -84,7 +83,7 @@ A aba de um host lista os perfis dele com **Usuário**, **Último uso**, **Taman
 | **Em uso** | "Esta pessoa está conectada agora. Só pode ser excluído depois que ela sair." |
 | **Protegido** | "É do próprio Windows. Nunca é excluído aqui." O Administrador interno é um deles |
 | **Fora de Users** | A pasta não fica na pasta Users, e o CapyPanel só exclui perfis lá |
-| **Revisar** | "Um registro .bak: um perfil que falhou ao carregar. O CapyPanel nunca exclui estes; o conserto é manual, no registro." |
+| **Falhou ao carregar** | "Um registro .bak: um perfil que falhou ao carregar. Pode ser excluído como os outros: a pasta e este registro." |
 
 As linhas que não podem ser excluídas ficam esmaecidas e não têm caixa de marcar. Para ver os
 antigos primeiro, ponha o **Sem uso há:** em 3 ou 6 meses, ou um ano.
@@ -142,8 +141,9 @@ junto: não há lixeira nem cópia."
     - O **Cancelar o restante** deixa o perfil em andamento terminar e não começa nenhum outro.
       Quando acaba, o cartão diz **Exclusão concluída**, com o que foi liberado, e **Abrir o
       histórico**.
-    - Os perfis do próprio Windows e o Administrador interno nunca são excluídos, e um registro
-      `.bak` fica para você consertar à mão.
+    - Os perfis do próprio Windows e o Administrador interno nunca são excluídos. Um registro
+      `.bak` sai como os outros: a pasta, a não ser que outro registro a cite, e depois o registro.
+      Se um arquivo fica na pasta, o registro fica também, e a próxima exclusão termina o serviço.
     - Até **EXCLUIR** ser digitado, o **Cancelar** é o botão padrão; depois, o Enter aperta o âmbar.
     - Sair do CapyPanel enquanto um host exclui pergunta antes (veja
       [Primeiros passos](../getting-started.pt-BR.md#fechar-o-capypanel-ou-deixa-lo-na-bandeja)).

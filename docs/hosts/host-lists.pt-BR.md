@@ -262,10 +262,11 @@ Uma lista nova pede um **Nome** e para quem ela é, em **Para:** **Todos neste P
     a Lixeira para todos, e **Cancelar** é o padrão. A lista padrão e a pessoal não podem ser
     removidas, e remover a lista aberta abre a padrão.
 
-    Também nessa página: **Lista ao iniciar** (a última lista usada, por padrão; se ela não abrir,
-    o CapyPanel tenta a lista padrão e depois a sua pessoal, e avisa) e **Mostrar primeiro**, que
-    cada lista guarda para si: **Todos os hosts**, **Onde parei** ou **Um grupo escolhido ▸**. O
-    **Mostrar este grupo primeiro** no botão direito de um grupo define a mesma coisa.
+    Também nessa página: **Lista ao iniciar**, **A última lista usada** por padrão ou qualquer
+    lista da tabela (se ela não abrir, o CapyPanel tenta a lista padrão e depois a sua pessoal, e
+    avisa), e **Mostrar primeiro**, o que essa lista mostra: **Todos os hosts**, **Onde parei** ou
+    **Um grupo escolhido ▸**. Com **A última lista usada**, cada lista abre na sua própria escolha,
+    e o **Mostrar este grupo primeiro** no botão direito de um grupo a define.
 
 ??? note "Listas compartilhadas, segurança e o formato do arquivo"
 

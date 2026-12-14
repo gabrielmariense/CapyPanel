@@ -32,8 +32,8 @@ um para uma segunda abertura achar a primeira, e um que entrega a senha ao RealV
 | O quê | Protocolo e porta | Quando |
 |---|---|---|
 | Resolução de nome | O resolvedor do Windows | Cada verificação de um host dado pelo nome |
-| Ping | Eco ICMP, IPv4 | Status |
-| Batida de status | Conexão TCP, depois fechada sem dados, nas portas 445, 22 e na de cada ferramenta de conexão (3389 com as ferramentas embutidas). Nunca numa porta VNC: o UltraVNC pode contar uma batida como login com falha | Status |
+| Ping | Eco ICMP, IPv4 | Status, e antes de cada leitura dos usuários logados ou dos dados de um PC; depois de uma reinicialização pelo CapyPanel, quando o PC para de responder e quando responde de novo |
+| Batida de status | Conexão TCP, depois fechada sem dados, nas portas 445, 22 e na de cada ferramenta de conexão (3389 com as ferramentas embutidas). Nunca numa porta VNC: o UltraVNC pode contar uma batida como login com falha | Como o Ping |
 | Verificação de alcance | Conexão TCP na 445, depois fechada | Antes de cada leitura ou comando num PC; a cada 15 segundos depois de um Despertar (por até 5 minutos) ou de uma reinicialização (até 20 minutos), até o PC responder |
 | Sessões, energia, serviços, impressoras, Última reinicialização | RPC do Windows, pelos pipes nomeados do SMB na 445 | Usuários logados, comandos, dados do PC |
 | WMI | DCOM: 135, depois uma porta que o Windows escolhe. O WMI usado direto pede packet privacy (criptografado); pelo PowerShell, o Windows escolhe o nível | Dados do PC, programas instalados, serviços, unidades mapeadas, Limpeza de perfis |

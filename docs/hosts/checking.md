@@ -17,10 +17,8 @@ are kept in a file beside the list, so they're still there the next time (see
 
 ??? note "More about Refresh"
 
-    - **Refresh all** runs the checks that are ticked: right-click it for the **Refresh every host
-      shown** panel, tick status and logged-on users, and click **Run**. CapyPanel remembers the
-      ticks, and **F5** runs them without opening the panel (it's ignored while a check is already
-      running).
+    - **Refresh all** and **F5** always check the status and logged-on users of every host shown.
+      F5 is ignored while a check is already running.
     - **Refresh host** reads one host's status, logged-on users and PC facts. Every other Refresh
       you start, the Report's included, also reads each online PC's **Last restart** and **Free on
       C:**, whatever is ticked. The other PC facts come from **Read PC facts** (see
@@ -43,9 +41,10 @@ are kept in a file beside the list, so they're still there the next time (see
 | **Host not found** | The name or address doesn't exist |
 | **Not checked** (grey) | Nobody has refreshed it yet. These hosts sort last |
 
-Hover over a status to see when it was checked and which address answered. The Details panel says
-it under the host's name, as "Online · checked 10:41". Status uses no account and needs no
-administrator rights.
+Hover over a status to see when it was checked and which address answered. The Details panel says it
+under the host's name, as "Online · checked 10:41". Status uses no account and needs no
+administrator rights. Every read of a PC, its logged-on users or its PC facts, checks its status
+first: a PC that doesn't answer shows **Offline** and isn't read.
 
 ??? note "How status is checked"
 
@@ -103,6 +102,14 @@ Once one host has accepted the account, a host that still refuses it shows its e
 Refresh carries on. Hosts that refused last time are tried last, so they can't stop the next
 Refresh before it starts.
 
+To stop CapyPanel asking for a PC, select it and tick **Commands ▾ > Check > Don't ask for another
+account**, or click **Don't ask** for it in the [Commands
+window](commands.md#commands-the-commands-window). For several hosts, right-click them for **Don't
+ask for another account for 3 hosts**; on hosts that are all marked, it asks again. A marked PC is
+still read at each Refresh: when it answers **No admin rights** the User column says so, but
+**Account for other PCs** leaves it out. A rejected password still asks, and so do commands run on
+it. The mark is kept on this computer only.
+
 The Details panel's **Commands run as** names the account each host ends up with. See
 [Accounts for other PCs](connecting.md#use-another-account-on-some-pcs) to give a PC, a group, a tag or
 every PC its own account.
@@ -113,7 +120,8 @@ every PC its own account.
 
 Select a host and stay on it for a moment: the Details panel ends with **PC facts**, what the PC
 says about itself. That's **Last restart**, **Free on C:**, **Windows** (as in "Windows 11 Pro 25H2
-· 26200.9168"), **Model**, **Serial**, **Memory** and **BIOS**. **Read again** reads them afresh.
+· 26200.9168"), **Model**, **Serial**, **Memory** and **BIOS**. **Read again** reads them afresh. A
+PC that doesn't answer shows **Offline**, and its PC facts say **Unreachable**.
 
 CapyPanel keeps them, so they're there the next time it starts, with the time they were read in the
 heading, as in "PC facts · 5:40 PM". Every Refresh keeps **Last restart** and **Free on C:** up to
@@ -139,9 +147,10 @@ never read last, and the search looks in the ones shown.
       "Showing what was read 5:40 PM.", with the kept facts under it.
     - The heading's time is the oldest read among the facts shown. Today's times are the time
       alone; another day's have the date too.
-    - Facts are kept only for the address they were read from. A host you remove, or whose
-      address you change, loses them. A PC restarted from CapyPanel has **Last restart** and
-      **Free on C:** read again when it answers.
+    - Facts are kept only for the address they were read from. A host you remove, or whose address
+      you change, loses them. A PC restarted from CapyPanel shows **Offline** once it stops
+      answering, and when it answers its status, who's logged on, **Last restart** and **Free on
+      C:** are read again.
 
 ## Read the facts of many PCs <a id="hosts-checking-read-the-facts-of-many-pcs"></a>
 
@@ -153,7 +162,7 @@ never read last, and the search looks in the ones shown.
 
 When it ends, the status bar says how many were read, "PC facts read on 11 hosts.", and names the
 ones that weren't, as in "1 host couldn't be read: DESK-07." Each of those says why in Details and
-keeps the facts it had.
+keeps the facts it had; a PC that didn't answer its status check shows **Offline**.
 
 ??? note "More about reading many PCs"
 

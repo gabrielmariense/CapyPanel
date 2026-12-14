@@ -30,8 +30,8 @@ pipes, one so a second start finds the first, and one that hands RealVNC Viewer 
 | What | Protocol and port | When |
 |---|---|---|
 | Name lookup | Windows' resolver | Each check of a host given by name |
-| Ping | ICMP echo, IPv4 | Status |
-| Status knock | TCP connect, then close with no data, to 445, 22 and each connection tool's port (3389 with the built-in tools). Never a VNC port: UltraVNC may count a knock as a failed login | Status |
+| Ping | ICMP echo, IPv4 | Status, and before each read of a PC's logged-on users or PC facts; after a restart from CapyPanel, when the PC stops answering and when it answers again |
+| Status knock | TCP connect, then close with no data, to 445, 22 and each connection tool's port (3389 with the built-in tools). Never a VNC port: UltraVNC may count a knock as a failed login | As Ping |
 | Reachability check | TCP connect to 445, then close | Before each read or command on a PC; every 15 seconds after Wake (for up to 5 minutes) or a restart (up to 20 minutes), until the PC answers |
 | Sessions, power, services, printers, Last restart | Windows RPC, over the SMB named pipes on 445 | Logged-on users, commands, PC facts |
 | WMI | DCOM: 135, then a port Windows picks. WMI used directly asks for packet privacy (encrypted); through PowerShell, Windows picks the level | PC facts, installed programs, services, mapped drives, Profile cleanup |
