@@ -242,7 +242,7 @@ folder per user:
 |---|---|
 | Lists shared with everyone on the PC, a folder per kind | `lists\hosts\`, `lists\printers\` |
 | Connection profiles, their settings files, and which one hosts fall back to | `profiles\` |
-| Viewer definitions added by your company, where each viewer is installed, how other PCs are read, and how often to check for updates | `tools\` |
+| Where each viewer is installed, how other PCs are read, and how often to check for updates | `tools\` |
 | Your settings, your accounts for other PCs among them | `users\<you@DOMAIN>\` |
 | Your own lists, a folder per kind | `users\<you@DOMAIN>\lists\hosts\`, `…\lists\printers\` |
 | The PC facts of a host list | Beside the list, with its name and `.facts` (`Clinic.facts` beside `Clinic.json`); in `users\<you@DOMAIN>\facts\` while you can't write the list's folder |
@@ -259,8 +259,8 @@ deleted once the new version is running (see [Update CapyPanel](download.md#upda
     - **Your folder is private:** only you, administrators and Windows itself can open it.
       CapyPanel refuses to use a folder someone else created first in your name.
     - **Shared files must come from someone trusted.** Any user can add files to ProgramData, so
-      CapyPanel ignores a shared file (a list, a profile, a company viewer definition) made by
-      another user who isn't an administrator, and logs it.
+      CapyPanel ignores a shared file (a list, a profile, a file in `tools\`) made by another user
+      who isn't an administrator, and logs it.
     - **Logs never contain passwords.** They record which viewer started for which address, the
       result of each login check, and, at each start, which way CapyPanel reads other PCs. The user
       profiles log keeps, for each delete, when, on which PC, whose profile and how it ended.

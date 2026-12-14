@@ -8,7 +8,7 @@ conferir no [código-fonte](https://github.com/gabrielmariense/CapyPanel).
 
 Ela descreve o CapyPanel 0.32.0 e é conferida a cada versão. Ela cobre o que o próprio CapyPanel
 faz: os visualizadores que ele abre (UltraVNC, RealVNC, Área de Trabalho Remota, o ssh.exe do
-Windows) e as definições de visualizador que a sua empresa acrescentar são programas à parte.
+Windows) são programas à parte.
 
 ## Em resumo <a id="security-in-short"></a>
 
@@ -164,7 +164,7 @@ Tudo fica em `C:\ProgramData\CapyPanel`, ou em `userdata` ao lado do aplicativo 
 | Onde | Guarda | Quem pode ler |
 |---|---|---|
 | `users\<você@DOMÍNIO>\` | As suas configurações, que conta vai com que hosts (sem senha), as suas próprias listas; em `facts\` e `history\`, os dados do PC e o histórico de uma lista cuja pasta você não pode gravar, e `history\no list.history` para comandos rodados sem lista aberta | Você, os administradores e o Windows. O CapyPanel recusa uma pasta que outra pessoa criou no seu nome (`test_a_user_folder_made_by_someone_else_is_refused`, em `tests/core/test_settings.py`) |
-| `lists\`, `profiles\`, `tools\` | Listas compartilhadas, perfis de conexão, definições de visualizador, a configuração de atualizações | Todos no PC. Só quem criou e os administradores podem mudar um arquivo, e um arquivo criado por outro usuário que não é administrador é ignorado |
+| `lists\`, `profiles\`, `tools\` | Listas compartilhadas, perfis de conexão, onde cada visualizador está instalado, como os outros PCs são lidos, a configuração de atualizações | Todos no PC. Só quem criou e os administradores podem mudar um arquivo, e um arquivo criado por outro usuário que não é administrador é ignorado |
 | Uma lista, onde quer que você a guarde | Hosts: nome, endereço, grupo, tags, notas, porta e login SSH, endereço MAC. Impressoras: também marca, modelo, nº de série, patrimônio e de onde vêm as contagens de páginas. O Atualizar preenche marca, modelo ou nº de série vazios com o que a impressora informa, marca esses campos e os mantém em dia; valores digitados ficam | Quem pode ler a pasta da lista |
 | `<Lista>.facts` ao lado da lista | Os dados do PC de cada host, o endereço MAC e a sub-rede, o nome que o PC deu, e quando perfis foram excluídos ali pela última vez. Nenhum nome de pessoa | Quem pode ler a pasta da lista |
 | `<Lista>.history\` ao lado da lista | Um arquivo por administrador: a hora de cada comando, o PC, o endereço, o resultado, a conta do Windows do administrador, a conta usada no PC, as pessoas que um comando alcançou, o prazo de uma reinicialização ou desligamento, o nome do serviço, o motivo e o texto de erro do Windows, e um id da execução. Nunca uma senha nem as palavras de uma mensagem. Linhas com mais de 90 dias são descartadas (1 a 3650) | Quem pode ler a pasta da lista |
@@ -208,7 +208,7 @@ O CapyPanel não grava nada no registro do PC do administrador, e nada abre junt
 | Põe uma senha na linha de comando do PowerShell ou do RealVNC Viewer | `test_the_host_and_password_go_in_through_standard_input` (`tests/core/remote/test_inventory.py`), `test_a_password_file_comes_through_a_pipe_never_the_command_line` (`tests/core/tools/test_connect.py`). O UltraVNC Viewer é a exceção (veja [Contas e senhas](#security-accounts-and-passwords)) |
 | Pede uma senha durante um Atualizar de status | `test_a_host_whose_password_isnt_known_is_never_asked_for_by_a_status_refresh` (`tests/ui/test_fact_refresh.py`) |
 | Grava por cima das mudanças de outra pessoa numa lista | `test_save_refuses_when_someone_else_changed_the_file` (`tests/core/hosts/test_listfile.py`) |
-| Usa um arquivo compartilhado criado por outro usuário que não é administrador | `test_a_shared_list_made_by_another_user_is_untrusted` (`tests/core/hosts/test_locations.py`), `test_a_company_tool_or_path_another_user_made_is_ignored` (`tests/core/tools/test_catalog.py`), `test_files_another_user_made_are_ignored` (`tests/core/tools/test_profile_store.py`) |
+| Usa um arquivo compartilhado criado por outro usuário que não é administrador | `test_a_shared_list_made_by_another_user_is_untrusted` (`tests/core/hosts/test_locations.py`), `test_a_paths_file_another_user_made_is_ignored` (`tests/core/tools/test_catalog.py`), `test_files_another_user_made_are_ignored` (`tests/core/tools/test_profile_store.py`) |
 | Baixa uma atualização de fora do GitHub, ou uma cujo SHA-256 não bate | `test_downloads_come_only_from_github_and_stop_when_asked`, `test_the_downloaded_zip_is_checked_against_its_sha256` (`tests/core/test_updates.py`) |
 | Lê o Win32_Product | O código: `src/capypanel/core/remote/inventory.py` |
 | Põe o seu nome de usuário ou o nome do computador num relato de problema | `test_a_problem_report_carries_no_user_or_computer_name` (`tests/ui/test_about.py`) |

@@ -248,7 +248,7 @@ privada por usuário:
 |---|---|
 | Listas compartilhadas com todos no PC, uma pasta por tipo | `lists\hosts\`, `lists\printers\` |
 | Perfis de conexão, seus arquivos de configurações, e qual deles os hosts usam sem um próprio | `profiles\` |
-| Definições de visualizadores adicionadas pela sua empresa, onde cada visualizador está instalado, como os outros PCs são lidos, e de quanto em quanto tempo procurar nova versão | `tools\` |
+| Onde cada visualizador está instalado, como os outros PCs são lidos, e de quanto em quanto tempo procurar nova versão | `tools\` |
 | Suas configurações, entre elas as suas contas para outros PCs | `users\<você@DOMÍNIO>\` |
 | Suas próprias listas, uma pasta por tipo | `users\<você@DOMÍNIO>\lists\hosts\`, `…\lists\printers\` |
 | Os dados do PC de uma lista de hosts | Ao lado da lista, com o nome dela e `.facts` (`Clinic.facts` ao lado de `Clinic.json`); em `users\<você@DOMÍNIO>\facts\` enquanto você não pode gravar na pasta da lista |
@@ -267,8 +267,8 @@ Enquanto uma atualização roda, os arquivos de trabalho dela ficam em
       CapyPanel se recusa a usar uma pasta que outra pessoa criou antes em seu nome.
     - **Arquivos compartilhados precisam vir de alguém confiável.** Qualquer usuário pode criar
       arquivos no ProgramData, então o CapyPanel ignora um arquivo compartilhado (uma lista, um
-      perfil, uma definição de visualizador da empresa) criado por outro usuário que não seja
-      administrador, e registra isso no log.
+      perfil, um arquivo em `tools\`) criado por outro usuário que não seja administrador, e
+      registra isso no log.
     - **Os logs nunca contêm senhas.** Eles registram qual visualizador abriu para qual endereço, o
       resultado de cada verificação de login e, a cada início, o jeito como o CapyPanel lê outros
       PCs. O log de perfis de usuário guarda, para cada exclusão, quando, em qual PC, de quem era o
