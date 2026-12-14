@@ -319,7 +319,7 @@ class PrintersTool(ListWorkspace):
                        "the lowest one, in amber once it runs low."),
                      lambda: None, lambda: table, area=status_and_toner),
                 Step(_("Printers that need attention"),
-                     _("If a Refresh finds printers stopped, with an error, offline or low, a red "
+                     _("If a Refresh finds printers stopped, offline, low or with an error, a red "
                        "count shows up here. A strip above the table lists them, with Show."),
                      attention, lambda: table),
                 Step(_("Refresh on its own"),
