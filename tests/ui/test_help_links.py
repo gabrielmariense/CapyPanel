@@ -141,7 +141,9 @@ def test_a_box_keeps_its_own_details_above_the_link(qapp: QApplication) -> None:
     box.setInformativeText("C:\\Lists\\a<b>.json")
     help_links.add_link(box, "host-lists-switch-make-and-share-lists")
     text = box.informativeText()
-    assert text.startswith("C:\\Lists\\a&lt;b&gt;.json<br><br><a href=")
+    assert text.startswith(
+        'C:\\Lists\\a&lt;b&gt;.json<br><br><span style="white-space: nowrap"><a href='
+    )
 
 
 def test_the_question_mark_opens_its_window_s_part_by_click_and_by_f1(
@@ -214,13 +216,19 @@ def test_a_strip_s_link_shows_only_with_a_message_that_has_a_line(
     assert opened == [f"{SITE}hosts/connecting/#connecting-connect-to-a-host"]
 
 
-def test_a_strip_s_link_moves_whole_to_the_next_line_when_it_doesn_t_fit(
-    qapp: QApplication,
+@pytest.mark.parametrize("where", ["strip", "card"])
+def test_the_help_link_moves_whole_to_the_next_line_when_it_doesn_t_fit(
+    qapp: QApplication, where: str
 ) -> None:
-    strip = QWidget()
+    strip, place = QWidget(), "connecting-connect-to-a-host"
+    link = (
+        help_links.strip_anchor(place, strip)
+        if where == "strip"
+        else help_links.anchor(place, strip.palette(), help_links.CARD)
+    )
     words = "Uma impressora parada que ocupa quase a linha toda "
     doc = QTextDocument()
-    doc.setHtml(words + help_links.strip_anchor("connecting-connect-to-a-host", strip))
+    doc.setHtml(words + link)
     width = doc.idealWidth()
     for narrower in range(40, 200, 10):
         doc.setTextWidth(width - narrower)

@@ -3,6 +3,7 @@ from collections.abc import Iterator
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from capywindow import CapyWindow
@@ -319,6 +320,7 @@ def test_a_search_asks_windows_for_its_time_zone_once_not_per_time_it_shows(
             return real.systemTimeZone()
 
     monkeypatch.setattr(check_texts, "QTimeZone", Zone)
+    monkeypatch.setattr(check_texts, "time", SimpleNamespace(monotonic=lambda: 600.0))
     check_texts._zone.cache_clear()
     tool, now = window.hosts, datetime.now(UTC)
     assert tool.document is not None
