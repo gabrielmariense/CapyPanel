@@ -44,7 +44,6 @@ from capypanel.ui.tables import fit_menu
 from capypanel.ui.themes import engine as themes
 
 DOT, NAME, ADDRESS, WARNING, GROUP, TAGS, NOTES = range(7)
-EDITABLE = (NAME, ADDRESS, GROUP, TAGS, NOTES)
 _FIXED = ("dot", "warning")
 NOTES_WIDTH = 200
 # Fits the longest warning in full; a WSD port's long name is cut, keeping the next columns in view.

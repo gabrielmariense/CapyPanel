@@ -5,7 +5,6 @@ import math
 import time
 import unicodedata
 from bisect import bisect_left
-from collections import deque
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
@@ -82,7 +81,6 @@ DRAIN_BUDGET_S = 0.008
 CHUNK = 1024
 CHUNK_MIN, CHUNK_MAX = 128, 16384
 CHUNK_TARGET_S = 0.001
-CHUNK_LOG = 10_000
 # A full cache starts over, so a flood of 24-bit colours or characters can't grow it.
 MAX_CACHED = 16_384
 MAX_PENDING = 131072  # bytes the reader holds before ssh.exe waits: Ctrl+C shows at once
@@ -105,20 +103,6 @@ HELD_KEYS = frozenset(
 )  # fmt: skip
 SIZE_KEYS = (int(Qt.Key.Key_Equal), int(Qt.Key.Key_Plus), int(Qt.Key.Key_Minus))
 _Fit = tuple[float, float, float, QFont, str]
-
-
-def chunk_summary(view: "TerminalView") -> dict[str, float]:
-    times = sorted(view.chunk_s)
-    if not times:
-        return {"chunks": 0}
-    n = len(times)
-    return {
-        "chunks": n,
-        "median_ms": round(times[n // 2] * 1000, 3),
-        "p95_ms": round(times[min(n - 1, int(n * 0.95))] * 1000, 3),
-        "max_ms": round(times[-1] * 1000, 3),
-        "last_chunk_bytes": view.chunk_bytes,
-    }
 
 
 def pick_family(families: Sequence[str] = FONT_FAMILIES) -> str:
@@ -241,7 +225,6 @@ class TerminalView(QAbstractScrollArea):
         self.stats = {"drain_max_ms": 0.0, "paint_max_ms": 0.0, "paints": 0, "bytes_fed": 0,
                       "keys_sent": 0, "pastes": 0}  # fmt: skip
         self.chunk_bytes = CHUNK
-        self.chunk_s: deque[float] = deque(maxlen=CHUNK_LOG)
         self.confirm_paste: Callable[[QWidget, Sequence[str], str], bool] = ask_paste
         self.open_menu: Callable[[QMenu, QPoint], None] = popup
         self.extend_menu: Callable[[QMenu], None] = lambda _menu: None
@@ -322,10 +305,6 @@ class TerminalView(QAbstractScrollArea):
         # QFontMetrics.inFont counts Qt's fallback fonts: it says Cascadia Mono has ⚠, it hasn't.
         self._raw = QRawFont.fromFont(self._fonts[(False, False)])
         self._fit_cache: dict[tuple[str, bool, bool, int], _Fit] = {}
-
-    @property
-    def font_family(self) -> str:
-        return self._family
 
     @property
     def point_size(self) -> int:
@@ -483,7 +462,6 @@ class TerminalView(QAbstractScrollArea):
             t0 = time.perf_counter()
             self._stream.feed(chunk)
             parsed = time.perf_counter() - t0
-            self.chunk_s.append(parsed)
             if parsed > CHUNK_TARGET_S * 1.25:
                 self.chunk_bytes = max(CHUNK_MIN, int(self.chunk_bytes * 0.75))
             elif parsed < CHUNK_TARGET_S * 0.75:

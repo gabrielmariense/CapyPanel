@@ -2,7 +2,6 @@ import json
 import logging
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
-from enum import StrEnum
 from pathlib import Path
 
 from capypanel.core import files, settings, winsec
@@ -18,15 +17,9 @@ READS_FILE = "_reads.json"
 READS = ("auto", "direct", "powershell")
 
 
-class Layer(StrEnum):
-    COMPANY = "company"
-    SHIPPED = "shipped"
-
-
 @dataclass(frozen=True)
 class Entry:
     item: ToolDefinition
-    layer: Layer
     path: Path
 
 
@@ -52,7 +45,7 @@ class Problem:
 class ToolCatalog:
     def __init__(self, company_dir: Path, shipped_dir: Path) -> None:
         self.folder = company_dir
-        self.dirs = {Layer.COMPANY: company_dir, Layer.SHIPPED: shipped_dir}
+        self.shipped = shipped_dir
         self.problems: list[Problem] = []
         self._entries: dict[str, Entry] = {}
         self.reload()
@@ -60,20 +53,17 @@ class ToolCatalog:
     def reload(self) -> None:
         self.problems = []
         entries: dict[str, Entry] = {}
-        for layer in (Layer.SHIPPED, Layer.COMPANY):
-            folder = self.dirs[layer]
-            for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
-                if path.name.startswith("_"):
-                    continue
-                if layer is Layer.COMPANY and not self._trusted(path):
-                    continue
-                try:
-                    item = definitions.load(path)
-                except ToolDefinitionError as e:
-                    self.problems.append(Problem(path, str(e)))
-                    log.warning("%s skipped: %s", path, e)
-                    continue
-                entries[item.id] = Entry(item, layer, path)
+        folder = self.shipped
+        for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
+            if path.name.startswith("_"):
+                continue
+            try:
+                item = definitions.load(path)
+            except ToolDefinitionError as e:
+                self.problems.append(Problem(path, str(e)))
+                log.warning("%s skipped: %s", path, e)
+                continue
+            entries[item.id] = Entry(item, path)
         for tool_id, executable in self.paths().items():
             entry = entries.get(tool_id)
             if entry is not None:

@@ -91,7 +91,8 @@ def test_import_hosts_keeps_its_own_columns(qapp: QApplication) -> None:
         "group": import_hosts.GROUP, "tags": import_hosts.TAGS, "notes": import_hosts.NOTES,
         "warning": import_hosts.WARNING,
     }  # fmt: skip
-    assert dialog.editable == import_hosts.EDITABLE
+    h = import_hosts
+    assert dialog.editable == (h.NAME, h.ADDRESS, h.GROUP, h.TAGS, h.NOTES)
     assert dialog.windowTitle() == "Import hosts"
 
 
