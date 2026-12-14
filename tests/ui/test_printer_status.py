@@ -194,7 +194,7 @@ COLOUR: Objects = {
     f"{reading.HR_PRINTER_STATUS}.1": 3,
     f"{reading.HR_DEVICE_STATUS}.1": 2,
     f"{reading.SERIAL_NUMBER}.1": b"SAMPLE0099",
-    f"{reading.LIFE_COUNT}.1.1": snmp.counter(21_877),
+    f"{reading.MARKERS}.4.1.1": snmp.counter(21_877),  # life count
     **{
         f"{S}.{col}.1.1": v
         for col, v in ((4, 3), (5, 21), (6, b"Cyan Cartridge"), (8, 100), (9, 8))

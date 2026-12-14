@@ -319,14 +319,14 @@ class PrintersTool(ListWorkspace):
                        "the lowest one, in amber once it runs low."),
                      lambda: None, lambda: table, area=status_and_toner),
                 Step(_("Printers that need attention"),
-                     _("If a Refresh finds printers stopped, offline or low, a red count shows up "
-                       "here. A strip above the table lists them, with Show."),
+                     _("If a Refresh finds printers stopped, with an error, offline or low, a red "
+                       "count shows up here. A strip above the table lists them, with Show."),
                      attention, lambda: table),
                 Step(_("Refresh on its own"),
                      _("CapyPanel can refresh your printers by itself: you pick every 5, 15, 30 "
                        "or 60 minutes in Settings › Printers › Warnings and supplies. It's off "
                        "until you do. Then, by default, a Windows notification tells you when one "
-                       "goes offline, jams, runs out of toner or runs low."),
+                       "goes offline, jams, runs out of toner, has an error or runs low."),
                      lambda: None, lambda: table, action=settings("printer_warnings")),
                 Step(_("If nothing shows up"),
                      _("CapyPanel reads printers over SNMP and never changes anything on them. "

@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from capypanel.core.printers import snmp, usm
 
 Objects = Mapping[str, snmp.Value | tuple[int, bytes]]
+END_OF_MIB = (0x82, b"")  # endOfMibView
 ENGINE_ID = b"\x80\x00\x1f\x88\x80SAMPLE01"
 # usmStats, the Report counters: 1 level, 2 time window, 3 user, 4 engine, 5 auth, 6 privacy
 _STATS = "1.3.6.1.6.3.15.1.1."
@@ -50,7 +51,7 @@ class Agent:
         for name in self._ordered():
             if _arcs(name) > _arcs(oid):
                 return name, self.objects[name]
-        return oid, snmp.end_of_mib()
+        return oid, END_OF_MIB
 
     def _answer(self, asked: snmp.Answer) -> list[tuple[str, snmp.Value | tuple[int, bytes]]]:
         oids = [b.oid for b in asked.bindings]
@@ -63,7 +64,7 @@ class Agent:
             for _ in range(asked.error_index):
                 oid, value = self._next(oid)
                 answer.append((oid, value))
-                if value == snmp.end_of_mib():
+                if value == END_OF_MIB:
                     break
         return answer
 

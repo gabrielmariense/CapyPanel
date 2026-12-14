@@ -19,7 +19,6 @@ ENTITY_SOFTWARE = "1.3.6.1.2.1.47.1.1.1.1.10"  # entPhysicalSoftwareRev: some pu
 SOFTWARE_INSTALLED = "1.3.6.1.2.1.25.6.3.1.2"  # hrSWInstalledName: "<model> Main V4.00.02.14 …"
 IF_ADDRESS = "1.3.6.1.2.1.2.2.1.6"  # ifPhysAddress: each network interface's MAC
 MARKERS = "1.3.6.1.2.1.43.10.2.1"  # prtMarkerTable: what each marker counts, and in what unit
-LIFE_COUNT = f"{MARKERS}.4"  # prtMarkerLifeCount
 SUPPLIES = "1.3.6.1.2.1.43.11.1.1"  # prtMarkerSuppliesTable
 ALERTS = "1.3.6.1.2.1.43.18.1.1"  # prtAlertTable
 

@@ -23,9 +23,7 @@ _MAX_SIZE = 65_507  # the biggest answer v3 says it takes: a UDP packet's payloa
 
 # Tags of the values SNMP sends (BER encoding).
 _INTEGER, _OCTETS, _NULL, _OID, _SEQUENCE = 0x02, 0x04, 0x05, 0x06, 0x30
-_IP_ADDRESS, _COUNTER32, _GAUGE32, _TIMETICKS, _OPAQUE, _COUNTER64 = (
-    0x40, 0x41, 0x42, 0x43, 0x44, 0x46,
-)  # fmt: skip
+_COUNTER32, _GAUGE32, _TIMETICKS, _COUNTER64 = 0x41, 0x42, 0x43, 0x46
 _UNSIGNED = {_COUNTER32, _GAUGE32, _TIMETICKS, _COUNTER64}
 _NO_SUCH_OBJECT, _NO_SUCH_INSTANCE, _END_OF_MIB_VIEW = 0x80, 0x81, 0x82
 
@@ -329,10 +327,6 @@ def _pdu_body(
 
 def missing() -> tuple[int, bytes]:
     return (_NO_SUCH_OBJECT, b"")
-
-
-def end_of_mib() -> tuple[int, bytes]:
-    return (_END_OF_MIB_VIEW, b"")
 
 
 def counter(n: int) -> tuple[int, bytes]:

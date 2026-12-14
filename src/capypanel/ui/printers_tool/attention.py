@@ -17,10 +17,6 @@ MOST_LINES = 5
 ICON = 16
 
 
-def reasons_text(found: Iterable[Reason]) -> str:
-    return ", ".join(_counts(found))
-
-
 def _counts(found: Iterable[Reason]) -> list[str]:
     counts = Counter(reason.kind for reason in found)
     texts = {

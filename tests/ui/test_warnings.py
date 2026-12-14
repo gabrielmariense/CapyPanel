@@ -13,7 +13,7 @@ from capypanel.core.hosts.model import HostList
 from capypanel.core.printers.reading import Device, Problem, Reading, Supply, SupplyKind
 from capypanel.ui.main_window import window as window_module
 from capypanel.ui.printers_tool import refresh, status
-from capypanel.ui.printers_tool.attention import reasons_text
+from capypanel.ui.printers_tool.attention import AttentionStrip
 from capypanel.ui.printers_tool.status import DEFAULT_REASONS, Checked, Reason
 from capypanel.ui.printers_tool.tool import PrintersTool
 
@@ -22,6 +22,21 @@ JAMMED = Checked(NOW, Reading(problems=frozenset({Problem.JAMMED})))
 OFFLINE = Checked(NOW, offline=True)
 LOW = Checked(NOW, Reading(supplies=(Supply("Black Cartridge", SupplyKind.TONER, 7),)))
 FINE = Checked(NOW, Reading(device=Device.RUNNING))
+
+
+def _strip_counts(found: list[Reason]) -> str:
+    strip = AttentionStrip()
+    strip.show_found(found, only_them=False)
+    return re.sub("</?span[^>]*>", "", strip._words).split(": ", 1)[1]
+
+
+def test_the_strip_counts_printers_by_kind(qapp: QApplication) -> None:
+    found = [Reason.LOW, Reason.JAMMED, Reason.OFFLINE, Reason.LOW, Reason.NO_PAPER]
+    assert _strip_counts(found) == "2 stopped, 1 offline, 2 low."
+    error = [Reason.OFFLINE, Reason.PRINTER_ERROR]
+    assert _strip_counts(error) == "1 with an error, 1 offline."
+    errors = [Reason.PRINTER_ERROR, Reason.JAMMED, Reason.PRINTER_ERROR]
+    assert _strip_counts(errors) == "1 stopped, 2 with an error."
 
 
 def test_attention_is_the_first_reason_that_is_ticked() -> None:
@@ -33,12 +48,6 @@ def test_attention_is_the_first_reason_that_is_ticked() -> None:
     assert status.attention(FINE, 10) is None
     assert status.attention(Checked(NOW, error="bad"), 10) is None
     assert status.attention(Checked(NOW, refused="user"), 10) is None
-    found = [Reason.LOW, Reason.JAMMED, Reason.OFFLINE, Reason.LOW, Reason.NO_PAPER]
-    assert reasons_text(found) == "2 stopped, 1 offline, 2 low"
-    assert reasons_text([Reason.OFFLINE, Reason.PRINTER_ERROR]) == "1 with an error, 1 offline"
-    errors = [Reason.PRINTER_ERROR, Reason.JAMMED, Reason.PRINTER_ERROR]
-    assert reasons_text(errors) == "1 stopped, 2 with an error"
-
     no_paper = Checked(NOW, Reading(device=Device.DOWN, problems=frozenset({Problem.NO_PAPER})))
     assert status.reasons(no_paper, 10) == [Reason.NO_PAPER]
     assert status.attention(no_paper, 10) is None

@@ -27,9 +27,9 @@ COLOUR: Objects = {
     f"{reading.HR_PRINTER_ERRORS}.1": bytes([0b00001100, 0x00]),  # door open, jammed
     f"{reading.SERIAL_NUMBER}.1": b"SAMPLE0001",
     f"{reading.MARKERS}.3.1.1": 7,  # impressions
-    f"{reading.LIFE_COUNT}.1.1": snmp.counter(48_213),
+    f"{reading.MARKERS}.4.1.1": snmp.counter(48_213),  # life count
     f"{reading.MARKERS}.3.1.2": 3,  # ten-thousandths of an inch: not pages
-    f"{reading.LIFE_COUNT}.1.2": snmp.counter(990_000_000),
+    f"{reading.MARKERS}.4.1.2": snmp.counter(990_000_000),
     **_supply("1.1", 3, 21, b"Black Cartridge S/N:CRUM-SAMPLE0001", 7500, 3000),
     **_supply("1.2", 3, 21, b"Cyan Cartridge", 6000, 600),
     **_supply("1.3", 3, 21, b"Magenta Cartridge", 6000, -3),
@@ -105,7 +105,7 @@ def test_a_running_printer_that_calls_its_state_other_and_keeps_its_serial_elsew
         f"{reading.HR_PRINTER_STATUS}.1": 1,
         f"{reading.HR_DEVICE_STATUS}.1": 2,
         f"{reading.ENTITY_SERIAL}.1": b"SAMPLE0002",
-        f"{reading.LIFE_COUNT}.1.1": snmp.counter(1_234),
+        f"{reading.MARKERS}.4.1.1": snmp.counter(1_234),  # life count
         f"{reading.ENTITY_SOFTWARE}.1": b"SAMPLE 1.07",
     })  # fmt: skip
     assert (found.state, found.device) == (State.OTHER, Device.RUNNING)
