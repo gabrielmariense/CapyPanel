@@ -323,7 +323,7 @@ def test_a_missing_start_list_falls_back_and_says_so(
     window: CapyWindow, paths: settings.Paths, office: Path
 ) -> None:
     gone = str(office.with_name("gone.json"))
-    prefs = {"schema": 1, "start_list": gone, "host_lists": [gone]}
+    prefs = {"schema": 1, "tools": {"hosts": {"start_list": gone, "host_lists": [gone]}}}
     again = CapyWindow(paths, prefs)
     assert (
         again.hosts.document is not None
@@ -338,7 +338,8 @@ def test_a_start_list_no_longer_among_the_lists_gives_way_to_the_last_used_one(
 ) -> None:
     other = office.with_name("other.json")
     listfile.save(other, HostList(), expected=None)
-    prefs = {"schema": 1, "start_list": str(other), "recent_lists": [str(office)]}
+    hosts = {"start_list": str(other), "recent_lists": [str(office)]}
+    prefs = {"schema": 1, "tools": {"hosts": hosts}}
     again = CapyWindow(paths, prefs)
     assert again.hosts.document is not None and again.hosts.document.path == office
     assert not again.statusBar().currentMessage()

@@ -211,8 +211,8 @@ class MainWindow(QMainWindow):
     def fills_now(self, tool_id: str) -> bool:
         return not self._building and self._shown == tool_id
 
-    def tool_prefs(self, tool_id: str, *, inherit: bool = False) -> dict[str, Any]:
-        return settings.tool_prefs(self.prefs, tool_id, inherit=inherit)
+    def tool_prefs(self, tool_id: str) -> dict[str, Any]:
+        return settings.tool_prefs(self.prefs, tool_id)
 
     def save_prefs(self) -> None:
         try:

@@ -116,12 +116,12 @@ def test_non_object_json_is_set_aside(tmp_path: Path) -> None:
     assert path.with_name(path.name + ".broken").exists()
 
 
-def test_each_tool_has_its_own_section_and_hosts_starts_from_0_19s_settings() -> None:
-    prefs = {"schema": 1, "theme": "graphite", "recent_lists": ["a.json"], "view": {"tags": False}}
-    hosts = settings.tool_prefs(prefs, "hosts", inherit=True)
-    assert hosts == {"recent_lists": ["a.json"], "view": {"tags": False}}
-    hosts["recent_lists"].append("b.json")
+def test_each_tool_has_its_own_section_and_top_level_keys_stay_the_shell_s() -> None:
+    prefs = {"schema": 1, "theme": "graphite", "recent_lists": ["a.json"]}
+    hosts = settings.tool_prefs(prefs, "hosts")
+    assert hosts == {}
+    hosts["recent_lists"] = ["b.json"]
     assert prefs["recent_lists"] == ["a.json"]
-    assert settings.tool_prefs(prefs, "hosts", inherit=True) is hosts
+    assert settings.tool_prefs(prefs, "hosts") is hosts
     assert settings.tool_prefs(prefs, "printers") == {}
     assert set(prefs["tools"]) == {"hosts", "printers"}

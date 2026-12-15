@@ -44,7 +44,6 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 PREFS_KEY = "accounts"
-OLD_SAVED = "account/logged-on-users"  # 0.23's one account for every PC, in Credential Manager
 
 
 def windows_account() -> str:
@@ -96,23 +95,6 @@ class Accounts(QObject):
         self._tool = tool
         self.links: list[Link] = accounts.load(tool.prefs.get(PREFS_KEY))
         self._typed: dict[str, tuple[Account, bool]] = {}
-        if PREFS_KEY not in tool.prefs:
-            self._adopt_old()
-
-    def _adopt_old(self) -> None:
-        try:
-            found = credstore.read(OLD_SAVED)
-        except OSError as e:
-            log.warning("Couldn't read the account saved by an older CapyPanel: %s", e)
-            return
-        if found is None:
-            return
-        account = Account(*found)
-        self.use(Link(account.user, Scope.ALL), account, remember=True)
-        try:
-            credstore.forget(OLD_SAVED)
-        except OSError as e:
-            log.warning("Couldn't delete the old saved account: %s", e)
 
     def _store(self, links: list[Link]) -> None:
         self.links = links

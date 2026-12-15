@@ -57,7 +57,7 @@ from capypanel.ui.tab_strip import PINNED as HOSTS
 from capypanel.ui.tab_strip import TabStrip, mark_icon
 from capypanel.ui.themes import engine as themes
 
-PANES_KEY = "pane_widths"  # the side panels' widths (the narrower 0.24 ones aren't kept)
+PANES_KEY = "pane_widths"  # the side panels' widths
 WIDEST_LEFT = 360
 VIEWS_KEY = "views"
 CLOSED_KEY = "closed_groups"

@@ -41,8 +41,8 @@ class FakeShell:
         self.messages: list[str] = []
         self.settings_pages: list[str | None] = []
 
-    def tool_prefs(self, tool_id: str, *, inherit: bool = False) -> dict[str, Any]:
-        return settings.tool_prefs(self.prefs, tool_id, inherit=inherit)
+    def tool_prefs(self, tool_id: str) -> dict[str, Any]:
+        return settings.tool_prefs(self.prefs, tool_id)
 
     def save_prefs(self) -> None:
         pass

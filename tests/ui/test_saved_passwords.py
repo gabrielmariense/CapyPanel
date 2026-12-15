@@ -50,7 +50,8 @@ def paths(tmp_path: Path) -> settings.Paths:
 
 def _open(qapp: QApplication, paths: settings.Paths, prefs: dict[str, Any]) -> CapyWindow:
     path = paths.profiles_dir.parent.parent / "office.json"
-    return CapyWindow(paths, {"schema": 1, "recent_lists": [str(path)], **prefs})
+    hosts = {"recent_lists": [str(path)], **prefs}
+    return CapyWindow(paths, {"schema": 1, "tools": {"hosts": hosts}})
 
 
 @pytest.fixture

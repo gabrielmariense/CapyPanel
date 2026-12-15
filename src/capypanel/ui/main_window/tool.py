@@ -21,7 +21,7 @@ class Shell(Protocol):
     paths: settings.Paths
     prefs: dict[str, Any]
 
-    def tool_prefs(self, tool_id: str, *, inherit: bool = False) -> dict[str, Any]: ...
+    def tool_prefs(self, tool_id: str) -> dict[str, Any]: ...
 
     def save_prefs(self) -> None: ...
 
@@ -68,7 +68,6 @@ class Tool(QWidget):
     TOOL_ID: ClassVar[str] = ""
     ICON: ClassVar[str] = ""
     HELP_PLACE: ClassVar[str] = ""
-    INHERITS_TOP_LEVEL: ClassVar[bool] = False
     title_changed = Signal(str)
     badge_changed = Signal(int)  # how many items need attention: the rail's count; 0 hides it
     notify_requested = Signal(str, str)  # a Windows notification: its title and text
@@ -77,7 +76,7 @@ class Tool(QWidget):
     def __init__(self, shell: Shell, toolbar: ToolBar):
         super().__init__()
         self._shell = shell
-        self.prefs = shell.tool_prefs(self.TOOL_ID, inherit=self.INHERITS_TOP_LEVEL)
+        self.prefs = shell.tool_prefs(self.TOOL_ID)
         self.toolbar = toolbar
         self.destroyed.connect(functools.partial(_take_along, toolbar))
         self.status_label = StatusLabel()

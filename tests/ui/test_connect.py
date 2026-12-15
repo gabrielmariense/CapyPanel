@@ -86,7 +86,7 @@ def window(
     hl, _w = hl.add_host("Ward 2A - Desk", pis.id)
     path = tmp_path / "office.json"
     listfile.save(path, hl, expected=None)
-    win = CapyWindow(paths, {"schema": 1, "recent_lists": [str(path)]})
+    win = CapyWindow(paths, {"schema": 1, "tools": {"hosts": {"recent_lists": [str(path)]}}})
     yield win
     win.close()
 

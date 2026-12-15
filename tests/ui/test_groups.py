@@ -48,7 +48,10 @@ def office(tmp_path: Path) -> Path:
 @pytest.fixture
 def window(qapp: QApplication, tmp_path: Path, office: Path) -> Iterator[CapyWindow]:
     (tmp_path / settings.PORTABLE_MARKER).touch()
-    win = CapyWindow(settings.resolve_paths(tmp_path), {"schema": 1, "recent_lists": [str(office)]})
+    win = CapyWindow(
+        settings.resolve_paths(tmp_path),
+        {"schema": 1, "tools": {"hosts": {"recent_lists": [str(office)]}}},
+    )
     yield win
     win.close()
 

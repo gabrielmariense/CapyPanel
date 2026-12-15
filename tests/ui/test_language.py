@@ -29,7 +29,10 @@ def window(qapp: QApplication, tmp_path: Path) -> Iterator[CapyWindow]:
     hl, _host = hl.add_host("HQ-01", hq.id)
     office = tmp_path / "office.json"
     listfile.save(office, hl, expected=None)
-    win = CapyWindow(settings.resolve_paths(tmp_path), {"schema": 1, "recent_lists": [str(office)]})
+    win = CapyWindow(
+        settings.resolve_paths(tmp_path),
+        {"schema": 1, "tools": {"hosts": {"recent_lists": [str(office)]}}},
+    )
     yield win
     win.close()
     language.apply(i18n.DEFAULT_LANGUAGE)
@@ -94,7 +97,10 @@ def test_a_window_is_built_in_its_language(qapp: QApplication, tmp_path: Path) -
     hl, _host = hl.add_host("HQ-01", hq.id)
     office = tmp_path / "office.json"
     listfile.save(office, hl, expected=None)
-    win = CapyWindow(settings.resolve_paths(tmp_path), {"schema": 1, "recent_lists": [str(office)]})
+    win = CapyWindow(
+        settings.resolve_paths(tmp_path),
+        {"schema": 1, "tools": {"hosts": {"recent_lists": [str(office)]}}},
+    )
     try:
         again: list[int] = []
         retranslate = win.retranslate

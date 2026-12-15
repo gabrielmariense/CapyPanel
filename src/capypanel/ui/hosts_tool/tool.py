@@ -117,7 +117,6 @@ class HostsTool(ListWorkspace):
     TOOL_ID = "hosts"
     ICON = "device-desktop"
     HELP_PLACE = "hosts/host-lists/"
-    INHERITS_TOP_LEVEL = True  # 0.19 kept the Hosts settings at the top level
     checks_changed = Signal()
     host_changed = Signal(str)
 

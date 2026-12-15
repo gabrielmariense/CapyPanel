@@ -287,21 +287,6 @@ def test_every_pc_keeps_the_pc_group_or_tag_field_in_place_greyed(
         qapp.removeEventFilter(fitter)
 
 
-def test_the_account_an_older_capypanel_saved_becomes_every_pc(
-    qapp: QApplication, tmp_path: Path
-) -> None:
-    credstore.save(accounts_ui.OLD_SAVED, "pw", user=ADMIN.user)
-    (tmp_path / settings.PORTABLE_MARKER).touch()
-    win = CapyWindow(settings.resolve_paths(tmp_path), {"schema": 1})
-    try:
-        assert win.hosts.accounts.links == [Link(ADMIN.user, Scope.ALL)]
-        assert win.hosts.accounts.known(ADMIN.user) == ADMIN
-        assert credstore.read(accounts_ui.OLD_SAVED) is None
-        assert credstore.read(credential_name(ADMIN.user)) == (ADMIN.user, "pw")
-    finally:
-        win.close()
-
-
 def test_links_never_go_in_the_shared_list(window: CapyWindow, tmp_path: Path) -> None:
     window.hosts.accounts.use(Link(ADMIN.user, Scope.ALL), ADMIN, remember=False)
     text = (tmp_path / "clinic.json").read_text(encoding="utf-8")

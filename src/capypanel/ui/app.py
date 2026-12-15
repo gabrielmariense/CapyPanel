@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
 
 from capypanel import BUILD, __version__
 from capypanel.__main__ import close_splash
-from capypanel.core import applog, i18n, migration, settings, updates
+from capypanel.core import applog, i18n, settings, updates
 from capypanel.ui import branding, error_window, language
 from capypanel.ui.dialogs import ScreenFit
 from capypanel.ui.keyboard import Keyboard
@@ -211,11 +211,6 @@ def run(argv: list[str] | None = None) -> int:
             language.apply(settings.language_of(paths.settings_file))
             QMessageBox.information(None, "CapyPanel", already_running_text(paths.account))
         return 0
-    try:
-        for copied in migration.migrate(paths):
-            log.info("Copied from an older version: %s", copied)
-    except OSError:
-        log.exception("Couldn't copy files from an older version")
     prefs = settings.load_settings(paths.settings_file)
     stages.done("folders and settings")
     tools = [info.load() for info in CATALOG]

@@ -141,7 +141,6 @@ def from_data(data: object) -> HostList:
         raise HostListTooNewError(
             _("This list was saved by a newer version of CapyPanel. Update the app to open it.")
         )
-    data = _migrate(data)
     host_list = HostList(
         groups=tuple(_group(item) for item in _items(data, "groups")),
         hosts=tuple(_host(item) for item in _items(data, "hosts")),
@@ -149,10 +148,6 @@ def from_data(data: object) -> HostList:
     )
     validate(host_list)
     return host_list
-
-
-def _migrate(data: dict[str, Any]) -> dict[str, Any]:
-    return data
 
 
 def validate(host_list: HostList) -> None:

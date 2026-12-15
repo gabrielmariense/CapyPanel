@@ -87,7 +87,7 @@ def _cell(win: CapyWindow, name: str, key: str) -> str:
 def test_the_fact_columns_are_off_until_ticked_and_a_saved_choice_stays(
     qapp: QApplication, folder: Path
 ) -> None:
-    win = _open(folder, {"schema": 1, "hidden_columns": ["user"]})
+    win = _open(folder, {"schema": 1, "tools": {"hosts": {"hidden_columns": ["user"]}}})
     table = win.hosts.table
     assert all(table.isColumnHidden(_column(win, key)) for key in FACTS)
     assert table.isColumnHidden(table.USER) and not table.isColumnHidden(table.TAGS)
@@ -112,7 +112,9 @@ def test_the_fact_columns_are_off_until_ticked_and_a_saved_choice_stays(
 def test_name_and_status_stay_greyed_and_ticked_and_a_saved_hide_skips_them(
     qapp: QApplication, folder: Path
 ) -> None:
-    win = _open(folder, {"schema": 1, "hidden_columns": ["status", "address"]})
+    win = _open(
+        folder, {"schema": 1, "tools": {"hosts": {"hidden_columns": ["status", "address"]}}}
+    )
     table = win.hosts.table
     assert not table.isColumnHidden(table.STATUS) and table.isColumnHidden(table.ADDRESS)
     menu = QMenu()
