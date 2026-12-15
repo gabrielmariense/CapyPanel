@@ -276,10 +276,7 @@ deleted once the new version is running (see [Update CapyPanel](download.md#upda
       command, the account used on the PC, and the people a command reached; never a password or
       a message's words. Anyone who can read the list's folder can read it, and lines older than
       **Keep the history for** are dropped.
-    - CapyPanel makes these folders at its first start. Lists from an earlier version are copied
-      into them once, by themselves: the `hosts.json` files of before 0.19, and the lists that 0.19
-      kept directly in `lists\`. The older files are left where they are, so an older version still
-      runs.
+    - CapyPanel makes these folders at its first start.
 
 ### Portable mode <a id="settings-portable-mode"></a>
 

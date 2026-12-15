@@ -285,10 +285,7 @@ Enquanto uma atualização roda, os arquivos de trabalho dela ficam em
       comando, a conta usada no PC e as pessoas que um comando alcançou; nunca uma senha nem as
       palavras de uma mensagem. Quem pode ler a pasta da lista pode lê-lo, e as linhas mais antigas
       que o **Manter o histórico por** são descartadas.
-    - O CapyPanel cria essas pastas no primeiro início. Listas de uma versão anterior são copiadas
-      para dentro delas uma vez, sozinhas: os arquivos `hosts.json` de antes da 0.19 e as listas que
-      a 0.19 guardava direto em `lists\`. Os arquivos antigos ficam onde estão, para uma versão mais
-      antiga ainda rodar.
+    - O CapyPanel cria essas pastas no primeiro início.
 
 ### Modo portátil <a id="settings-portable-mode"></a>
 

@@ -229,9 +229,6 @@ A new list asks for a **Name** and who it's **For:** **Everyone on this PC (shar
       why.
     - A list somewhere else, on a network share for instance, is added once and then stays in the
       dropdown.
-    - Lists from an earlier version are copied into these folders once, by themselves (the
-      `hosts.json` files of before 0.19, and the lists 0.19 kept directly in `lists`). The older
-      files stay where they are.
 
 ??? note "Settings › Hosts › General › Host lists"
 

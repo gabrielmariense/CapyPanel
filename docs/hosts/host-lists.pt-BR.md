@@ -245,9 +245,6 @@ Uma lista nova pede um **Nome** e para quem ela é, em **Para:** **Todos neste P
       apagada, com um aviso dizendo por quê.
     - Uma lista em outro lugar, numa pasta de rede por exemplo, é adicionada uma vez e fica no menu
       de listas desde então.
-    - Listas de uma versão anterior são copiadas para essas pastas uma vez, sozinhas (os arquivos
-      `hosts.json` de antes da 0.19 e as listas que a 0.19 guardava direto em `lists`). Os arquivos
-      antigos ficam onde estão.
 
 ??? note "Configurações › Hosts › Geral › Listas de hosts"
 
