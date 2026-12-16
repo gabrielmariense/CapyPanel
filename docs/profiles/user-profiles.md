@@ -51,12 +51,12 @@ Case doesn't matter.
     - **Middle-click** a host, or press **Ctrl+Enter**, to open it in a tab behind and stay on the
       list. Right-click a host for **Open**, **Scan**, **Refresh host**, **Copy name** and **Copy
       address**. **Refresh all** checks whether each host shown answers, as in Hosts.
-    - On the right, **Progress** follows every host in a tab, as in "4 hosts in tabs · 2 working ·
-      2 done". Under it, **Hosts shown** sums up the picked group, and **Ticked in tabs** lists the
-      hosts with profiles ticked; a click goes to its tab. When a card has more lines than fit, its
-      last one, as in **and 3 more…**, is a link: its menu lists the rest with how each stands, and
-      picking one does what a click on its line does. With a host picked, the card shows its
-      **Address**, **Group**, **Scanned at** and **As**, the account.
+    - On the right, **Progress** follows every host in a tab, as in "4 hosts in tabs · 2 working · 2
+      done". Under it, **Hosts shown** sums up the picked group, and **Ticked in tabs** lists the
+      hosts with profiles ticked; a click goes to its tab. When a card has more lines than fit, they
+      scroll: **Progress** shows four at a time, and **Ticked in tabs** takes the card's free
+      height. With a host picked, the card shows its **Address**, **Group**, **Scanned at** and
+      **As**, the account.
     - The Groups panel is read only here: groups are made in Hosts.
     - Tabs never reorder themselves: a new one opens at the right end, and the **▾** at the end of
       the tab bar lists them all; when they don't fit, the arrows beside it scroll the bar.
@@ -77,7 +77,7 @@ A host's tab lists its profiles with **User**, **Last used**, **Size** and **Sta
 | **In use** | "This person is signed in now. It can only be deleted after they sign out." |
 | **Protected** | "It's one of Windows' own. It's never deleted here." The built-in Administrator is one of them |
 | **Outside Users** | The folder isn't in the Users folder, and CapyPanel only deletes profiles there |
-| **Review** | "A .bak entry: a profile that failed to load. CapyPanel never deletes these; the fix is by hand, in the registry." |
+| **Failed to load** | "A .bak entry: a profile that failed to load. It can be deleted like the others: its folder and this entry." |
 
 Rows that can't be deleted are greyed and have no tick box. To see the old ones first, set **Unused
 for:** to 3 or 6 months, or a year.
@@ -93,8 +93,11 @@ for:** to 3 or 6 months, or a year.
       or how many are ticked.
     - **User** is the account, as `DOMAIN\user`; one Windows no longer knows shows its folder's name
       and "(unknown)". **Last used** is when the person last signed in or out, or the folder's own
-      date when Windows wrote none. Its **Kind**, in its details, is **Profile**, **Registry
-      entry, no folder**, **Folder, no registry entry** or **.bak registry entry**.
+      date when Windows wrote none. For a `.bak` entry it's that person's newest sign-in on the PC:
+      while a profile fails to load, Windows writes their sign-ins to their other entry. So **Unused
+      for:** doesn't offer a `.bak` entry while they still sign in, though it can still be ticked by
+      hand. Its **Kind**, in its details, is **Profile**, **Registry entry, no folder**, **Folder,
+      no registry entry** or **.bak registry entry**.
     - The tab's header names the host, as "User profiles on DESK-03", with its address, when it was
       scanned and the account it was read as. **Scan again** reads the host afresh.
 
@@ -135,8 +138,9 @@ recycle bin and no copy."
       **Deleted**, **Skipped** or **Failed**, and the **Deleting profiles** card counts them.
     - **Cancel the rest** lets the profile under way finish and starts no other. When it's over,
       the card reads **Deletion finished**, with what was freed, and **Open the history**.
-    - Windows' own profiles and the built-in Administrator are never deleted, and a `.bak` entry is
-      left for you to fix by hand.
+    - Windows' own profiles and the built-in Administrator are never deleted. A `.bak` entry goes
+      like the others: its folder, unless another entry names it, then the entry. If a file stays
+      in the folder, the entry stays too, and the next delete finishes it.
     - Until **DELETE** is typed, **Cancel** is the default button; then Enter presses the amber one.
     - Quitting CapyPanel while a host is deleting asks first (see
       [Getting started](../getting-started.md#close-capypanel-or-keep-it-in-the-tray)).

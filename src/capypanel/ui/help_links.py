@@ -160,7 +160,8 @@ def anchor(
 ) -> str:
     style = f"color: {link_color(palette, on).name()}; text-decoration: underline;"
     words = escape(_("What does this mean?"))
-    return f'<a href="{escape(url(place))}" style="{style}">{words}</a>'
+    link = f'<a href="{escape(url(place))}" style="{style}">{words}</a>'
+    return f'<span style="white-space: nowrap">{link}</span>'
 
 
 def strip_anchor(place: str, strip: QWidget) -> str:

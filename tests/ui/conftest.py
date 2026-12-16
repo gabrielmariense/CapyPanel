@@ -71,6 +71,14 @@ def no_facts_from_the_network(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
+def no_status_from_the_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Reading a PC asks its Status first: here every PC answers unless a test stands in."""
+    from capypanel.core.remote import status
+
+    monkeypatch.setattr(status, "probe", lambda _host, _ports: (status.Status.ONLINE, None))
+
+
+@pytest.fixture(autouse=True)
 def no_browser(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """Web links land here, never in the browser: a stray F1 would open the real website."""
     from capypanel.ui import about

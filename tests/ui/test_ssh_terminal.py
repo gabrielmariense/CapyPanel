@@ -1269,9 +1269,12 @@ def test_a_narrower_terminal_rewraps_its_scrollback_once_the_resizing_stops(
 ) -> None:
     lines = ["".join(chr(ord("a") + (n + i) % 26) for i in range(150)) for n in range(40)]
     _printed(view, consoles, "\r\n".join([*lines, "$ "]).encode())
+    view._settle_timer.setInterval(60_000)
     view.window().resize(500, 400)
     QApplication.processEvents()
     assert not view.term.scrollback_settled
+    assert view._settle_timer.isActive()
+    view._settle_timer.start(0)
     _until(lambda: view.term.scrollback_settled)
     columns = view.term.columns
     assert all(len(row) <= columns for row in view.term.scrollback_text())

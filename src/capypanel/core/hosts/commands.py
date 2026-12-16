@@ -12,6 +12,7 @@ class Need(StrEnum):
     OPEN_HERE = "open-here"
     ASK_WINDOWS = "ask-windows"
     WAKE = "wake"
+    SETTING = "setting"
 
 
 class Group(StrEnum):
@@ -31,6 +32,9 @@ GROUP_NAMES = {
     Group.PRINTERS: N_("Printers"),
     Group.POWER: N_("Power"),
 }
+
+
+NO_ACCOUNT_ASK = "no-account-ask"
 
 
 @dataclass(frozen=True)
@@ -70,6 +74,12 @@ COMMANDS: tuple[HostCommand, ...] = (
     HostCommand(
         "programs", Group.CHECK, N_("Installed programs"),
         N_("The programs installed for every user of the PC."), "apps", Need.READ,
+        apart=True,
+    ),
+    HostCommand(
+        NO_ACCOUNT_ASK, Group.CHECK, N_("Don't ask for another account"),
+        N_("When this PC refuses your account, Refresh doesn't ask for another one; the User "
+           "column still says why. Kept on this computer only."), "user-x", Need.SETTING,
         apart=True,
     ),
     HostCommand(

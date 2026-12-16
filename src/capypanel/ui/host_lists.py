@@ -181,15 +181,18 @@ class ListsView(QWidget):
     def _kind(self, path: Path) -> ListKind:
         return locations.list_kind(path, default=self._default, personal=self._personal)
 
-    def _fill(self, select: Path | None) -> None:
-        self.tree.clear()
-        current = self._document.path if self._document else None
+    def lists(self) -> list[tuple[Path, str]]:
         paths: list[Path] = []
         for path in (self._default, self._personal, *self._found(), *self.added):
             if not any(locations.same_path(path, p) for p in paths):
                 paths.append(path)
         names = locations.list_names(paths, default=self._default, personal=self._personal)
-        for path, name in zip(paths, names, strict=True):
+        return list(zip(paths, names, strict=True))
+
+    def _fill(self, select: Path | None) -> None:
+        self.tree.clear()
+        current = self._document.path if self._document else None
+        for path, name in self.lists():
             kind = self._kind(path)
             kind_text = self._type_text(path, kind)
             access = locations.list_access(path, shared=kind is ListKind.DEFAULT)

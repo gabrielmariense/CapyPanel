@@ -4,6 +4,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -46,15 +47,42 @@ def test_git_is_asked_for_the_build_number_once_per_commit(
     assert capypanel._build_number(tmp_path, "def5678") == number
 
 
-def test_a_packaged_build_carries_its_version_build_number_and_commit(tmp_path: Path) -> None:
-    assert capypanel._stamped(tmp_path) is None
-    (tmp_path / capypanel.STAMP).write_text("0.26.0 472 181cb7c\n", encoding="utf-8")
-    assert capypanel._stamped(tmp_path) == ["0.26.0", "472", "181cb7c"]
-    (tmp_path / capypanel.STAMP).write_text("0.32.0 850 7f24205 test\n", encoding="utf-8")
-    assert capypanel._stamped(tmp_path) == ["0.32.0", "850", "7f24205", "test"]
+def _build_script() -> Any:
+    script = Path(capypanel.__file__).resolve().parents[2] / "scripts" / "build_exe.py"
+    spec = importlib.util.spec_from_file_location("build_exe", script)
+    assert spec is not None and spec.loader is not None
+    build_exe = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build_exe)
+    return build_exe
+
+
+def test_a_packaged_build_carries_its_version_build_number_and_commit() -> None:
+    assert capypanel._stamped("0.26.0 472 181cb7c\n") == ["0.26.0", "472", "181cb7c"]
+    assert capypanel._stamped("0.32.0 850 7f24205 test") == ["0.32.0", "850", "7f24205", "test"]
     for broken in ("half written", "0.32.0 850 7f24205 other", "0.32.0 850"):
-        (tmp_path / capypanel.STAMP).write_text(broken, encoding="utf-8")
-        assert capypanel._stamped(tmp_path) is None
+        assert capypanel._stamped(broken) is None
+
+
+def test_the_exe_reads_its_version_only_from_the_module_built_into_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    built = SimpleNamespace(STAMP="0.32.1 921 abc1234 test")
+    monkeypatch.setitem(sys.modules, capypanel.STAMP, built)
+    assert capypanel._exe_stamp() is None
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    assert capypanel._exe_stamp() == ["0.32.1", "921", "abc1234", "test"]
+    monkeypatch.setattr(built, "STAMP", "0.32.1 921")
+    assert capypanel._exe_stamp() is None
+    monkeypatch.delitem(sys.modules, capypanel.STAMP)
+    assert capypanel._exe_stamp() is None
+
+
+def test_the_build_writes_the_stamp_the_exe_reads() -> None:
+    build_exe = _build_script()
+    test = build_exe.stamp_module("0.32.1", "921", "abc1234", release=False)
+    assert test == "STAMP = '0.32.1 921 abc1234 test'\n"
+    release = build_exe.stamp_module("0.32.1", "921", "abc1234", release=True)
+    assert release == "STAMP = '0.32.1 921 abc1234'\n"
 
 
 def test_the_packaged_exe_keeps_settings_out_of_its_own_folder(
@@ -75,12 +103,7 @@ def test_the_packaged_exe_keeps_settings_out_of_its_own_folder(
 
 
 def test_the_exe_s_version_info_names_capypanel_and_its_build() -> None:
-    script = Path(capypanel.__file__).resolve().parents[2] / "scripts" / "build_exe.py"
-    spec = importlib.util.spec_from_file_location("build_exe", script)
-    assert spec is not None and spec.loader is not None
-    build_exe = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(build_exe)
-    text = build_exe.version_info("0.26.0", "472", "0.26.0 build 472 (181cb7c)")
+    text = _build_script().version_info("0.26.0", "472", "0.26.0 build 472 (181cb7c)")
     assert "filevers=(0, 26, 0, 472)" in text and "prodvers=(0, 26, 0, 472)" in text
     for line in (
         "StringStruct('ProductName', 'CapyPanel')",

@@ -181,7 +181,6 @@ _KILL_ON_JOB_CLOSE = 0x2000
 _JOB_EXTENDED_LIMIT_INFORMATION = 9
 _STARTF_USESTDHANDLES = 0x00000100
 _INFINITE = 0xFFFFFFFF
-STATUS_CONTROL_C_EXIT = 0xC000013A  # what a program ends with when its pseudo console is closed
 
 _ctrl_c_allowed = False
 

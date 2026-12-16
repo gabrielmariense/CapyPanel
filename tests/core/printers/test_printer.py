@@ -47,7 +47,7 @@ def test_odd_values_are_kept_as_found() -> None:
     odd = {"brand": 7, "counter_source": "papercut", "toner_alert": 15}
     host = replace(host, extra={"printer": odd})
     info = info_of(host)
-    assert info.brand == "" and info.counter_source == "papercut" and not info.known_source
+    assert info.brand == "" and info.counter_source == "papercut"
     assert with_info(host, info).extra["printer"] == odd
 
 

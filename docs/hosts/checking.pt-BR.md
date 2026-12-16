@@ -20,10 +20,8 @@ tudo isso.
 
 ??? note "Mais sobre o Atualizar"
 
-    - O **Atualizar todos** roda as verificações marcadas: clique com o botão direito nele para o
-      painel **Atualizar todos os hosts exibidos**, marque status e usuários logados e clique em
-      **Executar**. O CapyPanel lembra as marcações, e o **F5** as roda sem abrir o painel (ele é
-      ignorado enquanto uma verificação já está rodando).
+    - O **Atualizar todos** e o **F5** sempre verificam o status e os usuários logados de todos os
+      hosts exibidos. O F5 é ignorado enquanto uma verificação já está rodando.
     - O **Atualizar host** lê o status, os usuários logados e os dados do PC de um host. Todo outro
       Atualizar que você roda, inclusive o do Relatório, também lê a **Última reinicialização** e o
       **Livre em C:** de cada PC online, seja o que for que estiver marcado. Os outros dados do PC
@@ -49,7 +47,9 @@ tudo isso.
 
 Passe o mouse sobre um status para ver quando ele foi verificado e qual endereço respondeu. O painel
 de detalhes diz isso embaixo do nome do host, como "Online · verificado em 10:41". O status não usa
-conta nenhuma e não precisa de direitos de administrador.
+conta nenhuma e não precisa de direitos de administrador. Toda leitura de um PC, dos usuários
+logados ou dos dados do PC, verifica o status antes: um PC que não responde aparece como **Offline**
+e não é lido.
 
 ??? note "Como o status é verificado"
 
@@ -110,6 +110,14 @@ Depois que um host aceitou a conta, um host que ainda a recusa mostra o erro del
 continua. Os hosts que recusaram da última vez são tentados por último, para não pararem o próximo
 Atualizar antes de ele começar.
 
+Para o CapyPanel parar de pedir para um PC, selecione-o e marque **Comandos ▾ > Verificar > Não
+pedir outra conta**, ou clique em **Não pedir** para ele na [janela
+Comandos](commands.pt-BR.md#commands-the-commands-window). Para vários hosts, clique com o botão
+direito neles para **Não pedir outra conta para 3 hosts**; em hosts todos marcados, ele volta a
+pedir. Um PC marcado continua sendo lido a cada Atualizar: quando ele responde **Sem direitos de
+administrador**, a coluna Usuário diz isso, mas a **Conta para outros PCs** o deixa de fora. Uma
+senha recusada ainda pede, e os comandos rodados nele também. A marca fica só neste computador.
+
 O **Comandos como** do painel de detalhes diz qual conta cada host acaba usando. Veja
 [Contas para outros PCs](connecting.pt-BR.md#usar-outra-conta-em-alguns-pcs) para dar uma conta própria a um
 PC, um grupo, uma tag ou a todos os PCs.
@@ -118,10 +126,11 @@ PC, um grupo, uma tag ou a todos os PCs.
 
 ![A seção Dados do PC no painel de detalhes: última reinicialização, espaço livre, Windows, modelo, número de série, memória e BIOS](../images/commands-pc-facts-dark-pt-BR.png)
 
-Selecione um host e fique nele por um instante: o painel de detalhes termina com os **Dados do
-PC**, o que o PC diz sobre si mesmo. São a **Última reinicialização**, **Livre em C:**, **Windows**
-(como em "Windows 11 Pro 25H2 · 26200.9168"), **Modelo**, **Número de série**, **Memória** e
-**BIOS**. O **Ler de novo** lê tudo outra vez.
+Selecione um host e fique nele por um instante: o painel de detalhes termina com os **Dados do PC**,
+o que o PC diz sobre si mesmo. São a **Última reinicialização**, **Livre em C:**, **Windows** (como
+em "Windows 11 Pro 25H2 · 26200.9168"), **Modelo**, **Número de série**, **Memória** e **BIOS**. O
+**Ler de novo** lê tudo outra vez. Um PC que não responde aparece como **Offline**, e os dados dele
+dizem **Inacessível**.
 
 O CapyPanel os guarda, então eles estão lá da próxima vez que ele abrir, com a hora em que foram
 lidos no título, como em "Dados do PC · 17:40". Todo Atualizar mantém a **Última reinicialização** e
@@ -149,8 +158,9 @@ procura nas que estão à mostra.
     - A hora do título é a da leitura mais antiga entre os dados mostrados. As horas de hoje vêm só
       com a hora; as de outro dia trazem também a data.
     - Os dados ficam guardados só para o endereço de onde foram lidos. Um host que você remove, ou
-      cujo endereço você muda, os perde. Um PC reiniciado pelo CapyPanel tem a **Última
-      reinicialização** e o **Livre em C:** lidos de novo quando responde.
+      cujo endereço você muda, os perde. Um PC reiniciado pelo CapyPanel aparece como **Offline**
+      quando para de responder, e quando responde o status, quem está logado, a **Última
+      reinicialização** e o **Livre em C:** são lidos de novo.
 
 ## Ler os dados de vários PCs <a id="hosts-checking-read-the-facts-of-many-pcs"></a>
 
@@ -163,8 +173,9 @@ procura nas que estão à mostra.
    com um botão **Parar**.
 
 Quando termina, a barra de status diz quantos foram lidos, "Dados do PC lidos em 11 hosts.", e
-nomeia os que não foram, como em "1 host não pôde ser lido: DESK-07." Cada um deles diz o motivo nos
-detalhes e mantém os dados que já tinha.
+nomeia os que não foram, como em "1 host não pôde ser lido: DESK-07." Um PC que não respondeu à
+verificação de status aparece como **Offline**. Cada um deles diz o motivo nos detalhes e mantém os
+dados que já tinha.
 
 ??? note "Mais sobre ler vários PCs"
 

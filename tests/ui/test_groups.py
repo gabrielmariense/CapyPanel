@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -47,7 +48,10 @@ def office(tmp_path: Path) -> Path:
 @pytest.fixture
 def window(qapp: QApplication, tmp_path: Path, office: Path) -> Iterator[CapyWindow]:
     (tmp_path / settings.PORTABLE_MARKER).touch()
-    win = CapyWindow(settings.resolve_paths(tmp_path), {"schema": 1, "recent_lists": [str(office)]})
+    win = CapyWindow(
+        settings.resolve_paths(tmp_path),
+        {"schema": 1, "tools": {"hosts": {"recent_lists": [str(office)]}}},
+    )
     yield win
     win.close()
 
@@ -80,7 +84,7 @@ def test_dragging_a_group_saves_the_new_place(window: CapyWindow) -> None:
     alpha = root.takeChild(1)
     assert alpha is not None
     root.insertChild(0, alpha)
-    tree.rearranged.emit()
+    tree.rearranged.emit([alpha.data(0, ROLE_ID)])
     doc = window.hosts.document
     assert doc is not None
     assert [g.name for g in doc.hosts.children(None)] == ["alpha wing", "Zebra wing"]
@@ -545,6 +549,63 @@ def test_a_closed_group_stays_closed_after_a_restart_and_an_opened_one_open(
     third.close()
 
 
+def test_a_closed_group_stays_closed_when_the_picked_group_is_inside_it(
+    window: CapyWindow, tmp_path: Path, office: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    window.show()
+    QApplication.processEvents()
+    hosts = window.hosts
+    alpha, lab = _id(window, "alpha wing"), _id(window, "Lab")
+
+    def alpha_open() -> bool:
+        return next(
+            i for i in _walk_items(hosts.nav.groups) if i.data(0, ROLE_ID) == alpha
+        ).isExpanded()
+
+    hosts.nav.select_group(lab)
+    next(i for i in _walk_items(hosts.nav.groups) if i.data(0, ROLE_ID) == alpha).setExpanded(False)
+    hosts.refresh()
+    assert not alpha_open()
+    monkeypatch.setattr(workspace_module, "confirm", lambda *_a, **_k: True)
+    hosts.sort_groups()
+    assert not alpha_open() and hosts.nav.selected_group_id() == lab
+    hosts.set_first_group(lab, True)
+    other = tmp_path / "other.json"
+    listfile.save(other, HostList(), expected=None)
+    hosts.open_list(other)
+    hosts.open_list(office)
+    assert not alpha_open() and hosts.nav.selected_group_id() == lab
+    assert locations.list_view(hosts.prefs, office).closed == (alpha,)
+
+
+def test_a_group_moved_or_dragged_into_a_closed_group_opens_the_way_to_it(
+    window: CapyWindow,
+) -> None:
+    window.show()
+    QApplication.processEvents()
+    hosts, tree = window.hosts, window.hosts.nav.groups
+    alpha, zebra, lab = _id(window, "alpha wing"), _id(window, "Zebra wing"), _id(window, "Lab")
+
+    def item(group_id: str) -> QTreeWidgetItem:
+        return next(i for i in _walk_items(tree) if i.data(0, ROLE_ID) == group_id)
+
+    item(alpha).setExpanded(False)
+    hosts.nav.select_group(zebra)
+    hosts.move_group(zebra, alpha)
+    assert item(alpha).isExpanded() and hosts.nav.selected_group_id() == zebra
+    assert tree.visualItemRect(item(zebra)).isValid()
+    hosts.move_group(zebra, None)
+    item(alpha).setExpanded(False)
+    hosts.nav.select_group(lab, reveal=False)
+    dragged = tree.invisibleRootItem().takeChild(tree.indexOfTopLevelItem(item(zebra)))
+    assert dragged is not None
+    item(alpha).addChild(dragged)
+    tree.rearranged.emit([zebra])
+    assert hosts.document is not None and hosts.document.hosts.group(zebra).parent == alpha  # type: ignore[union-attr]
+    assert item(alpha).isExpanded() and hosts.nav.selected_group_id() == zebra
+    assert tree.visualItemRect(item(zebra)).isValid()
+
+
 def test_a_list_opens_on_all_hosts_where_it_was_left_or_its_chosen_group(
     window: CapyWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -575,10 +636,16 @@ def test_a_list_opens_on_all_hosts_where_it_was_left_or_its_chosen_group(
     fourth.close()
 
 
-def test_settings_chooses_what_the_open_list_shows_first(window: CapyWindow) -> None:
-    dialog = window.settings_dialog()
-    page = dialog.group(HostsSettings).general
-    assert page.show_first.text() == "All hosts"
+def test_show_first_is_for_the_list_on_startup_even_when_another_list_is_open(
+    window: CapyWindow, tmp_path: Path, office: Path
+) -> None:
+    lab = _id(window, "Lab")
+    window.hosts.open_list(window.hosts.default_list)
+    page = window.settings_dialog().group(HostsSettings).general
+    assert not page.show_first.isEnabled() and page.show_first.text() == "Each list's choice"
+    assert page.show_first_choice() is None
+    page.start_list.setCurrentIndex(page.start_list.findData(str(office)))
+    assert page.show_first.isEnabled() and page.show_first.text() == "All hosts"
     menu = page.show_first.menu()
     assert menu is not None
     menu.aboutToShow.emit()
@@ -589,9 +656,34 @@ def test_settings_chooses_what_the_open_list_shows_first(window: CapyWindow) -> 
     assert [a.text().strip() for a in chosen.actions() if a.text()] == [
         "No group", "Zebra wing", "alpha wing", "Lab"
     ]  # fmt: skip
-    _choose(chosen, "alpha wing")
-    assert page.show_first.text() == "Group: alpha wing"
-    doc = window.hosts.document
-    assert doc is not None
-    view = locations.list_view(window.hosts.prefs, doc.path)
-    assert (view.show, view.group) == (locations.SHOW_GROUP, _id(window, "alpha wing"))
+    _choose(chosen, "Lab")
+    assert page.show_first.text() == "Group: alpha wing › Lab"
+    view = locations.list_view(window.hosts.prefs, office)
+    assert (view.show, view.group) == (locations.SHOW_GROUP, lab)
+    default_view = locations.list_view(window.hosts.prefs, window.hosts.default_list)
+    assert default_view.show == locations.SHOW_ALL
+    page.start_list.setCurrentIndex(page.start_list.findData(locations.START_LAST))
+    assert not page.show_first.isEnabled()
+    page.start_list.setCurrentIndex(page.start_list.findData(str(office)))
+    assert page.show_first.text() == "Group: alpha wing › Lab"
+    again = _reopened(window, tmp_path)
+    assert again.hosts.document is not None and again.hosts.document.path == office
+    assert again.hosts.nav.selected_group_id() == lab
+    again.close()
+
+
+def test_show_first_says_all_hosts_when_its_group_is_gone_or_its_list_unreadable(
+    window: CapyWindow, office: Path
+) -> None:
+    prefs = window.hosts.prefs
+    gone = locations.ListView(show=locations.SHOW_GROUP, group="g-gone")
+    locations.set_list_view(prefs, office, gone)
+    page = window.settings_dialog().group(HostsSettings).general
+    page.start_list.setCurrentIndex(page.start_list.findData(str(office)))
+    assert page.show_first.text() == "All hosts"
+    locations.set_list_view(prefs, office, replace(gone, group=_id(window, "Lab")))
+    window.hosts.open_list(window.hosts.default_list)
+    office.write_text("{ not a list", encoding="utf-8")
+    page.start_list.setCurrentIndex(page.start_list.findData(locations.START_LAST))
+    page.start_list.setCurrentIndex(page.start_list.findData(str(office)))
+    assert page.show_first.text() == "All hosts"

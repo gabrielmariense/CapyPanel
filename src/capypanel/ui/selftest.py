@@ -10,6 +10,16 @@ CONPTY_FILES = ("conpty.dll", "OpenConsole.exe", "LICENSE", "NOTICE.md", "CHANGE
 TERMINAL_WORDS = "self-test ─┼█"
 
 
+def _own_version() -> list[str]:
+    import capypanel
+
+    if not getattr(sys, "frozen", False):
+        return ["from the source checkout"]
+    if capypanel._STAMPED is None:
+        raise RuntimeError(f"none built into the exe; {capypanel.__version__} came from elsewhere")
+    return ["built into the exe"]
+
+
 def _bundled_files() -> list[str]:
     from capypanel.core import i18n
     from capypanel.core.tools import catalog, profile_store
@@ -246,6 +256,7 @@ def run(report: Path) -> int:
     lines = [f"CapyPanel {BUILD}", f"packaged: {bool(getattr(sys, 'frozen', False))}"]
     failed = False
     checks: tuple[tuple[str, Callable[[], list[str]]], ...] = (
+        ("its version", _own_version),
         ("bundled files", _bundled_files),
         ("compiled libraries", _compiled_libraries),
         ("Qt's parts", _qt_parts),

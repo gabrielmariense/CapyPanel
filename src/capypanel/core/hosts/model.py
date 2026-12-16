@@ -2,6 +2,7 @@ import re
 import uuid
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from functools import cached_property
 from typing import Any
 
 from capypanel.core.i18n import _
@@ -69,8 +70,15 @@ class HostList:
     def group(self, group_id: str) -> Group | None:
         return next((g for g in self.groups if g.id == group_id), None)
 
+    @cached_property
+    def _by_id(self) -> dict[str, Host]:
+        found: dict[str, Host] = {}
+        for host in self.hosts:
+            found.setdefault(host.id, host)
+        return found
+
     def host(self, host_id: str) -> Host | None:
-        return next((h for h in self.hosts if h.id == host_id), None)
+        return self._by_id.get(host_id)
 
     def children(self, group_id: str | None) -> tuple[Group, ...]:
         return tuple(g for g in self.groups if g.parent == group_id)

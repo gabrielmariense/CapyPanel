@@ -148,8 +148,9 @@ see [Host lists](../hosts/host-lists.md).
     **Printer lists** is the table of every list with its type and what you can do to it, with
     **New…**, **Add existing…** and **Remove**. It's the same table as Host lists, down to what
     **Remove** asks (see [Host lists](../hosts/host-lists.md)). Under it, **List on startup** says
-    which printer list opens with the tool, and **Show first** what that list shows when it opens.
-    Each list keeps its own answer.
+    which printer list opens with the tool, **The last used list** or any list in the table, and
+    **Show first** what that list shows when it opens. With **The last used list**, each list
+    opens on its own choice.
 
     The other two Printers pages, **Warnings and supplies** and **Connecting**, are explained in
     [Checking printers](checking.md).

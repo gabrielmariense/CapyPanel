@@ -152,8 +152,9 @@ como no Hosts: veja [Listas de hosts](../hosts/host-lists.pt-BR.md).
     com cada uma, com **Nova…**, **Adicionar existente…** e **Remover**. É a mesma tabela do
     Listas de hosts, inclusive no que o **Remover** pergunta (veja
     [Listas de hosts](../hosts/host-lists.pt-BR.md)). Embaixo dela, **Lista ao iniciar** diz qual
-    lista de impressoras abre com a ferramenta, e **Mostrar primeiro** o que essa lista mostra
-    quando abre. Cada lista guarda a própria resposta.
+    lista de impressoras abre com a ferramenta, **A última lista usada** ou qualquer lista da
+    tabela, e **Mostrar primeiro** o que essa lista mostra quando abre. Com **A última lista
+    usada**, cada lista abre na sua própria escolha.
 
     As outras duas páginas do Impressoras, **Avisos e suprimentos** e **Conexão**, estão explicadas
     em [Verificando impressoras](checking.pt-BR.md).

@@ -26,6 +26,7 @@ from capypanel.ui import focus_ring, help_links, keyboard
 from capypanel.ui.focus_ring import OUT, Ring
 from capypanel.ui.keyboard import Keyboard
 from capypanel.ui.list_workspace.panels import SearchBox
+from capypanel.ui.profiles_tool.side import Entry, Lines
 from capypanel.ui.themes import engine as themes
 
 K = Qt.Key
@@ -191,6 +192,29 @@ def test_a_table_rings_its_current_row_across_its_columns(keys: Keyboard) -> Non
         assert rect.adjusted(-OUT, -OUT, OUT, OUT).toRect() == whole and radius == 0
         _press(K.Key_Down)
     assert _ring(keys) is ring
+    window.close()
+
+
+def test_a_card_s_list_rings_the_line_the_arrows_reach_and_enter_picks_it(
+    keys: Keyboard,
+) -> None:
+    before, lines = QLineEdit(), Lines(4)
+    picked: list[str] = []
+    lines.picked.connect(picked.append)
+    lines.show_entries([Entry(f"k{n}", f"PC-{n}") for n in range(10)])
+    window = _window(before, lines)
+    before.setFocus(Qt.FocusReason.TabFocusReason)
+    assert _press(K.Key_Tab) is lines
+    for _step in range(6):
+        _press(K.Key_Down)
+    row = lines.visualRect(lines.currentIndex())
+    assert lines.currentIndex().row() == 6 and lines.viewport().rect().contains(row)
+    ring = _ring(keys)
+    assert ring is not None and ring.parentWidget() is lines
+    ((rect, _radius),) = focus_ring.row_paths(lines)
+    assert rect.adjusted(-OUT, -OUT, OUT, OUT).toRect() == row
+    _press(K.Key_Return)
+    assert picked == ["k6"]
     window.close()
 
 

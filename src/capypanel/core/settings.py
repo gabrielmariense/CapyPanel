@@ -1,4 +1,3 @@
-import copy
 import json
 import logging
 import os
@@ -140,24 +139,6 @@ TOOL_KEY = "tool"
 START_KEY, START_HOME, START_LAST = "start", "home", "last"
 CLOSE_KEY, CLOSE_ASK, CLOSE_TRAY, CLOSE_QUIT = "on_close", "ask", "tray", "quit"
 ROWS_KEY, ROWS_NORMAL, ROWS_COMPACT = "rows", "normal", "compact"
-# The shell's own settings; everything else at the top level was the Hosts tool's before 0.20.
-SHELL_KEYS = frozenset(
-    {
-        "schema",
-        "window_geometry",
-        "settings_geometry",
-        "settings_opens_at",
-        "theme",
-        "language",
-        TOOL_KEY,
-        TOOLS_KEY,
-        START_KEY,
-        CLOSE_KEY,
-        ROWS_KEY,
-        "updates",
-        "guides",
-    }
-)
 
 
 def language_of(settings_file: Path) -> str:
@@ -170,16 +151,13 @@ def language_of(settings_file: Path) -> str:
     return chosen if isinstance(chosen, str) else i18n.windows_language()
 
 
-def tool_prefs(prefs: dict[str, Any], tool_id: str, *, inherit: bool = False) -> dict[str, Any]:
+def tool_prefs(prefs: dict[str, Any], tool_id: str) -> dict[str, Any]:
     tools = prefs.get(TOOLS_KEY)
     if not isinstance(tools, dict):
         tools = prefs[TOOLS_KEY] = {}
     section = tools.get(tool_id)
     if not isinstance(section, dict):
-        section = {}
-        if inherit:
-            section = {k: copy.deepcopy(v) for k, v in prefs.items() if k not in SHELL_KEYS}
-        tools[tool_id] = section
+        section = tools[tool_id] = {}
     return section
 
 

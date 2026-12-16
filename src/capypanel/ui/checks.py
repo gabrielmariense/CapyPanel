@@ -1,7 +1,9 @@
 import threading
+import time
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import replace
 from datetime import date, datetime
+from functools import lru_cache
 
 from PySide6.QtCore import QDate, QDateTime, QLocale, QObject, QTimeZone, Signal
 from PySide6.QtWidgets import (
@@ -207,9 +209,18 @@ class AccountDialog(QDialog):
         return replace(picked, user=self.account().user) if isinstance(picked, Link) else None
 
 
+@lru_cache(maxsize=1)
+def _zone(_minute: int) -> QTimeZone:
+    """Windows takes about 0.1 ms to name its zone, and a full table shows thousands of times."""
+    return QTimeZone.systemTimeZone()
+
+
+def local_moment(when: datetime) -> QDateTime:
+    return QDateTime.fromSecsSinceEpoch(int(when.timestamp()), _zone(int(time.monotonic() // 60)))
+
+
 def when_text(when: datetime) -> str:
-    moment = QDateTime.fromSecsSinceEpoch(int(when.timestamp()), QTimeZone.systemTimeZone())
-    return QLocale(i18n.language()).toString(moment, QLocale.FormatType.ShortFormat)
+    return QLocale(i18n.language()).toString(local_moment(when), QLocale.FormatType.ShortFormat)
 
 
 def date_text(day: date) -> str:
@@ -227,7 +238,7 @@ def local(when: datetime) -> datetime:
 
 
 def clock_text(when: datetime) -> str:
-    moment = QDateTime.fromSecsSinceEpoch(int(when.timestamp()), QTimeZone.systemTimeZone())
+    moment = local_moment(when)
     if moment.date() == QDateTime.currentDateTime().date():
         return QLocale(i18n.language()).toString(moment.time(), QLocale.FormatType.ShortFormat)
     return when_text(when)

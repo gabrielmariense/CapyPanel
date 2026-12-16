@@ -125,8 +125,8 @@ o **Restaurar padrão** devolve a que ele tinha de início.
 | Configuração | O que faz | De início |
 |---|---|---|
 | **Listas de hosts** | A tabela de todas as listas, com **Nova…**, **Adicionar existente…** e **Remover** (veja [Trocar, criar e compartilhar listas](hosts/host-lists.pt-BR.md#trocar-criar-e-compartilhar-listas)) | A lista padrão e a pessoal |
-| **Lista ao iniciar** | Qual lista de hosts abre com a ferramenta. "Se essa lista não abrir: a lista padrão, depois a sua lista pessoal." | A última lista usada |
-| **Mostrar primeiro** | O que a lista aberta mostra quando abre: **Todos os hosts**, **Onde parei** ou **Um grupo escolhido ▸**. "Para a lista aberta agora; cada lista guarda a sua." | Todos os hosts |
+| **Lista ao iniciar** | Qual lista de hosts abre com a ferramenta: **A última lista usada**, ou uma lista da tabela acima, pelo nome. "Se essa lista não abrir: a lista padrão, depois a sua lista pessoal." Uma lista tirada da tabela sai desse menu e, se era a escolhida, a escolha volta para **A última lista usada** | A última lista usada |
+| **Mostrar primeiro** | O que a lista escolhida acima mostra: **Todos os hosts**, **Onde parei** ou **Um grupo escolhido ▸** com os grupos dessa lista, mesmo com outra lista aberta. "O que essa lista mostra sempre que abre." Com **A última lista usada** fica esmaecido, como **A escolha de cada lista**: "Cada lista abre na sua própria escolha. Para abrir num grupo, clique com o botão direito nele › Mostrar este grupo primeiro." | A escolha de cada lista |
 | **Atualizar o status sozinho** | Verifica o status dos hosts exibidos **a cada minuto**, a cada **5**, **15** ou **30 minutos**, ou num intervalo **Personalizado…** de 1 a 120 (veja [Verificando hosts](hosts/checking.pt-BR.md#verificar-o-status-sozinho)) | Desligado |
 | **Comandos rápidos > Escolher…** | "Os botões no topo do painel de detalhes de um host; os quatro primeiros também ficam no menu do botão direito. Seus, neste PC." (veja [Escolher os seus comandos rápidos](hosts/commands.pt-BR.md#escolher-os-seus-comandos-rapidos)) | Compartilhamento C$, Pasta do usuário, Gerenciamento do Computador, Enviar uma mensagem… |
 | **Histórico > Manter o histórico por** | De 1 a 3650 dias. "O histórico de cada pessoa descarta as linhas mais antigas que isso. Quem pode ler a pasta da lista pode lê-lo, com os nomes das pessoas que um comando alcançou." (veja [O histórico](hosts/commands.pt-BR.md#commands-the-history)) | 90 dias |
@@ -184,7 +184,7 @@ com "Uma mudança aqui vale para todos neste PC." embaixo do título.
 |---|---|---|---|
 | Geral | **Listas de impressoras**, **Lista ao iniciar**, **Mostrar primeiro** | Como no Hosts (veja [Manter impressoras em listas, grupos e tags](printers/printers.pt-BR.md#manter-impressoras-em-listas-grupos-e-tags)) | Como no Hosts |
 | Avisos e suprimentos | **Atualizar sozinho** | Lê todas as impressoras da lista aberta a cada **5**, **15**, **30** ou **60 minutos** (veja [Verificando impressoras](printers/checking.pt-BR.md#atualizar-as-impressoras-sozinho)) | Desligado |
-| Avisos e suprimentos | **Avisos** | Uma linha por motivo (Offline, Papel atolado, Parada, Sem papel, Sem toner, Suprimento baixo), marcada para **No CapyPanel** e para **Notificação do Windows** (veja [Escolher quais problemas avisam](printers/checking.pt-BR.md#escolher-quais-problemas-avisam)) | Offline, Papel atolado, Sem toner e Suprimento baixo, nas duas |
+| Avisos e suprimentos | **Avisos** | Uma linha por motivo (Erro da impressora, Offline, Papel atolado, Parada, Sem papel, Sem toner, Suprimento baixo), marcada para **No CapyPanel** e para **Notificação do Windows** (veja [Escolher quais problemas avisam](printers/checking.pt-BR.md#escolher-quais-problemas-avisam)) | Offline, Papel atolado, Sem toner, Erro da impressora e Suprimento baixo, nas duas |
 | Avisos e suprimentos | **Nível baixo de suprimento** | Quando um suprimento conta como baixo, de 1 a 50 % | 10 % |
 | Avisos e suprimentos | **Marcas das barras** | Traços nas barras de suprimento, com **Alterar…** | O traço do nível baixo |
 | Avisos e suprimentos | **Coluna Toner** | Texto ou uma barra | Texto |
@@ -248,7 +248,7 @@ privada por usuário:
 |---|---|
 | Listas compartilhadas com todos no PC, uma pasta por tipo | `lists\hosts\`, `lists\printers\` |
 | Perfis de conexão, seus arquivos de configurações, e qual deles os hosts usam sem um próprio | `profiles\` |
-| Definições de visualizadores adicionadas pela sua empresa, onde cada visualizador está instalado, como os outros PCs são lidos, e de quanto em quanto tempo procurar nova versão | `tools\` |
+| Onde cada visualizador está instalado, como os outros PCs são lidos, e de quanto em quanto tempo procurar nova versão | `tools\` |
 | Suas configurações, entre elas as suas contas para outros PCs | `users\<você@DOMÍNIO>\` |
 | Suas próprias listas, uma pasta por tipo | `users\<você@DOMÍNIO>\lists\hosts\`, `…\lists\printers\` |
 | Os dados do PC de uma lista de hosts | Ao lado da lista, com o nome dela e `.facts` (`Clinic.facts` ao lado de `Clinic.json`); em `users\<você@DOMÍNIO>\facts\` enquanto você não pode gravar na pasta da lista |
@@ -267,8 +267,8 @@ Enquanto uma atualização roda, os arquivos de trabalho dela ficam em
       CapyPanel se recusa a usar uma pasta que outra pessoa criou antes em seu nome.
     - **Arquivos compartilhados precisam vir de alguém confiável.** Qualquer usuário pode criar
       arquivos no ProgramData, então o CapyPanel ignora um arquivo compartilhado (uma lista, um
-      perfil, uma definição de visualizador da empresa) criado por outro usuário que não seja
-      administrador, e registra isso no log.
+      perfil, um arquivo em `tools\`) criado por outro usuário que não seja administrador, e
+      registra isso no log.
     - **Os logs nunca contêm senhas.** Eles registram qual visualizador abriu para qual endereço, o
       resultado de cada verificação de login e, a cada início, o jeito como o CapyPanel lê outros
       PCs. O log de perfis de usuário guarda, para cada exclusão, quando, em qual PC, de quem era o
@@ -285,10 +285,7 @@ Enquanto uma atualização roda, os arquivos de trabalho dela ficam em
       comando, a conta usada no PC e as pessoas que um comando alcançou; nunca uma senha nem as
       palavras de uma mensagem. Quem pode ler a pasta da lista pode lê-lo, e as linhas mais antigas
       que o **Manter o histórico por** são descartadas.
-    - O CapyPanel cria essas pastas no primeiro início. Listas de uma versão anterior são copiadas
-      para dentro delas uma vez, sozinhas: os arquivos `hosts.json` de antes da 0.19 e as listas que
-      a 0.19 guardava direto em `lists\`. Os arquivos antigos ficam onde estão, para uma versão mais
-      antiga ainda rodar.
+    - O CapyPanel cria essas pastas no primeiro início.
 
 ### Modo portátil <a id="settings-portable-mode"></a>
 

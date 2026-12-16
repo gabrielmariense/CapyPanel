@@ -179,8 +179,8 @@ def test_the_grid_runs_the_menu_s_commands_on_the_selected_hosts(
     ]  # fmt: skip
     details.commands_menu.aboutToShow.emit()
     groups = [a.text() for a in details.commands_menu.actions()]
-    assert groups == ["Folders", "Admin tools", "Users", "Printers", "Power"]
-    printers = details.commands_menu.actions()[3].menu()
+    assert groups == ["Check", "Folders", "Admin tools", "Users", "Printers", "Power"]
+    printers = details.commands_menu.actions()[4].menu()
     assert isinstance(printers, QMenu)
     printers.actions()[0].trigger()
     assert ran[-1][0] == "spooler"

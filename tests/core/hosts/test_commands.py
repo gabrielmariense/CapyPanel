@@ -26,7 +26,9 @@ def test_risky_commands_ask_first() -> None:
 
 
 def test_nothing_runs_a_program_on_the_pc() -> None:
-    assert {c.need for c in COMMANDS} <= {Need.READ, Need.OPEN_HERE, Need.ASK_WINDOWS, Need.WAKE}
+    safe = {Need.READ, Need.OPEN_HERE, Need.ASK_WINDOWS, Need.WAKE, Need.SETTING}
+    assert {c.need for c in COMMANDS} <= safe
+    assert [c.id for c in COMMANDS if c.need is Need.SETTING] == [commands.NO_ACCOUNT_ASK]
 
 
 def test_quick_commands_are_the_admin_s_pick_in_the_commands_window_s_order() -> None:

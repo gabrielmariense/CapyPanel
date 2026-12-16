@@ -229,9 +229,6 @@ A new list asks for a **Name** and who it's **For:** **Everyone on this PC (shar
       why.
     - A list somewhere else, on a network share for instance, is added once and then stays in the
       dropdown.
-    - Lists from an earlier version are copied into these folders once, by themselves (the
-      `hosts.json` files of before 0.19, and the lists 0.19 kept directly in `lists`). The older
-      files stay where they are.
 
 ??? note "Settings › Hosts › General › Host lists"
 
@@ -246,10 +243,11 @@ A new list asks for a **Name** and who it's **For:** **Everyone on this PC (shar
     everyone, and **Cancel** is the default. The default and personal lists can't be removed, and
     removing the open list opens the default one.
 
-    Also on that page: **List on startup** (the last used list by default; if it can't open,
-    CapyPanel tries the default list, then your personal one, and says so) and **Show first**,
-    which each list keeps for itself: **All hosts**, **Where I left off**, or **A chosen group ▸**.
-    A group's right-click **Show this group first** sets the same thing.
+    Also on that page: **List on startup**, **The last used list** by default or any list in the
+    table (if it can't open, CapyPanel tries the default list, then your personal one, and says
+    so), and **Show first**, what that list shows: **All hosts**, **Where I left off**, or **A
+    chosen group ▸**. With **The last used list**, each list opens on its own choice, and a group's
+    right-click **Show this group first** sets it.
 
 ??? note "Shared lists, safety and the file format"
 

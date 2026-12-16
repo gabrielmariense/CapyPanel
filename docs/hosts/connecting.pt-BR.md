@@ -262,3 +262,12 @@ você clicar em **Conectar** lá.
 | <a id="connect-password-not-deleted"></a>"Não foi possível apagar a senha salva no Gerenciador de Credenciais do Windows: …" | O Windows recusou apagá-la, então ela continua salva | Apague-a você mesmo lá: Painel de Controle › **Gerenciador de Credenciais** › **Credenciais do Windows**, em "CapyPanel/" |
 | <a id="connect-couldnt-start"></a>"Não foi possível iniciar o … para …: …" | O Windows não conseguiu abrir a ferramenta remota, como a Área de Trabalho Remota ou o visualizador VNC, ou o arquivo de configurações próprio de um perfil do UltraVNC não pôde ser lido. O motivo vem depois dos dois-pontos | Confira o caminho da ferramenta em **Ferramentas remotas**, em Configurações › Hosts › Conexão |
 | <a id="connect-settings-not-saved"></a>"Não foi possível salvar os perfis de conexão: …", "Não foi possível salvar como os PCs são lidos: …" ou "Não foi possível salvar onde as ferramentas estão: …" | O Windows recusou gravar essa parte de Configurações › Hosts › Conexão. O motivo vem depois dos dois-pontos. Uma parte para todos neste PC precisa de um administrador | Resolva o que o motivo diz e faça a alteração de novo |
+
+### Versões anteriores <a id="connecting-older-versions"></a>
+
+Mensagens que um CapyPanel mais antigo pode mostrar. Elas ficam aqui para os links dele
+continuarem caindo nelas.
+
+| Mensagem | O que significa | O que fazer |
+|---|---|---|
+| <a id="connect-settings-file-unusable"></a>"Não foi possível usar “…”: …" | Até a 0.31.0, um perfil de conexão podia citar um arquivo de configurações do visualizador, e esse arquivo não pode ser lido | Escolha outro arquivo no perfil ou corrija esse, ou atualize o CapyPanel: a partir da 0.31.1 um perfil não escolhe um |

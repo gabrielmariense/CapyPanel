@@ -6,9 +6,9 @@ what it keeps in Windows Credential Manager, how updates arrive, and what it nev
 "never" names the test or the code that holds it, so you can check it in the
 [source code](https://github.com/gabrielmariense/CapyPanel).
 
-It describes CapyPanel 0.32.0 and is checked at each release. It covers what CapyPanel itself does:
-the viewers it starts (UltraVNC, RealVNC, Remote Desktop, Windows' ssh.exe) and any viewer
-definitions your company adds are programs of their own.
+It describes CapyPanel 0.32.1 and is checked at each release. It covers what CapyPanel itself does:
+the viewers it starts (UltraVNC, RealVNC, Remote Desktop, Windows' ssh.exe) are programs of
+their own.
 
 ## In short <a id="security-in-short"></a>
 
@@ -30,8 +30,8 @@ pipes, one so a second start finds the first, and one that hands RealVNC Viewer 
 | What | Protocol and port | When |
 |---|---|---|
 | Name lookup | Windows' resolver | Each check of a host given by name |
-| Ping | ICMP echo, IPv4 | Status |
-| Status knock | TCP connect, then close with no data, to 445, 22 and each connection tool's port (3389 with the built-in tools). Never a VNC port: UltraVNC may count a knock as a failed login | Status |
+| Ping | ICMP echo, IPv4 | Status, and before each read of a PC's logged-on users or PC facts; after a restart from CapyPanel, when the PC stops answering and when it answers again |
+| Status knock | TCP connect, then close with no data, to 445, 22 and each connection tool's port (3389 with the built-in tools). Never a VNC port: UltraVNC may count a knock as a failed login | As Ping |
 | Reachability check | TCP connect to 445, then close | Before each read or command on a PC; every 15 seconds after Wake (for up to 5 minutes) or a restart (up to 20 minutes), until the PC answers |
 | Sessions, power, services, printers, Last restart | Windows RPC, over the SMB named pipes on 445 | Logged-on users, commands, PC facts |
 | WMI | DCOM: 135, then a port Windows picks. WMI used directly asks for packet privacy (encrypted); through PowerShell, Windows picks the level | PC facts, installed programs, services, mapped drives, Profile cleanup |
@@ -49,7 +49,7 @@ pipes, one so a second start finds the first, and one that hands RealVNC Viewer 
 - Windows decides which ports its RPC calls and WMI use beyond 135 and 445, and whether a logon
   goes over Kerberos or NTLM. CapyPanel sets neither.
 - **Refresh** signs in to each online PC that has an account CapyPanel can use without asking, for
-  **Free on C:** and **Last restart**, even with only Status ticked. That PC logs a network logon
+  **Free on C:** and **Last restart**. That PC logs a network logon
   from that account each time. **Refresh status by itself** doesn't sign in.
 - A printer's web page and **Report a problem** open in your browser. CapyPanel sends nothing
   itself.
@@ -157,7 +157,7 @@ Everything is in `C:\ProgramData\CapyPanel`, or in `userdata` beside the app in
 | Where | Holds | Who can read it |
 |---|---|---|
 | `users\<you@DOMAIN>\` | Your settings, which account goes with which hosts (no password), your own lists; in `facts\` and `history\`, the PC facts and history of a list whose folder you can't write, and `history\no list.history` for commands run with no list open | You, administrators and Windows. CapyPanel refuses a folder someone else created in your name (`test_a_user_folder_made_by_someone_else_is_refused`, in `tests/core/test_settings.py`) |
-| `lists\`, `profiles\`, `tools\` | Shared lists, connection profiles, viewer definitions, the update setting | Everyone on the PC. Only the creator and administrators can change a file, and a file made by another user who isn't an administrator is ignored |
+| `lists\`, `profiles\`, `tools\` | Shared lists, connection profiles, where each viewer is installed, how other PCs are read, the update setting | Everyone on the PC. Only the creator and administrators can change a file, and a file made by another user who isn't an administrator is ignored |
 | A list, anywhere you keep it | Hosts: name, address, group, tags, notes, SSH port and login, MAC address. Printers: also brand, model, serial number, asset tag and where the page counts come from. Refresh fills an empty brand, model or serial number with what the printer reports, marks it, and keeps the fields it marked up to date; typed values stay | Whoever can read the list's folder |
 | `<List>.facts` beside the list | Each host's PC facts, MAC address and subnet, the name the PC gave, and when profiles were last deleted there. No one's name | Whoever can read the list's folder |
 | `<List>.history\` beside the list | One file per admin: each command's time, PC, address, result, the admin's Windows account, the account used on the PC, the people a command reached, a restart's or shutdown's delay, the service's name, the reason and Windows' error text, and a run id. Never a password or a message's words. Lines older than 90 days are dropped (1 to 3650) | Whoever can read the list's folder |
@@ -199,7 +199,7 @@ CapyPanel writes nothing to the registry of the admin's PC, and nothing starts w
 | Puts a password on the command line of PowerShell or RealVNC Viewer | `test_the_host_and_password_go_in_through_standard_input` (`tests/core/remote/test_inventory.py`), `test_a_password_file_comes_through_a_pipe_never_the_command_line` (`tests/core/tools/test_connect.py`). UltraVNC Viewer is the exception (see [Accounts and passwords](#security-accounts-and-passwords)) |
 | Asks for a password during a status Refresh | `test_a_host_whose_password_isnt_known_is_never_asked_for_by_a_status_refresh` (`tests/ui/test_fact_refresh.py`) |
 | Writes over another person's changes to a list | `test_save_refuses_when_someone_else_changed_the_file` (`tests/core/hosts/test_listfile.py`) |
-| Uses a shared file made by another user who isn't an administrator | `test_a_shared_list_made_by_another_user_is_untrusted` (`tests/core/hosts/test_locations.py`), `test_a_company_tool_or_path_another_user_made_is_ignored` (`tests/core/tools/test_catalog.py`), `test_files_another_user_made_are_ignored` (`tests/core/tools/test_profile_store.py`) |
+| Uses a shared file made by another user who isn't an administrator | `test_a_shared_list_made_by_another_user_is_untrusted` (`tests/core/hosts/test_locations.py`), `test_a_paths_file_another_user_made_is_ignored` (`tests/core/tools/test_catalog.py`), `test_files_another_user_made_are_ignored` (`tests/core/tools/test_profile_store.py`) |
 | Downloads an update from outside GitHub, or one whose SHA-256 doesn't match | `test_downloads_come_only_from_github_and_stop_when_asked`, `test_the_downloaded_zip_is_checked_against_its_sha256` (`tests/core/test_updates.py`) |
 | Reads Win32_Product | The code: `src/capypanel/core/remote/inventory.py` |
 | Puts your user or computer name in a problem report | `test_a_problem_report_carries_no_user_or_computer_name` (`tests/ui/test_about.py`) |
@@ -219,6 +219,16 @@ CapyPanel writes nothing to the registry of the admin's PC, and nothing starts w
 - Which Windows functions need an administrator account: Windows decides, and CapyPanel has no
   test for each one.
 - SNMP v3 hasn't been tried on a real printer yet.
+
+## New in 0.32.1 <a id="security-new-in-0-32-1"></a>
+
+- Before it reads a PC's logged-on users or PC facts, CapyPanel checks its status (Ping and the
+  status knock). After a restart from CapyPanel, it checks again when the PC stops answering and
+  when it answers again.
+- CapyPanel reads only the viewer definitions it ships. A `.json` in `ProgramData\CapyPanel\tools`
+  is no longer read, and nothing deletes it; `_paths.json` and `_reads.json` there still count,
+  each only when an administrator made it.
+- CapyPanel no longer copies files from versions before 0.26.0 at start.
 
 ## New in 0.32 <a id="security-new-in-0-32"></a>
 

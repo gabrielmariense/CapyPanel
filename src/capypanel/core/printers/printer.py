@@ -25,10 +25,6 @@ class PrinterInfo:
     from_printer: frozenset[str] = frozenset()
     extra: Mapping[str, Any] = field(default_factory=dict)
 
-    @property
-    def known_source(self) -> bool:
-        return self.counter_source in COUNTER_SOURCES
-
 
 def info_of(host: Host) -> PrinterInfo:
     data = host.extra.get(KEY)

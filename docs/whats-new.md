@@ -3,6 +3,44 @@
 The changes in each release that you'll notice. The
 [releases on GitHub](https://github.com/gabrielmariense/CapyPanel/releases) have the downloads.
 
+## 0.32.1 <a id="whats-new-0321"></a>
+
+- **List on startup**, in Settings › Hosts › General and Printers › General, offers **The last used
+  list** or any list in the Lists table above it. A list taken out of the table leaves that menu
+  too, and isn't opened at start any more. **Show first** sets what that list opens on, one of its
+  groups included; with **The last used list**, each list opens on its own choice. See [Switch,
+  make and share lists](hosts/host-lists.md#host-lists-switch-make-and-share-lists).
+- A closed group stays closed when the group picked inside it shows again, after an edit,
+  **Sort groups A–Z** or a list opening on it.
+- **Refresh all** and **F5** always check the status and logged-on users of every host shown. The
+  right-click panel that picked what to check is gone.
+- Every read of a PC checks its status first. A PC that doesn't answer shows **Offline** and isn't
+  read, and its PC facts say **Unreachable**. See [Read a host's
+  status](hosts/checking.md#hosts-checking-read-a-hosts-status).
+- After a restart from CapyPanel, the PC shows **Offline** while it's down. When it answers again,
+  its status and who's logged on are read, with no Refresh. **Restart** and **Shut down** on
+  several hosts open on **Now**, as for one host. See [Restart or shut down a
+  PC](hosts/commands.md#commands-restart-or-shut-down-a-pc).
+- **Don't ask for another account**, under **Commands ▾ > Check**, stops CapyPanel asking for
+  another account for a PC that refuses yours. The PC is still read, and its User column says why.
+  See [When a host refuses your
+  account](hosts/checking.md#hosts-checking-when-a-host-refuses-your-account).
+- Searching Hosts keeps up on a big list, address searches included.
+- Profile cleanup's cards scroll when they have more lines than fit, in place of the **and 3
+  more…** link.
+- A `.bak` profile, one that failed to load, reads **Failed to load** and can be deleted like the
+  others: its folder, then its entry. Its **Last used** is that person's newest sign-in on the PC.
+  See [Delete profiles](profiles/user-profiles.md#profiles-delete-profiles).
+- Printers has a seventh warning reason, **Printer error**: a printer that only says it's paused
+  while Details shows an error of its own. It's ticked by default, also in a list of ticks you
+  saved before, and the strip counts it as "1 with an error". See [Choose which problems
+  warn](printers/checking.md#printers-checking-choose-which-problems-warn).
+- **What does this mean?** moves to the next line whole when it doesn't fit.
+- The title bar and the update check take the version from CapyPanel.exe itself, so a copy whose
+  files came from two versions is offered the newer one.
+- CapyPanel reads only the viewer definitions it ships. One put in `ProgramData\CapyPanel\tools` is
+  no longer read.
+
 ## 0.32.0 <a id="whats-new-0320"></a>
 
 - Hosts keeps each PC's facts after CapyPanel closes, in a file beside the list, so they're there

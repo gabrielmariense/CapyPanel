@@ -19,7 +19,10 @@ def window(qapp: QApplication, tmp_path: Path) -> Iterator[CapyWindow]:
     hl, _c = hl.add_host("PC-3", ward.id, address="192.0.2.13", tags=["Lab"])
     path = tmp_path / "wards.json"
     listfile.save(path, hl, expected=None)
-    yield CapyWindow(settings.resolve_paths(tmp_path), {"schema": 1, "recent_lists": [str(path)]})
+    yield CapyWindow(
+        settings.resolve_paths(tmp_path),
+        {"schema": 1, "tools": {"hosts": {"recent_lists": [str(path)]}}},
+    )
 
 
 def _select(win: CapyWindow, *names: str) -> list[str]:

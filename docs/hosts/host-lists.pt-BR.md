@@ -245,9 +245,6 @@ Uma lista nova pede um **Nome** e para quem ela é, em **Para:** **Todos neste P
       apagada, com um aviso dizendo por quê.
     - Uma lista em outro lugar, numa pasta de rede por exemplo, é adicionada uma vez e fica no menu
       de listas desde então.
-    - Listas de uma versão anterior são copiadas para essas pastas uma vez, sozinhas (os arquivos
-      `hosts.json` de antes da 0.19 e as listas que a 0.19 guardava direto em `lists`). Os arquivos
-      antigos ficam onde estão.
 
 ??? note "Configurações › Hosts › Geral › Listas de hosts"
 
@@ -262,10 +259,11 @@ Uma lista nova pede um **Nome** e para quem ela é, em **Para:** **Todos neste P
     a Lixeira para todos, e **Cancelar** é o padrão. A lista padrão e a pessoal não podem ser
     removidas, e remover a lista aberta abre a padrão.
 
-    Também nessa página: **Lista ao iniciar** (a última lista usada, por padrão; se ela não abrir,
-    o CapyPanel tenta a lista padrão e depois a sua pessoal, e avisa) e **Mostrar primeiro**, que
-    cada lista guarda para si: **Todos os hosts**, **Onde parei** ou **Um grupo escolhido ▸**. O
-    **Mostrar este grupo primeiro** no botão direito de um grupo define a mesma coisa.
+    Também nessa página: **Lista ao iniciar**, **A última lista usada** por padrão ou qualquer
+    lista da tabela (se ela não abrir, o CapyPanel tenta a lista padrão e depois a sua pessoal, e
+    avisa), e **Mostrar primeiro**, o que essa lista mostra: **Todos os hosts**, **Onde parei** ou
+    **Um grupo escolhido ▸**. Com **A última lista usada**, cada lista abre na sua própria escolha,
+    e o **Mostrar este grupo primeiro** no botão direito de um grupo a define.
 
 ??? note "Listas compartilhadas, segurança e o formato do arquivo"
 

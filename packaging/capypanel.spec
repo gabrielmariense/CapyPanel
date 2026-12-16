@@ -8,10 +8,12 @@ from pathlib import Path
 import pefile
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules, copy_metadata
 
+import capypanel
 from capypanel.core.i18n import LANGUAGES
 
 ROOT = Path(SPECPATH).parent  # noqa: F821 -- PyInstaller gives the spec its own folder
-STAMP = Path(os.environ["CAPYPANEL_STAMP"])  # build.txt: version, build number, commit
+# The folder of the one module with the version, build number and commit, built into the exe.
+STAMP = Path(os.environ["CAPYPANEL_STAMP"])
 VERSION_INFO = os.environ["CAPYPANEL_VERSION_INFO"]
 # The splash shows before Python and Qt load. Its launcher places text by its lower-left
 # corner, so build_exe.py measures the version line to centre it.
@@ -24,7 +26,6 @@ SPLASH_BASELINE = 272
 KINDS = ("mo", "json", "svg", "png", "ico", "txt")
 datas = collect_data_files("capypanel", includes=[f"**/*.{kind}" for kind in KINDS])
 datas += collect_data_files("capypanel", includes=["**/LICENSE", "**/AUTHORS"])
-datas += [(str(STAMP), "capypanel")]
 # The console engine the terminal uses on Windows 10: Microsoft's signed files, as they are.
 CONPTY = ROOT / "src" / "capypanel" / "vendor" / "conpty"
 datas += [
@@ -36,10 +37,10 @@ datas += copy_metadata("pywin32")
 
 analysis = Analysis(  # noqa: F821
     [str(ROOT / "packaging" / "run_capypanel.py")],
-    pathex=[str(ROOT / "src")],
+    pathex=[str(ROOT / "src"), str(STAMP)],
     datas=datas,
     # The tools are loaded by name (ui/tool_catalog.py), which PyInstaller can't follow.
-    hiddenimports=collect_submodules("capypanel"),
+    hiddenimports=[*collect_submodules("capypanel"), capypanel.STAMP],
     # pywin32's window toolkit (win32ui) would bring Microsoft's MFC library along.
     excludes=["tkinter", "unittest", "pydoc", "doctest", "win32ui", "dde"],
     noarchive=False,

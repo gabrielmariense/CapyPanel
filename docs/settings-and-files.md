@@ -119,8 +119,8 @@ and **Restore default** gives back the one it came with.
 | Setting | What it does | To begin with |
 |---|---|---|
 | **Host lists** | The table of every list, with **New…**, **Add existing…** and **Remove** (see [Switch, make and share lists](hosts/host-lists.md#switch-make-and-share-lists)) | The default and personal lists |
-| **List on startup** | Which host list opens with the tool. "If that list can't be opened: the default list, then your personal list." | The last used list |
-| **Show first** | What the open list shows when it opens: **All hosts**, **Where I left off**, or **A chosen group ▸**. "For the list open now; each list keeps its own." | All hosts |
+| **List on startup** | Which host list opens with the tool: **The last used list**, or a list from the table above, by its name. "If that list can't be opened: the default list, then your personal list." A list taken out of the table leaves this menu, and if it was the one picked, the choice goes back to **The last used list** | The last used list |
+| **Show first** | What the list picked above shows: **All hosts**, **Where I left off**, or **A chosen group ▸** with that list's groups, even while another list is open. "What that list shows each time it opens." With **The last used list** it's greyed, as **Each list's choice**: "Each list opens on its own choice. To open on a group, right-click it › Show this group first." | Each list's choice |
 | **Refresh status by itself** | Checks the status of the hosts shown every **minute**, **5**, **15** or **30 minutes**, or a **Custom…** interval from 1 to 120 (see [Checking hosts](hosts/checking.md#have-status-checked-on-its-own)) | Off |
 | **Quick commands > Choose…** | "The buttons on top of a host's Details panel; the first four are also in its right-click menu. Yours, on this PC." (see [Choose your quick commands](hosts/commands.md#choose-your-quick-commands)) | C$ share, User's folder, Computer Management, Send a message… |
 | **History > Keep the history for** | From 1 to 3650 days. "Each person's history drops lines older than this. Everyone who can read the list's folder can read it, with the names of the people a command reached." (see [The history](hosts/commands.md#commands-the-history)) | 90 days |
@@ -178,7 +178,7 @@ mark, with "A change here reaches everyone on this PC." under the title.
 |---|---|---|---|
 | General | **Printer lists**, **List on startup**, **Show first** | As for Hosts (see [Keep printers in lists, groups and tags](printers/printers.md#keep-printers-in-lists-groups-and-tags)) | As for Hosts |
 | Warnings and supplies | **Refresh on its own** | Reads every printer of the open list every **5**, **15**, **30** or **60 minutes** (see [Checking printers](printers/checking.md#have-printers-checked-on-their-own)) | Off |
-| Warnings and supplies | **Warnings** | A row per reason (Offline, Out of paper, Out of toner, Paper jam, Stopped, Supply low), ticked for **In CapyPanel** and for **Windows notification** (see [Choose which problems warn](printers/checking.md#choose-which-problems-warn)) | Offline, Paper jam, Out of toner and Supply low, in both |
+| Warnings and supplies | **Warnings** | A row per reason (Offline, Out of paper, Out of toner, Paper jam, Printer error, Stopped, Supply low), ticked for **In CapyPanel** and for **Windows notification** (see [Choose which problems warn](printers/checking.md#choose-which-problems-warn)) | Offline, Paper jam, Out of toner, Printer error and Supply low, in both |
 | Warnings and supplies | **Low supply level** | When a supply counts as low, 1 to 50 % | 10 % |
 | Warnings and supplies | **Bar marks** | Marks on the supply bars, with **Change…** | The low level's mark |
 | Warnings and supplies | **Toner column** | Text or a bar | Text |
@@ -242,7 +242,7 @@ folder per user:
 |---|---|
 | Lists shared with everyone on the PC, a folder per kind | `lists\hosts\`, `lists\printers\` |
 | Connection profiles, their settings files, and which one hosts fall back to | `profiles\` |
-| Viewer definitions added by your company, where each viewer is installed, how other PCs are read, and how often to check for updates | `tools\` |
+| Where each viewer is installed, how other PCs are read, and how often to check for updates | `tools\` |
 | Your settings, your accounts for other PCs among them | `users\<you@DOMAIN>\` |
 | Your own lists, a folder per kind | `users\<you@DOMAIN>\lists\hosts\`, `…\lists\printers\` |
 | The PC facts of a host list | Beside the list, with its name and `.facts` (`Clinic.facts` beside `Clinic.json`); in `users\<you@DOMAIN>\facts\` while you can't write the list's folder |
@@ -259,8 +259,8 @@ deleted once the new version is running (see [Update CapyPanel](download.md#upda
     - **Your folder is private:** only you, administrators and Windows itself can open it.
       CapyPanel refuses to use a folder someone else created first in your name.
     - **Shared files must come from someone trusted.** Any user can add files to ProgramData, so
-      CapyPanel ignores a shared file (a list, a profile, a company viewer definition) made by
-      another user who isn't an administrator, and logs it.
+      CapyPanel ignores a shared file (a list, a profile, a file in `tools\`) made by another user
+      who isn't an administrator, and logs it.
     - **Logs never contain passwords.** They record which viewer started for which address, the
       result of each login check, and, at each start, which way CapyPanel reads other PCs. The user
       profiles log keeps, for each delete, when, on which PC, whose profile and how it ended.
@@ -276,10 +276,7 @@ deleted once the new version is running (see [Update CapyPanel](download.md#upda
       command, the account used on the PC, and the people a command reached; never a password or
       a message's words. Anyone who can read the list's folder can read it, and lines older than
       **Keep the history for** are dropped.
-    - CapyPanel makes these folders at its first start. Lists from an earlier version are copied
-      into them once, by themselves: the `hosts.json` files of before 0.19, and the lists that 0.19
-      kept directly in `lists\`. The older files are left where they are, so an older version still
-      runs.
+    - CapyPanel makes these folders at its first start.
 
 ### Portable mode <a id="settings-portable-mode"></a>
 

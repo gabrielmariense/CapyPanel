@@ -28,9 +28,9 @@ vêm depois, quatro por fileira.
       no SSH**, e depois **Copiar ▸**, **Editar…**, **Mover para ▸**, **Tags ▸** e **Remover**. Com
       vários hosts selecionados, o menu traz o que funciona em todos eles: **Conectar**, **Atualizar
       3 hosts**, **Ler dados do PC de 3 hosts**, os comandos para vários hosts nos grupos deles
-      (**Pastas**, **Ferramentas administrativas**, **Usuários**, **Impressoras** e **Energia**),
-      **Abrir 3 hosts na Limpeza de perfis**, **Abrir 3 hosts no SSH**, **Comandos como ▸**,
-      **Copiar ▸**, **Mover para ▸**, **Tags ▸** e **Remover**. O **Abrir na Limpeza de
+      (**Verificar**, **Pastas**, **Ferramentas administrativas**, **Usuários**, **Impressoras** e
+      **Energia**), **Abrir 3 hosts na Limpeza de perfis**, **Abrir 3 hosts no SSH**, **Comandos
+      como ▸**, **Copiar ▸**, **Mover para ▸**, **Tags ▸** e **Remover**. O **Abrir na Limpeza de
       perfis** escaneia os hosts na [Limpeza de
       perfis](../profiles/user-profiles.pt-BR.md#escanear-os-perfis-de-um-pc), e o **Abrir no SSH**
       abre cada um numa aba de conexão da [ferramenta SSH](../ssh/ssh.pt-BR.md#conectar), com a
@@ -211,7 +211,9 @@ notificação do Windows diz "{host} está online de novo".
     - A faixa âmbar diz "Reinicia às 14:37" e "Você pediu às 14:32. bruno recebeu a sua mensagem."
       O **Energia > Cancelar a reinicialização pendente** faz o mesmo que o **Cancelar
       reinicialização**.
-    - Depois da reinicialização, o CapyPanel procura o PC a cada 15 segundos. A notificação
+    - Depois da reinicialização, o CapyPanel procura o PC a cada 15 segundos. Quando ele para de
+      responder, o Status diz **Offline** e o **Logados** deixa de listar as pessoas de antes;
+      quando responde de novo, o status e quem está logado são lidos, sem Atualizar. A notificação
       acrescenta "Ele reiniciou às 14:37 e respondeu de novo às 14:39. Clique para mostrá-lo."; o
       clique seleciona o host. O CapyPanel para de procurar 20 minutos depois do horário da
       reinicialização.
@@ -292,8 +294,8 @@ um servidor de impressão, nem as impressoras de rede da
    que eles são (veja [Ver vários hosts de uma
    vez](checking.pt-BR.md#hosts-checking-see-several-hosts-at-once)).
 2. Clique com o botão direito neles, ou use os botões dos detalhes, e escolha um comando no grupo
-   dele: **Pastas**, **Ferramentas administrativas**, **Usuários**, **Impressoras** ou **Energia**.
-   Cada linha diz quantos, como em **Reiniciar 12 hosts…**.
+   dele: **Verificar**, **Pastas**, **Ferramentas administrativas**, **Usuários**, **Impressoras**
+   ou **Energia**. Cada linha diz quantos, como em **Reiniciar 12 hosts…**.
 3. Reiniciar, desligar, cancelar a reinicialização pendente, fazer logoff de todos, enviar uma
    mensagem e reiniciar o Spooler de Impressão ou um serviço fixado abrem uma janela que lista
    todos os PCs antes de qualquer coisa rodar. Marque aqueles em que ele deve rodar e clique no
@@ -326,9 +328,8 @@ seu próprio PC por último. De início, todo PC que pode ser marcado está marc
 
 ??? note "Mais sobre a janela"
 
-    - **Reiniciar** e **Desligar** começam em **Em 5 minutos**, com uma mensagem para as pessoas
-      conectadas ("Este PC reinicia em 5 minutos. Salve o seu trabalho."); um host sozinho começa
-      em **Agora**. O **Fazer logoff** não tem espera nem mensagem: "o que não foi salvo se perde."
+    - O **Reiniciar** e o **Desligar** começam em **Agora**, como num host sozinho. O **Fazer
+      logoff** não tem espera nem mensagem: "o que não foi salvo se perde."
     - A partir de 10 marcados, você digita o número para confirmar, como em "Digite 12 para
       confirmar. Depois de enviado, não pode ser interrompido.": no **Desligar** sempre, no
       **Reiniciar** com **Agora**, e no **Fazer logoff**, que conta pessoas. O Fazer logoff marca

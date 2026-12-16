@@ -20,6 +20,15 @@ def own_app_data(monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempP
 
 
 @pytest.fixture(autouse=True)
+def own_program_data(
+    monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    """Every test gets its own %PROGRAMDATA%: a window opened on a folder without the portable
+    marker saves its settings there, over the real ones of whoever runs the suite."""
+    monkeypatch.setenv("PROGRAMDATA", str(tmp_path_factory.mktemp("programdata")))
+
+
+@pytest.fixture(autouse=True)
 def own_credentials() -> None:
     """An in-memory Credential Manager per test: the suite never touches anyone's real passwords."""
     credstore._advapi32 = cast(ctypes.WinDLL, FakeCredentialManager())

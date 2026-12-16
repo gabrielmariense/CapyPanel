@@ -333,7 +333,8 @@ def test_panes_cant_be_dragged_too_narrow_to_read(window: CapyWindow) -> None:
 def test_settings_from_before_the_notes_column_went_load_cleanly(
     qapp: QApplication, paths: settings.Paths
 ) -> None:
-    prefs = {"schema": 1, "hidden_columns": ["notes", "tags"], "column_widths": {"notes": 90}}
+    hosts = {"hidden_columns": ["notes", "tags"], "column_widths": {"notes": 90}}
+    prefs = {"schema": 1, "tools": {"hosts": hosts}}
     window = CapyWindow(paths, prefs)
     assert window.hosts.table.isColumnHidden(window.hosts.table.TAGS)
     assert "notes" not in window.hosts.table.widths()

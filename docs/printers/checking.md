@@ -101,8 +101,8 @@ code and several sentences, is in the cell's tooltip and in full under its name 
 
 - A printer **needs attention** when one of the reasons ticked under **In CapyPanel** applies
   (see [Choose which problems warn](#choose-which-problems-warn)). To begin with that's
-  **Offline**, a **Paper jam**, **Out of toner**, or **Supply low**: a toner, ink, drum or box at
-  or below the low level.
+  **Offline**, a **Paper jam**, **Out of toner**, a **Printer error**, or **Supply low**: a toner,
+  ink, drum or box at or below the low level.
 - A red count on the Printers icon in the sidebar and a strip above the table say how many, as in
   "3 printers need attention: 1 stopped, 1 offline, 1 low." **Show** lists just those printers;
   **Show all** goes back.
@@ -111,8 +111,9 @@ code and several sentences, is in the cell's tooltip and in full under its name 
 ??? note "What doesn't count, and how Show works"
 
     A printer's own "Needs attention" message doesn't count, and neither do **Refused** and
-    **Unreadable**: those say CapyPanel couldn't read the printer, not that something is wrong
-    with it. In the strip, a paper jam, out of paper and out of toner count as "stopped".
+    **Unreadable**: those say CapyPanel couldn't read the printer, not that something is wrong with
+    it. In the strip, a paper jam, out of paper and out of toner count as "stopped", and a printer
+    error has its own words, as in "1 with an error".
 
     **Show** picks the printers out of the whole list: any group, tag or search is cleared first,
     so none of them stays hidden. The strip then reads "Showing the 3 printers that need
@@ -120,29 +121,33 @@ code and several sentences, is in the cell's tooltip and in full under its name 
 
 ## Choose which problems warn <a id="printers-checking-choose-which-problems-warn"></a>
 
-![The Warnings section in Settings: a row per reason, ticked under In CapyPanel and Windows notification, at the defaults, and what Offline, Stopped and Supply low mean under the table](../images/settings-printers-warnings-dark.png)
+![The Warnings section in Settings: a row per reason, ticked under In CapyPanel and Windows notification, at the defaults, and what Offline, Printer error, Stopped and Supply low mean under the table](../images/settings-printers-warnings-dark.png)
 
 1. Open **Settings > Printers > Warnings and supplies**. The **Warnings** section has a row for
-   each reason: **Offline**, **Out of paper**, **Out of toner**, **Paper jam**, **Stopped** and
-   **Supply low**.
+   each reason: **Offline**, **Out of paper**, **Out of toner**, **Paper jam**, **Printer error**,
+   **Stopped** and **Supply low**.
 2. Tick a reason under **In CapyPanel** to have it counted by the red count and the strip, and
-   under **Windows notification** to be told about it after a Refresh on its own.
-3. Click **Save**.
+   under **Windows notification** to be told about it after a Refresh on its own. A tick applies
+   at once.
 
-To begin with, **Offline**, **Paper jam**, **Out of toner** and **Supply low** are ticked in both
-columns. **Restore default** goes back to them; it's greyed while they're what's ticked. The ticks
-only choose what warns: the table's **Status** column and Details always show every problem.
+To begin with, **Offline**, **Paper jam**, **Out of toner**, **Printer error** and **Supply low**
+are ticked in both columns. **Restore default** goes back to them; it's greyed while they're what's
+ticked. The ticks only choose what warns: the table's **Status** column and Details always show
+every problem.
 
 ??? note "More about the reasons"
 
     - **Stopped** is a printer that's down without saying why, such as a service error.
       **Offline** is one that didn't answer the Refresh. **Supply low** is a supply at or below
       **Low supply level**, under **Supplies** on the same page.
+    - **Printer error** is a printer that only says it's paused while Details shows an error of
+      its own, as some do when they stop on a fault such as a fuser error. Status then says
+      **Printer error**. A paused printer with no error of its own stays **Paused**.
     - A printer counts when any of its ticked reasons applies, and the strip and the notification
       name that reason.
-    - A door open, a tray missing, a full output tray, a paused printer or a missing supply show in
-      Status and Details but never warn: they only happen while someone is at the printer. A
-      printer stopped by one of them doesn't count as **Stopped** either.
+    - A door open, a tray missing, a full output tray, a paused printer with no error of its own or
+      a missing supply show in Status and Details but never warn: they only happen while someone is
+      at the printer. A printer stopped by one of them doesn't count as **Stopped** either.
     - Before 0.27, Settings had a single **Windows notification** choice. It carries over once:
       **Off** ticks no notifications, **Also low supplies** ticks every reason, and **Stopped or
       offline** gets the ticks above.

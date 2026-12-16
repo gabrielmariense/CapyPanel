@@ -45,6 +45,12 @@ def _drawn(name: str, color: str, px: int, _ratio: float) -> QPixmap:
 
 
 def dot_icon(color: str, px: int = 10) -> QIcon:
+    screen = QGuiApplication.primaryScreen()
+    return QIcon(_dot(color, px, screen.devicePixelRatio() if screen else 1.0))
+
+
+@lru_cache(maxsize=64)
+def _dot(color: str, px: int, _ratio: float) -> QIcon:
     pixmap = _pixmap(px)
     painter = QPainter(pixmap)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)

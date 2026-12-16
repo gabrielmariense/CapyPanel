@@ -25,9 +25,9 @@ The Details panel's first row is always **Refresh**, **Commands** (the
       **All commands…**, **Open in Profile cleanup** and **Open in SSH**, then **Copy ▸**,
       **Edit…**, **Move to ▸**, **Tags ▸** and **Remove**. With several hosts selected the menu
       holds what works on all of them: **Connect**, **Refresh 3 hosts**, **Read PC facts of 3
-      hosts**, the commands for several hosts in their groups (**Folders**, **Admin tools**,
-      **Users**, **Printers** and **Power**), **Open 3 hosts in Profile cleanup**, **Open 3 hosts
-      in SSH**, **Commands run as ▸**, **Copy ▸**, **Move to ▸**, **Tags ▸** and **Remove**.
+      hosts**, the commands for several hosts in their groups (**Check**, **Folders**, **Admin
+      tools**, **Users**, **Printers** and **Power**), **Open 3 hosts in Profile cleanup**, **Open 3
+      hosts in SSH**, **Commands run as ▸**, **Copy ▸**, **Move to ▸**, **Tags ▸** and **Remove**.
       **Open in Profile cleanup** scans the hosts in [Profile
       cleanup](../profiles/user-profiles.md#scan-a-pcs-profiles), and **Open in SSH** opens each in
       a connection tab of [the SSH tool](../ssh/ssh.md#connect), with its port and Log in as, up to
@@ -191,9 +191,11 @@ Details with **Cancel restart**. Once the PC answers again, a Windows notificati
       amber button, where **Enter** runs it. Enter anywhere else is **Cancel**, the default button.
     - The amber strip reads "Restarts at 2:37 PM" and "You asked at 2:32 PM. bruno got your
       message." **Power > Cancel the pending restart** does the same as **Cancel restart**.
-    - After the restart, CapyPanel looks the PC up every 15 seconds. The notification adds "It
-      restarted at 2:37 PM and answered again at 2:39 PM. Click to show it."; the click selects
-      the host. CapyPanel stops watching 20 minutes after the restart time.
+    - After the restart, CapyPanel looks the PC up every 15 seconds. Once it stops answering, Status
+      says **Offline** and **Logged on** no longer lists the people from before; when it answers
+      again, its status and who's logged on are read, with no Refresh. The notification adds "It
+      restarted at 2:37 PM and answered again at 2:39 PM. Click to show it."; the click selects the
+      host. CapyPanel stops watching 20 minutes after the restart time.
 
 ## Wake a PC <a id="commands-wake-a-pc"></a>
 
@@ -265,8 +267,8 @@ not the network printers of the [Printers tool](../printers/printers.md).
 1. Select the hosts in the table (Ctrl+click or Shift+click). The Details panel shows who and what
    they are (see [See several hosts at once](checking.md#hosts-checking-see-several-hosts-at-once)).
 2. Right-click them, or use the buttons in Details, and pick a command from its group:
-   **Folders**, **Admin tools**, **Users**, **Printers** or **Power**. Each line says how many, as
-   in **Restart 12 hosts…**.
+   **Check**, **Folders**, **Admin tools**, **Users**, **Printers** or **Power**. Each line says
+   how many, as in **Restart 12 hosts…**.
 3. Restart, shut down, cancel the pending restart, log off everyone, send a message, and restart
    the Print Spooler or a pinned service open a window that lists every PC before anything runs.
    Tick the ones to run it on, and click the amber button, as in **Restart 12 hosts now**.
@@ -296,9 +298,8 @@ PC last. Every PC that can be ticked is, to begin with.
 
 ??? note "More about the window"
 
-    - **Restart** and **Shut down** start at **In 5 minutes**, with a message to the people signed
-      in ("This PC restarts in 5 minutes. Please save your work."); a single host starts at **Now**.
-      **Log off** has no delay and no message: "work they haven't saved is lost."
+    - **Restart** and **Shut down** start at **Now**, as for a single host. **Log off** has no delay
+      and no message: "work they haven't saved is lost."
     - From 10 ticked, you type the number to confirm, as in "Type 12 to confirm. Once sent, it
       can't be stopped.": for **Shut down** always, **Restart** with **Now**, and **Log off**,
       which counts people. Log off ticks people, not PCs.
