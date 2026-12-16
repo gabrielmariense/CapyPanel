@@ -98,8 +98,11 @@ antigos primeiro, ponha o **Sem uso há:** em 3 ou 6 meses, ou um ano.
       de 15 exibidos"), ou quantas estão marcadas.
     - **Usuário** é a conta, como `DOMÍNIO\usuário`; uma que o Windows não reconhece mais mostra o
       nome da pasta e "(desconhecida)". **Último uso** é quando a pessoa entrou ou saiu pela última
-      vez, ou a data da própria pasta quando o Windows não anotou nenhuma. O **Tipo**, nos detalhes,
-      é **Perfil**, **Registro sem pasta**, **Pasta sem registro** ou **Registro .bak**.
+      vez, ou a data da própria pasta quando o Windows não anotou nenhuma. Num registro `.bak`, é a
+      entrada mais recente dessa pessoa no PC: enquanto um perfil falha ao carregar, o Windows anota
+      as entradas dela no outro registro. Por isso o **Sem uso há:** não oferece um registro `.bak`
+      enquanto ela ainda entra, mas ele ainda pode ser marcado à mão. O **Tipo**, nos detalhes, é
+      **Perfil**, **Registro sem pasta**, **Pasta sem registro** ou **Registro .bak**.
     - O cabeçalho da aba nomeia o host, como "Perfis de usuário em DESK-03", com o endereço, quando
       ele foi escaneado e a conta com que foi lido. O **Escanear de novo** lê o host outra vez.
 

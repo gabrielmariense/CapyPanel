@@ -93,8 +93,11 @@ for:** to 3 or 6 months, or a year.
       or how many are ticked.
     - **User** is the account, as `DOMAIN\user`; one Windows no longer knows shows its folder's name
       and "(unknown)". **Last used** is when the person last signed in or out, or the folder's own
-      date when Windows wrote none. Its **Kind**, in its details, is **Profile**, **Registry
-      entry, no folder**, **Folder, no registry entry** or **.bak registry entry**.
+      date when Windows wrote none. For a `.bak` entry it's that person's newest sign-in on the PC:
+      while a profile fails to load, Windows writes their sign-ins to their other entry. So **Unused
+      for:** doesn't offer a `.bak` entry while they still sign in, though it can still be ticked by
+      hand. Its **Kind**, in its details, is **Profile**, **Registry entry, no folder**, **Folder,
+      no registry entry** or **.bak registry entry**.
     - The tab's header names the host, as "User profiles on DESK-03", with its address, when it was
       scanned and the account it was read as. **Scan again** reads the host afresh.
 
