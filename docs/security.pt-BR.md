@@ -6,7 +6,7 @@ arquivo que ele grava, o que ele guarda no Gerenciador de Credenciais do Windows
 atualizações e o que ele nunca faz. Cada "nunca" cita o teste ou o código que o garante, para você
 conferir no [código-fonte](https://github.com/gabrielmariense/CapyPanel).
 
-Ela descreve o CapyPanel 0.32.0 e é conferida a cada versão. Ela cobre o que o próprio CapyPanel
+Ela descreve o CapyPanel 0.32.1 e é conferida a cada versão. Ela cobre o que o próprio CapyPanel
 faz: os visualizadores que ele abre (UltraVNC, RealVNC, Área de Trabalho Remota, o ssh.exe do
 Windows) são programas à parte.
 
@@ -51,7 +51,7 @@ um para uma segunda abertura achar a primeira, e um que entrega a senha ao RealV
 - O Windows decide quais portas as chamadas RPC e o WMI usam além da 135 e da 445, e se um logon
   passa por Kerberos ou NTLM. O CapyPanel não define nenhum dos dois.
 - O **Atualizar** entra em cada PC online que tem uma conta que o CapyPanel pode usar sem
-  perguntar, para o **Livre em C:** e a **Última reinicialização**, mesmo com só o status marcado.
+  perguntar, para o **Livre em C:** e a **Última reinicialização**.
   Aquele PC registra um logon de rede daquela conta a cada vez. O **Atualizar o status sozinho**
   não entra.
 - A página web de uma impressora e o **Relatar um problema** abrem no seu navegador. O CapyPanel
@@ -229,6 +229,16 @@ O CapyPanel não grava nada no registro do PC do administrador, e nada abre junt
 - Quais funções do Windows precisam de uma conta de administrador: o Windows decide, e o CapyPanel
   não tem um teste para cada uma.
 - O SNMP v3 ainda não foi testado numa impressora de verdade.
+
+## Novo na 0.32.1 <a id="security-new-in-0-32-1"></a>
+
+- Antes de ler os usuários logados ou os dados do PC de um PC, o CapyPanel verifica o status dele
+  (o Ping e a batida de status). Depois de uma reinicialização pelo CapyPanel, ele verifica de novo
+  quando o PC para de responder e quando responde de novo.
+- O CapyPanel lê só as definições de visualizador que vêm com ele. Um `.json` em
+  `ProgramData\CapyPanel\tools` não é mais lido, e nada o apaga; o `_paths.json` e o
+  `_reads.json` dali continuam valendo, cada um só quando um administrador o criou.
+- O CapyPanel não copia mais, ao iniciar, arquivos de versões anteriores à 0.26.0.
 
 ## Novo na 0.32 <a id="security-new-in-0-32"></a>
 

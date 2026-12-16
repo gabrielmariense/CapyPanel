@@ -6,7 +6,7 @@ what it keeps in Windows Credential Manager, how updates arrive, and what it nev
 "never" names the test or the code that holds it, so you can check it in the
 [source code](https://github.com/gabrielmariense/CapyPanel).
 
-It describes CapyPanel 0.32.0 and is checked at each release. It covers what CapyPanel itself does:
+It describes CapyPanel 0.32.1 and is checked at each release. It covers what CapyPanel itself does:
 the viewers it starts (UltraVNC, RealVNC, Remote Desktop, Windows' ssh.exe) are programs of
 their own.
 
@@ -49,7 +49,7 @@ pipes, one so a second start finds the first, and one that hands RealVNC Viewer 
 - Windows decides which ports its RPC calls and WMI use beyond 135 and 445, and whether a logon
   goes over Kerberos or NTLM. CapyPanel sets neither.
 - **Refresh** signs in to each online PC that has an account CapyPanel can use without asking, for
-  **Free on C:** and **Last restart**, even with only Status ticked. That PC logs a network logon
+  **Free on C:** and **Last restart**. That PC logs a network logon
   from that account each time. **Refresh status by itself** doesn't sign in.
 - A printer's web page and **Report a problem** open in your browser. CapyPanel sends nothing
   itself.
@@ -219,6 +219,16 @@ CapyPanel writes nothing to the registry of the admin's PC, and nothing starts w
 - Which Windows functions need an administrator account: Windows decides, and CapyPanel has no
   test for each one.
 - SNMP v3 hasn't been tried on a real printer yet.
+
+## New in 0.32.1 <a id="security-new-in-0-32-1"></a>
+
+- Before it reads a PC's logged-on users or PC facts, CapyPanel checks its status (Ping and the
+  status knock). After a restart from CapyPanel, it checks again when the PC stops answering and
+  when it answers again.
+- CapyPanel reads only the viewer definitions it ships. A `.json` in `ProgramData\CapyPanel\tools`
+  is no longer read, and nothing deletes it; `_paths.json` and `_reads.json` there still count,
+  each only when an administrator made it.
+- CapyPanel no longer copies files from versions before 0.26.0 at start.
 
 ## New in 0.32 <a id="security-new-in-0-32"></a>
 

@@ -3,6 +3,46 @@
 As mudanças de cada versão que você vai notar. As
 [versões no GitHub](https://github.com/gabrielmariense/CapyPanel/releases) têm os downloads.
 
+## 0.32.1 <a id="whats-new-0321"></a>
+
+- A **Lista ao iniciar**, em Configurações › Hosts › Geral e Impressoras › Geral, oferece **A
+  última lista usada** ou qualquer lista da tabela de listas acima dela. Uma lista tirada da tabela
+  sai desse menu também, e não é mais aberta ao iniciar. O **Mostrar primeiro** define o que
+  essa lista abre, inclusive um dos grupos dela; com **A última lista usada**, cada lista abre na
+  sua própria escolha. Veja [Trocar, criar e compartilhar
+  listas](hosts/host-lists.pt-BR.md#host-lists-switch-make-and-share-lists).
+- Um grupo fechado continua fechado quando o grupo escolhido dentro dele aparece de novo, depois
+  de uma edição, do **Classificar grupos de A a Z** ou de uma lista abrir nele.
+- O **Atualizar todos** e o **F5** sempre verificam o status e os usuários logados de todos os
+  hosts exibidos. O painel do botão direito que escolhia o que verificar saiu.
+- Toda leitura de um PC verifica o status antes. Um PC que não responde aparece como **Offline** e
+  não é lido, e os dados do PC dizem **Inacessível**. Veja [Ler o status de um
+  host](hosts/checking.pt-BR.md#hosts-checking-read-a-hosts-status).
+- Depois de uma reinicialização pelo CapyPanel, o PC aparece como **Offline** enquanto está
+  desligado. Quando ele responde de novo, o status e quem está logado são lidos, sem Atualizar. O
+  **Reiniciar** e o **Desligar** em vários hosts abrem em **Agora**, como num host sozinho. Veja
+  [Reiniciar ou desligar um PC](hosts/commands.pt-BR.md#commands-restart-or-shut-down-a-pc).
+- O **Não pedir outra conta**, em **Comandos ▾ > Verificar**, faz o CapyPanel parar de pedir outra
+  conta para um PC que recusa a sua. O PC continua sendo lido, e a coluna Usuário diz o porquê.
+  Veja [Quando um host recusa a sua
+  conta](hosts/checking.pt-BR.md#hosts-checking-when-a-host-refuses-your-account).
+- A pesquisa do Hosts acompanha a digitação numa lista grande, inclusive pesquisando por endereço.
+- Os cartões da Limpeza de perfis rolam quando têm mais linhas do que cabem, no lugar do link **e
+  mais 3…**.
+- Um perfil `.bak`, que falhou ao carregar, aparece como **Falhou ao carregar** e pode ser
+  excluído como os outros: a pasta, depois o registro. O **Último uso** dele é a entrada mais
+  recente dessa pessoa no PC. Veja [Excluir
+  perfis](profiles/user-profiles.pt-BR.md#profiles-delete-profiles).
+- As Impressoras têm um sétimo motivo de aviso, **Erro da impressora**: uma impressora que só diz
+  que está pausada enquanto os Detalhes mostram um erro dela. Ele vem marcado, também numa lista
+  de marcas que você salvou antes, e a faixa o conta como "1 com erro". Veja [Escolher quais
+  problemas avisam](printers/checking.pt-BR.md#printers-checking-choose-which-problems-warn).
+- O **O que isso significa?** passa inteiro para a linha de baixo quando não cabe.
+- A barra de título e a procura de atualizações pegam a versão do próprio CapyPanel.exe, então uma
+  cópia com arquivos de duas versões recebe a oferta da mais nova.
+- O CapyPanel lê só as definições de visualizador que vêm com ele. Uma colocada em
+  `ProgramData\CapyPanel\tools` não é mais lida.
+
 ## 0.32.0 <a id="whats-new-0320"></a>
 
 - O Hosts guarda os dados de cada PC depois que o CapyPanel fecha, num arquivo ao lado da lista,
