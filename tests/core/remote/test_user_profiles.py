@@ -188,6 +188,22 @@ def test_last_used_is_the_later_of_the_last_sign_in_and_sign_out(tmp_path: Path)
     assert found["rui"].last_used is None  # an old Windows that doesn't write them
 
 
+def test_a_bak_profile_was_last_used_when_its_owner_last_signed_in(tmp_path: Path) -> None:
+    opened = _pc(tmp_path, "ana", "caio", "TEMP")
+    sid = f"{DOMAIN}-1105"
+    march, october, november = (datetime(2025, m, 1, tzinfo=UTC) for m in (3, 10, 11))
+    facts = _facts(
+        [
+            _key(f"{DOMAIN}-1101", "ana", **_stamp("load", november)),
+            _key(sid, "TEMP", **_stamp("load", october)),
+            _key(f"{sid}.bak", "caio", **_stamp("load", march)),
+        ]
+    )
+    assert _combine(facts, opened)["caio"].last_used == october
+    facts["keys"][2] = _key(f"{sid}.bak", "caio", **_stamp("unload", november))
+    assert _combine(facts, opened)["caio"].last_used == november
+
+
 def test_rows_come_sorted_by_name_and_one_profile_alone_is_still_a_list(tmp_path: Path) -> None:
     opened = _pc(tmp_path, "rui", "ana")
     facts = _facts([_key(f"{DOMAIN}-1102", "rui"), _key(f"{DOMAIN}-1101", "ana")])

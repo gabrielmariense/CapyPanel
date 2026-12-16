@@ -10,7 +10,7 @@ import threading
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import AbstractContextManager, nullcontext
 from ctypes import wintypes
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
@@ -197,8 +197,18 @@ def _combine(host: str, facts: Mapping[str, Any], opened: Opened, name_of: NameO
         modified = folder.modified if folder else None
         found.append(_named(name_of, sid, "", path, Kind.PROFILE, state, None, modified))
         named.add(path.casefold())
+    found = _with_owners_last_use(found)
     found += _leftover_folders(facts, root, own, named, opened)
     return Scan(host, root, tuple(sorted(found, key=lambda p: (p.user.casefold(), p.ident))))
+
+
+def _with_owners_last_use(found: list[Profile]) -> list[Profile]:
+    """While a profile fails to load, Windows writes its owner's sign-ins to their other entry."""
+    newest: dict[str, datetime] = {}
+    for p in found:
+        if p.last_used and p.last_used > newest.get(p.sid, _EARLIEST):
+            newest[p.sid] = p.last_used
+    return [replace(p, last_used=newest.get(p.sid)) if p.kind is Kind.BACKUP else p for p in found]
 
 
 def _leftover_folders(
