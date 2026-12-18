@@ -248,7 +248,7 @@ class NavigationPane(QWidget):
 
     def show_view(self, kind: str, value: str) -> None:
         if kind == "tag":
-            self._pick_tags([value])
+            self.pick_tags([value])
             kind = "all"
         self._filter = self._select(Filter(kind, value or None))
 
@@ -368,7 +368,7 @@ class NavigationPane(QWidget):
         self._read_picked_tags()
         self.filter_changed.emit()
 
-    def _pick_tags(self, tags: Sequence[str]) -> None:
+    def pick_tags(self, tags: Sequence[str]) -> None:
         self.tags.blockSignals(True)
         for item in _walk(self.tags.invisibleRootItem()):
             item.setSelected(item.data(0, ROLE_ID) in tags)

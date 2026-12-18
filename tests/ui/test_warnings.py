@@ -122,7 +122,8 @@ def test_the_strip_and_the_rail_count_show_what_needs_attention(window: CapyWind
     assert len(tool.visible_items()) == 3
 
     strip.button.click()
-    assert len(_shown(tool)) == 4 and strip.button.text() == "Show"
+    assert _shown(tool) == ["PRN-1F-01", "PRN-1F-02"] and tool.search.text() == "PRN-1F"
+    assert strip.button.text() == "Show"
     strip.button.click()
     tool.nav.select_group(tool.document.hosts.groups[0].id)  # type: ignore[union-attr]
     tool.nav.filter_changed.emit()

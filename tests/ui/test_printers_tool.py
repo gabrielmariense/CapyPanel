@@ -669,3 +669,76 @@ def test_inventory_imports_printers_and_says_how_many(
     info = info_of(saved["RECEPTION-02"])
     assert (info.brand, info.serial) == ("SAMSUNG", "SAMPLE0012")
     assert shell.messages[-1] == "Added 1 printer."
+
+
+def _offline(tool: PrintersTool, *names: str) -> None:
+    doc = tool.document
+    assert doc is not None
+    when = datetime(2026, 12, 18, 9, 30)
+    tool._checked = {h.id: Checked(when, offline=True) for h in doc.hosts.hosts if h.name in names}
+    tool._count_attention()
+
+
+def test_show_all_puts_back_the_group_tags_and_search(printers: PrintersTool) -> None:
+    doc = printers.document
+    assert doc is not None
+    floor = doc.hosts.groups[0]
+    printers.nav.select_group(floor.id)
+    _pick_tags(printers, "mono")
+    printers.search.setText("2F")
+    printers._show_items()
+    assert _names(printers) == ["2F-OFFICE-01"]
+    _offline(printers, "2F-LABELS")
+    printers.show_attention()
+    assert _names(printers) == ["2F-LABELS"] and printers.search.text() == ""
+    assert printers.nav.picked_tags() == []
+    printers._toggle_attention()
+    assert printers.nav.current_filter().value == floor.id
+    assert printers.nav.picked_tags() == ["mono"] and printers.search.text() == "2F"
+    assert _names(printers) == ["2F-OFFICE-01"]
+    assert printers.attention_strip.button.text() == "Show"
+
+
+def test_the_list_goes_back_when_nothing_needs_attention_any_more(printers: PrintersTool) -> None:
+    _pick_tags(printers, "labels")
+    printers._show_items()
+    _offline(printers, "LOOSE")
+    printers.show_attention()
+    assert _names(printers) == ["LOOSE"]
+    _offline(printers)
+    assert printers.nav.picked_tags() == ["labels"] and _names(printers) == ["2F-LABELS"]
+
+
+def test_picking_another_view_while_shown_leaves_the_list_where_it_was_picked(
+    printers: PrintersTool,
+) -> None:
+    printers.search.setText("2F")
+    printers._show_items()
+    _offline(printers, "LOOSE")
+    printers.show_attention()
+    printers.nav.select_group(NO_GROUP)
+    assert _names(printers) == ["LOOSE"] and printers.search.text() == ""
+    assert printers.nav.current_filter().kind == "nogroup"
+    assert printers.attention_strip.button.text() == "Show" and printers._before_show is None
+
+
+def test_show_all_puts_back_the_place_in_the_list(
+    qapp: QApplication, printers: PrintersTool
+) -> None:
+    doc = printers.document
+    assert doc is not None
+    hl = doc.hosts
+    for n in range(60):
+        hl = _printer(hl, f"BULK-{n:02}", NO_GROUP, f"192.0.2.{100 + n}")
+    printers._commit(hl)
+    printers.resize(1000, 400)
+    printers.show()
+    qapp.processEvents()
+    bar = printers.table.verticalScrollBar()
+    assert bar.maximum() > 20
+    bar.setValue(20)
+    _offline(printers, "LOOSE")
+    printers.show_attention()
+    assert bar.value() == 0
+    printers._toggle_attention()
+    assert bar.value() == 20
