@@ -46,6 +46,8 @@ every page ends with the messages you may see and what to do about them.
 | [Getting started](getting-started.md) | Run CapyPanel, add your first hosts, check and connect |
 | [What's new](whats-new.md) | The changes in each release |
 | [Code signing policy](code-signing.md) | How releases are signed, who approves them, and what CapyPanel sends over the network |
+| [Security](security.md) | For a security team: every port, every Windows function used on another PC, every file written, and what CapyPanel never does |
+| [Known issues](known-issues.md) | What CapyPanel gets wrong today, by what you see, and what it doesn't do on purpose, with the reason |
 | [Host lists](hosts/host-lists.md) | Groups and tags, finding a host, and hosts in and out of a spreadsheet |
 | [Connecting](hosts/connecting.md) | VNC viewers, Remote Desktop, connection profiles, accounts and passwords |
 | [Checking hosts](hosts/checking.md) | Status, logged-on users and PC facts |

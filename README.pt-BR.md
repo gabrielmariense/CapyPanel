@@ -59,6 +59,8 @@ Também online, com busca: **[gabrielmariense.github.io/CapyPanel/pt-BR](https:/
   versões são assinadas, quem as aprova, e o que o CapyPanel envia pela rede
 - [Segurança](docs/security.pt-BR.md): para a equipe de segurança, cada porta, cada função do
   Windows usada em outro PC, cada arquivo gravado, e o que o CapyPanel nunca faz
+- [Problemas conhecidos](docs/known-issues.pt-BR.md): o que o CapyPanel faz errado hoje, pelo que
+  você vê, e o que ele não faz de propósito, com o motivo
 - [Listas de hosts](docs/hosts/host-lists.pt-BR.md): grupos e tags, encontrar um host, e hosts
   entrando e saindo de uma planilha
 - [Conectando](docs/hosts/connecting.pt-BR.md): visualizadores VNC, Área de Trabalho Remota, perfis
