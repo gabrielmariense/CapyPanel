@@ -1,6 +1,6 @@
 import logging
 from collections.abc import Callable, Collection, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 from PySide6.QtCore import QPoint, QRect, QSize, Qt, QTimer, QUrl, Signal
@@ -19,7 +19,7 @@ from capypanel.ui.groups import ROLE_ID
 from capypanel.ui.guides import Guide, Step
 from capypanel.ui.hosts import group_path
 from capypanel.ui.list_workspace.customize import Part
-from capypanel.ui.list_workspace.panels import SAMPLE_ID, is_sample, sample_tag
+from capypanel.ui.list_workspace.panels import SAMPLE_ID, Filter, is_sample, sample_tag
 from capypanel.ui.list_workspace.texts import EmptyTexts, ListTexts
 from capypanel.ui.list_workspace.workspace import ListWorkspace
 from capypanel.ui.main_window.tool import Shell
@@ -94,6 +94,14 @@ def refresh_words(refresh: QAction) -> str:
              "until you press it or {key}.").format(key=keys)  # fmt: skip
 
 
+@dataclass(frozen=True)
+class _Place:
+    view: Filter
+    tags: tuple[str, ...]
+    search: str
+    scroll: int
+
+
 class PrintersTool(ListWorkspace):
     TOOL_ID = "printers"
     ICON = "printer"
@@ -111,6 +119,7 @@ class PrintersTool(ListWorkspace):
         self.attention_strip = AttentionStrip()
         self._attention: dict[str, Reason] = {}
         self._only_attention = False
+        self._before_show: _Place | None = None
         self._before_auto: dict[str, Reason] | None = None
         super().__init__(
             shell,
@@ -629,8 +638,7 @@ class PrintersTool(ListWorkspace):
         changed = found != self._attention
         self._attention = found
         if self._only_attention and not found:
-            self._only_attention = False
-            self._show_items()
+            self._leave_attention(put_back=True)
         elif self._only_attention and changed:
             self._show_items()
         self.attention_strip.show_found(list(found.values()), self._only_attention)
@@ -640,6 +648,13 @@ class PrintersTool(ListWorkspace):
     def show_attention(self) -> None:
         if not self._attention:
             return
+        if not self._only_attention:
+            self._before_show = _Place(
+                self.nav.current_filter(),
+                tuple(self.nav.picked_tags()),
+                self.search.text(),
+                self.table.verticalScrollBar().value(),
+            )
         self._clear_search()
         self.nav.show_view("all", "")
         self.nav.clear_tags()
@@ -649,15 +664,33 @@ class PrintersTool(ListWorkspace):
 
     def _toggle_attention(self) -> None:
         if self._only_attention:
-            self._leave_attention()
+            self._leave_attention(put_back=True)
         else:
             self.show_attention()
 
-    def _leave_attention(self) -> None:
-        if self._only_attention:
-            self._only_attention = False
+    def _leave_attention(self, *, put_back: bool = False) -> None:
+        if not self._only_attention:
+            return
+        self._only_attention = False
+        place, self._before_show = self._before_show, None
+        if put_back and place is not None:
+            self._put_back(place)
+        else:
             self._show_items()
-            self.attention_strip.show_found(list(self._attention.values()), False)
+        self.attention_strip.show_found(list(self._attention.values()), False)
+
+    def _put_back(self, place: _Place) -> None:
+        self.nav.blockSignals(True)
+        try:
+            self.nav.show_view(place.view.kind, place.view.value or "")
+            self.nav.pick_tags(place.tags)
+        finally:
+            self.nav.blockSignals(False)
+        self.search.blockSignals(True)
+        self.search.setText(place.search)
+        self.search.blockSignals(False)
+        self._show_items()
+        self.table.verticalScrollBar().setValue(place.scroll)
 
     def fill_table(self, items: Sequence[Host]) -> None:
         super().fill_table(self._narrowed(items))

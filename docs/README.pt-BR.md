@@ -47,6 +47,8 @@ embaixo, e toda página termina com as mensagens que você pode ver e o que faze
 | [Primeiros passos](getting-started.pt-BR.md) | Rodar o CapyPanel, adicionar seus primeiros hosts, verificar e conectar |
 | [Novidades](whats-new.pt-BR.md) | As mudanças de cada versão |
 | [Política de assinatura de código (Code signing policy)](code-signing.pt-BR.md) | Como as versões são assinadas, quem as aprova, e o que o CapyPanel envia pela rede |
+| [Segurança](security.pt-BR.md) | Para a equipe de segurança: cada porta, cada função do Windows usada em outro PC, cada arquivo gravado, e o que o CapyPanel nunca faz |
+| [Problemas conhecidos](known-issues.pt-BR.md) | O que o CapyPanel faz errado hoje, pelo que você vê, e o que ele não faz de propósito, com o motivo |
 | [Listas de hosts](hosts/host-lists.pt-BR.md) | Grupos e tags, encontrar um host, e hosts entrando e saindo de uma planilha |
 | [Conectando](hosts/connecting.pt-BR.md) | Visualizadores VNC, Área de Trabalho Remota, perfis de conexão, contas e senhas |
 | [Verificando hosts](hosts/checking.pt-BR.md) | Status, usuários logados e dados do PC |

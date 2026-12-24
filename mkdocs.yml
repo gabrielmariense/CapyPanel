@@ -17,6 +17,7 @@ nav:
       - What's new: whats-new.md
       - Code signing policy: code-signing.md
       - Security: security.md
+      - Known issues: known-issues.md
   - Hosts:
       - Host lists: hosts/host-lists.md
       - Connecting: hosts/connecting.md
@@ -76,6 +77,7 @@ plugins:
             What's new: Novidades
             Code signing policy: Política de assinatura de código
             Security: Segurança
+            Known issues: Problemas conhecidos
             Settings and files: Configurações e arquivos
             Hosts: Hosts
             Host lists: Listas de hosts
